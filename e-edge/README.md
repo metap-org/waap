@@ -34,12 +34,21 @@ the `m-*` services.
   good snapshot keeps serving**. A config-distribution problem degrades to staleness, never to an
   outage and never to an unprotected zone.
 
+## Challenge
+
+A `challenge` verdict (a rule, a DDoS policy, or Under Attack mode) answers with a proof-of-work
+page; the clearance cookie is handed out only for a solved puzzle. `CHALLENGE_DIFFICULTY` (default
+16 bits, 8 to 24) sets the work, `CLEARANCE_TTL_SECONDS` how long a clearance lasts. **A fleet of
+more than one node must share `CLEARANCE_SECRET`**, or a visitor who reaches another node is
+challenged again and again. It makes a client spend CPU; it does not prove a human. Design and
+limits: `../docs/delivery/management/04-under-attack.md`.
+
 ## Request path
 
 ```
 request → Host → zone snapshot (in-memory, no I/O)
-        → clearance cookie? → skip challenge
-        → evaluate: DDoS budget first, then rules by priority — first match wins
+        → Under Attack mode: no clearance and not on an IP access list → challenge
+        → evaluate: IP access lists, rules by priority (first match wins), then DDoS budget
         → block / challenge / log
         → allowed: proxy to origin
         → non-allow: queue a SecurityEvent (never blocking)

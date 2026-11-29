@@ -58,6 +58,7 @@ const (
 	FieldTitle                = "title"
 	FieldTriggeredAt          = "triggeredAt"
 	FieldTriggeredBy          = "triggeredBy"
+	FieldUnderAttackUntil     = "underAttackUntil"
 	FieldTriggeredByID        = "triggeredById"
 	FieldTriggeredByName      = "triggeredByName"
 	FieldType                 = "type"

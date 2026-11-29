@@ -18,10 +18,11 @@ package ruleset
 import (
 	"encoding/json"
 	"fmt"
+	"time"
 )
 
 // SchemaVersion is the highest rule-set schema this binary can read.
-const SchemaVersion uint32 = 3
+const SchemaVersion uint32 = 4
 
 const ZoneIndexKey = "waf:zones"
 const EpochKey = "waf:ruleset-epoch"
@@ -214,10 +215,9 @@ type RateLimit struct {
 type CompiledRule struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
-	// RuleType/Priority are deserialized but never read by package evaluate: priority ordering
-	// already happened at the control-plane (rules arrives pre-sorted), and RuleType is
-	// informational, not behavioral. Kept on the struct rather than dropped from the wire
-	// contract so a log line still shows them for debugging.
+	// Priority is never read by package evaluate: priority ordering already happened at the
+	// control-plane (rules arrive pre-sorted). Of RuleType only "ipAccessList" matters
+	// (evaluate.InAccessList); otherwise both are there for a log line.
 	RuleType  string     `json:"ruleType"`
 	Action    Action     `json:"action"`
 	Priority  int64      `json:"priority"`
@@ -246,14 +246,18 @@ type CompiledZone struct {
 	// TenantID is not read by any request-path logic (the edge never scopes anything by tenant —
 	// that's a management-plane concept it deliberately doesn't know) or by cache/refresh logic. Kept
 	// for wire-contract fidelity and debug logging.
-	TenantID       string         `json:"tenantId"`
-	Hostname       string         `json:"hostname"`
-	OriginAddress  string         `json:"originAddress"`
-	Status         string         `json:"status"`
-	ProtectionMode string         `json:"protectionMode"`
-	ConfigVersion  int64          `json:"configVersion"`
-	Ddos           []CompiledDdos `json:"ddos"`
-	Rules          []CompiledRule `json:"rules"`
+	TenantID       string `json:"tenantId"`
+	Hostname       string `json:"hostname"`
+	OriginAddress  string `json:"originAddress"`
+	Status         string `json:"status"`
+	ProtectionMode string `json:"protectionMode"`
+	ConfigVersion  int64  `json:"configVersion"`
+	// UnderAttackUntil: until this time every request without a clearance is challenged, unless an
+	// IP access list entry decides it. The edge compares the clock itself, so it ends on time even
+	// when no newer rule-set arrives.
+	UnderAttackUntil *time.Time     `json:"underAttackUntil,omitempty"`
+	Ddos             []CompiledDdos `json:"ddos"`
+	Rules            []CompiledRule `json:"rules"`
 	// CompiledAt: when the control-plane compiled this zone. Not read today; kept for the same
 	// reason as TenantID above.
 	CompiledAt string `json:"compiledAt"`
@@ -265,4 +269,10 @@ type CompiledZone struct {
 // enforce.
 func (z CompiledZone) Enforcing() bool {
 	return z.ProtectionMode == "enforce" && z.Status == "active"
+}
+
+// UnderAttack reports whether Under Attack mode applies at now. Unlike a rule it holds in monitor
+// mode too: someone switched it on to stop traffic. A zone that is not active is left alone.
+func (z CompiledZone) UnderAttack(now time.Time) bool {
+	return z.Status == "active" && z.UnderAttackUntil != nil && now.Before(*z.UnderAttackUntil)
 }

@@ -78,6 +78,8 @@ export type ZoneData = {
   originReachable?: boolean;
   tags?: string[];
   accountId?: string;
+  /** Under Attack mode is on until this time; written only by its two actions. */
+  underAttackUntil?: string | null;
 };
 
 export type Zone = WafRecord<ZoneData>;
@@ -117,6 +119,23 @@ async function act<T>(
   options: { id?: string; input?: Record<string, unknown> } = {},
 ): Promise<{ data: T }> {
   return { data: await invokeAction<T>(entity, action, options) };
+}
+
+/** UC-50. `hours` 1 to 72; the server's default is 2. Switching it on again moves the end. */
+export function enableUnderAttack(zoneId: string, hours: number) {
+  return act<{ underAttackUntil: string | null }>(
+    ENTITIES.zones,
+    "enableUnderAttack",
+    { id: zoneId, input: { hours } },
+  );
+}
+
+export function disableUnderAttack(zoneId: string) {
+  return act<{ underAttackUntil: string | null }>(
+    ENTITIES.zones,
+    "disableUnderAttack",
+    { id: zoneId },
+  );
 }
 
 /** Routing-only now — see `DomainVerifyResult`/`verifyDomainDns` for ownership, moved to `Domain`

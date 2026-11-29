@@ -117,7 +117,7 @@ func tenantFromToken(token string) string {
 }
 
 var (
-	zoneFields         = []string{model.FieldHostname, model.FieldOriginAddress, model.FieldProtectionMode, model.FieldConfigVersion}
+	zoneFields         = []string{model.FieldHostname, model.FieldOriginAddress, model.FieldProtectionMode, model.FieldConfigVersion, model.FieldUnderAttackUntil}
 	ddosFields         = []string{model.FieldEnabled, model.FieldSensitivity, model.FieldAction, model.FieldRequestRateThreshold, model.FieldBurstWindow, model.FieldPathPrefix, model.FieldHTTPMethod, model.FieldPriority}
 	ruleFields         = []string{model.FieldEnabled, model.FieldRuleType, model.FieldMatchCondition, model.FieldRateLimitThreshold, model.FieldRateLimitWindow, model.FieldName, model.FieldAction, model.FieldPriority}
 	ipAccessListFields = []string{model.FieldEnabled, model.FieldType, model.FieldValue}

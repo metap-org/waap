@@ -21,11 +21,12 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"time"
 )
 
 // RulesetSchemaVersion is bumped whenever this file's shape changes incompatibly. The edge
 // refuses anything higher than the version it was built against.
-const RulesetSchemaVersion uint32 = 3
+const RulesetSchemaVersion uint32 = 4
 
 // ZoneKey is the Redis key holding one zone's compiled rule-set, keyed by hostname (what the
 // edge has in hand from the Host header — no lookup table needed on the hot path).
@@ -210,9 +211,12 @@ type CompiledZone struct {
 	Status string `json:"status"`
 	// ProtectionMode is "enforce" or "monitor". In monitor mode the edge still evaluates and
 	// still reports, but downgrades every action to Log.
-	ProtectionMode string         `json:"protectionMode"`
-	ConfigVersion  int64          `json:"configVersion"`
-	Ddos           []CompiledDdos `json:"ddos"`
-	Rules          []CompiledRule `json:"rules"`
-	CompiledAt     string         `json:"compiledAt"`
+	ProtectionMode string `json:"protectionMode"`
+	ConfigVersion  int64  `json:"configVersion"`
+	// UnderAttackUntil: until this time the edge challenges every request without a clearance,
+	// unless an IP access list entry decides it.
+	UnderAttackUntil *time.Time     `json:"underAttackUntil,omitempty"`
+	Ddos             []CompiledDdos `json:"ddos"`
+	Rules            []CompiledRule `json:"rules"`
+	CompiledAt       string         `json:"compiledAt"`
 }

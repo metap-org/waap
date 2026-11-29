@@ -66,6 +66,8 @@ func ZoneEntity() metadata.EntityDefinition {
 			metadata.EnumField(model.FieldStatus, "Status", "pending", "active", "paused", "suspended").Index(),
 			metadata.EnumField(model.FieldProtectionMode, "Protection Mode", "monitor", "enforce").Require().Index().WithWidget(metadata.WidgetRadio),
 			metadata.NewField(model.FieldConfigVersion, "Config Version", metadata.KindNumber).Sort(),
+			// Under Attack mode is on until this time (UC-50). Written only by its two actions.
+			metadata.NewField(model.FieldUnderAttackUntil, "Under Attack Until", metadata.KindDatetime),
 			metadata.NewField(model.FieldHasConfig, "Has Config", metadata.KindBoolean),
 			metadata.RefField(model.FieldDomainID, "Domain", model.Domains, "apexDomain").Require().Index(),
 			// Optional: zones created before accounts existed have none. New ones are given the
@@ -117,6 +119,10 @@ func ZoneEntity() metadata.EntityDefinition {
 			{Name: model.ActionProbeOrigin, Label: "Probe origin", Description: "Checks an origin can be reached, before a zone exists for it.", Scope: metadata.ActionScopeEntity, Requires: "create"},
 			{Name: model.ActionApplyPreset, Label: "Apply preset", Description: "Gives the zone a starting set of protections.", Scope: metadata.ActionScopeRecord, Requires: "read"},
 			{Name: model.ActionPlanUsage, Label: "Plan and usage", Description: "The tenant's plan, its limits and how much of them is used.", Scope: metadata.ActionScopeEntity, Requires: "read"},
+			// "read" because the handler asks the real question: may this person change this zone's
+			// firewall rules (zones/underattack.go).
+			{Name: model.ActionEnableUnderAttack, Label: "Switch on Under Attack mode", Description: "Challenges every visitor without a clearance, for a limited time. Needs no approval.", Scope: metadata.ActionScopeRecord, Requires: "read"},
+			{Name: model.ActionDisableUnderAttack, Label: "Switch off Under Attack mode", Description: "Stops challenging every visitor.", Scope: metadata.ActionScopeRecord, Requires: "read"},
 			{Name: model.ActionSyncConfigState, Label: "Sync config state", Description: "Recomputes hasConfig from the zone's policies and rules.", Scope: metadata.ActionScopeRecord, Requires: "read"},
 		},
 	}

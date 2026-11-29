@@ -50,7 +50,7 @@ type Incoming struct {
 }
 
 var (
-	triggeredByValues = map[string]bool{"ddosPolicy": true, "firewallRule": true}
+	triggeredByValues = map[string]bool{"ddosPolicy": true, "firewallRule": true, "underAttack": true}
 	actionValues      = map[string]bool{"logged": true, "challenged": true, "blocked": true}
 )
 
@@ -69,7 +69,7 @@ func (in Incoming) Validate(now time.Time) (Event, error) {
 		problems = append(problems, "zoneId is required (at most 128 characters)")
 	}
 	if !triggeredByValues[in.TriggeredBy] {
-		problems = append(problems, "triggeredBy must be ddosPolicy or firewallRule")
+		problems = append(problems, "triggeredBy must be ddosPolicy, firewallRule or underAttack")
 	}
 	if in.TriggeredByID == "" || len(in.TriggeredByID) > maxIDLen {
 		problems = append(problems, "triggeredById is required (at most 128 characters)")

@@ -228,6 +228,23 @@ func evalMatch(ctx *RequestContext, expr *ruleset.MatchExpr) bool {
 	}
 }
 
+// ruleTypeAccessList marks the compiled entries of the IP access lists.
+const ruleTypeAccessList = "ipAccessList"
+
+// InAccessList reports whether an IP access list entry matches this request. Those entries come
+// first in zone.Rules, and Evaluate decides such a request by them.
+func InAccessList(zone *ruleset.CompiledZone, ctx *RequestContext) bool {
+	for i := range zone.Rules {
+		if zone.Rules[i].RuleType != ruleTypeAccessList {
+			return false
+		}
+		if evalMatch(ctx, &zone.Rules[i].MatchExpr) {
+			return true
+		}
+	}
+	return false
+}
+
 // Evaluate runs the zone's policy and rules against one request.
 //
 // Returns (Decision{}, false) when nothing matched — the overwhelmingly common case, and the one

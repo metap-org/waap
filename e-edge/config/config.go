@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/metap-org/metap/pkg/kit/env"
+	"github.com/metap-org/waap/e-edge/clearance"
 )
 
 type Config struct {
@@ -43,6 +44,9 @@ type Config struct {
 	// means a restart invalidates outstanding clearances (a re-challenge, not an outage); set it
 	// explicitly to share clearances across a fleet.
 	ClearanceSecret string
+	// ChallengeDifficulty: leading zero bits the challenge's proof of work asks for. Each bit
+	// doubles the visitor's (and an attacker's) work.
+	ChallengeDifficulty int
 	// MaxRequestBodyBytes: largest request body the edge will buffer and forward; a larger one
 	// is answered 413 without reaching the origin. The proxy holds the whole body in memory, so
 	// this bounds memory per in-flight request.
@@ -65,6 +69,7 @@ func Load() Config {
 		ClearanceCookie:        env.String("CLEARANCE_COOKIE", "waf_clearance"),
 		ClearanceTTL:           env.Seconds("CLEARANCE_TTL_SECONDS", 1_800*time.Second),
 		ClearanceSecret:        env.String("CLEARANCE_SECRET", randomSecret()),
+		ChallengeDifficulty:    min(max(env.Int("CHALLENGE_DIFFICULTY", 16), clearance.MinDifficulty), clearance.MaxDifficulty),
 		MaxRequestBodyBytes:    int64(env.Int("MAX_REQUEST_BODY_BYTES", 10<<20)),
 	}
 }

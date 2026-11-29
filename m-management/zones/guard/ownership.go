@@ -34,6 +34,7 @@ const (
 	msgCannotChange     = "cannot be changed"
 	msgComputed         = "is worked out from the zone's rules (syncConfigState)"
 	msgOtherDomain      = "must stay under the zone's domain"
+	msgUnderAttack      = "is set by the Under Attack mode actions only"
 )
 
 func (g *ownershipGuard) Create(ctx context.Context, entity string, data crud.JsonObject, rc *permission.RequestContext, reason *string) (crud.RecordDto, error) {
@@ -45,6 +46,9 @@ func (g *ownershipGuard) Create(ctx context.Context, entity string, data crud.Js
 	}
 	if raw, ok := data[model.FieldHasConfig]; ok && entity == model.Zones && !falsy(raw) {
 		return crud.RecordDto{}, refuse(map[string][]string{model.FieldHasConfig: {msgComputed}})
+	}
+	if raw, ok := data[model.FieldUnderAttackUntil]; ok && entity == model.Zones && string(bytes.TrimSpace(raw)) != "null" {
+		return crud.RecordDto{}, refuse(map[string][]string{model.FieldUnderAttackUntil: {msgUnderAttack}})
 	}
 	data = jx.Clone(data)
 	if entity == model.Domains {
@@ -75,7 +79,7 @@ func (g *ownershipGuard) Transition(ctx context.Context, entity string, id uuid.
 // protectedFields are the fields of each entity a change to which this guard judges.
 var protectedFields = map[string][]string{
 	model.Domains: {model.FieldVerificationStatus, model.FieldVerificationToken, model.FieldApexDomain},
-	model.Zones:   {model.FieldVerificationStatus, model.FieldDomainID, model.FieldHostname, model.FieldHasConfig},
+	model.Zones:   {model.FieldVerificationStatus, model.FieldDomainID, model.FieldHostname, model.FieldHasConfig, model.FieldUnderAttackUntil},
 }
 
 // check judges a change to an existing record. The record is read only when data names a protected
@@ -114,6 +118,8 @@ func (g *ownershipGuard) check(ctx context.Context, entity string, id uuid.UUID,
 				continue
 			}
 			fieldErrors[field] = []string{msgComputed}
+		case model.FieldUnderAttackUntil:
+			fieldErrors[field] = []string{msgUnderAttack}
 		case model.FieldHostname:
 			// A zone may be renamed, but only to a name its own domain's proof covers.
 			before, _ := jx.AsString(stored[field])

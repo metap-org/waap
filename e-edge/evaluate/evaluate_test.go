@@ -345,3 +345,17 @@ func TestPausedZoneNeverEnforcesEvenInEnforceMode(t *testing.T) {
 	got := decision.EffectiveAction(zone)
 	assert.Equal(t, ruleset.ActionLog, got, "expected Log for a paused zone, got %v", got)
 }
+
+// Only IP access list entries let a request skip, or be refused before, the Under Attack gate.
+func TestInAccessListLooksAtAccessListEntriesOnly(t *testing.T) {
+	zone := &ruleset.CompiledZone{Rules: []ruleset.CompiledRule{
+		{ID: "a1", RuleType: "ipAccessList", Action: ruleset.ActionAllow, MatchExpr: ruleset.MatchExpr{
+			Kind: ruleset.MatchPredicate, Predicate: &ruleset.Predicate{Field: ruleset.FieldMethod, Op: ruleset.OpEq, Value: ptr("PUT")},
+		}},
+		{ID: "r1", RuleType: "custom", Action: ruleset.ActionAllow, MatchExpr: ruleset.MatchExpr{Kind: ruleset.MatchAlways}},
+	}}
+	assert.True(t, InAccessList(zone, &RequestContext{Method: "PUT"}))
+	assert.False(t, InAccessList(zone, &RequestContext{Method: "GET"}), "a firewall allow rule is not an exception")
+}
+
+func ptr(s string) *string { return &s }

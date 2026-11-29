@@ -1,6 +1,7 @@
 package clearance
 
 import (
+	"crypto/sha256"
 	"strconv"
 	"strings"
 	"testing"
@@ -87,4 +88,57 @@ func TestIssuedCookieCarriesTheExpectedAttributes(t *testing.T) {
 	assert.Contains(t, cookie, "SameSite=Lax", "expected SameSite=Lax")
 	assert.Contains(t, cookie, "Path=/", "expected Path=/")
 	assert.Contains(t, cookie, "Max-Age=1800", "expected Max-Age=1800")
+}
+
+// solve does what the challenge page's script does.
+func solve(puzzle string, difficulty int) string {
+	for n := 0; ; n++ {
+		solution := puzzle + ":" + strconv.Itoa(n)
+		if leadingZeroBits(sha256.Sum256([]byte(solution))) >= difficulty {
+			return solution
+		}
+	}
+}
+
+func TestASolvedPuzzleIsAcceptedOnlyForItsZoneClientAndSecret(t *testing.T) {
+	header := "waf_clearance_pow=" + solve(NewPuzzle("secret", "zone-1", "1.2.3.4", 12), 12)
+	assert.True(t, VerifySolution(header, "waf_clearance", "secret", "zone-1", "1.2.3.4", 12))
+	assert.False(t, VerifySolution(header, "waf_clearance", "secret", "zone-2", "1.2.3.4", 12))
+	assert.False(t, VerifySolution(header, "waf_clearance", "secret", "zone-1", "9.9.9.9", 12))
+	assert.False(t, VerifySolution(header, "waf_clearance", "other", "zone-1", "1.2.3.4", 12))
+	assert.False(t, VerifySolution(header, "waf_clearance", "secret", "zone-1", "1.2.3.4", 13), "easier than this node asks")
+}
+
+func TestAPuzzleWithoutTheWorkIsRefused(t *testing.T) {
+	puzzle := NewPuzzle("secret", "zone-1", "1.2.3.4", 20)
+	unsolved := ""
+	for n := 0; unsolved == ""; n++ {
+		if s := puzzle + ":" + strconv.Itoa(n); leadingZeroBits(sha256.Sum256([]byte(s))) < 20 {
+			unsolved = s
+		}
+	}
+	assert.False(t, VerifySolution("waf_clearance_pow="+unsolved, "waf_clearance", "secret", "zone-1", "1.2.3.4", 20))
+}
+
+func TestAClientCannotLowerTheDifficultyOrExtendThePuzzle(t *testing.T) {
+	parts := strings.Split(NewPuzzle("secret", "zone-1", "1.2.3.4", 20), ".")
+	for _, forged := range []string{
+		parts[0] + ".8." + parts[2],
+		parts[0] + "9.20." + parts[2],
+	} {
+		header := "waf_clearance_pow=" + solve(forged, 8)
+		assert.False(t, VerifySolution(header, "waf_clearance", "secret", "zone-1", "1.2.3.4", 8), forged)
+	}
+}
+
+func TestAnExpiredPuzzleIsRefused(t *testing.T) {
+	past := strconv.FormatUint(nowSecs()-1, 10)
+	puzzle := past + ".8." + puzzleMAC("secret", "zone-1", "1.2.3.4", past, "8")
+	assert.False(t, VerifySolution("waf_clearance_pow="+solve(puzzle, 8), "waf_clearance", "secret", "zone-1", "1.2.3.4", 8))
+}
+
+// The challenge hands out no clearance, so a client that only keeps cookies and retries stays out.
+func TestAPuzzleIsNotAClearance(t *testing.T) {
+	puzzle := NewPuzzle("secret", "zone-1", "1.2.3.4", 8)
+	assert.False(t, Verify("waf_clearance="+puzzle, "waf_clearance", "secret", "zone-1", "1.2.3.4"))
 }
