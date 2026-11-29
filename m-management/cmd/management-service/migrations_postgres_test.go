@@ -38,7 +38,8 @@ func TestTheCommittedMigrationsBuildAndRemoveTheSchema(t *testing.T) {
 	require.NoError(t, err, out)
 	require.NotContains(t, out, "warning:", "the files leave nothing the entities do not ask for")
 
-	out, err = run("down", "--steps", "100", "--yes")
+	// Every table is empty, so this needs no --allow-data-loss.
+	out, err = run("down", "--to", "0", "--yes", "--include-first")
 	require.NoError(t, err, out)
 	var tables int
 	require.NoError(t, pool.QueryRow(context.Background(), "SELECT count(*) FROM pg_tables WHERE schemaname = 'waf'").Scan(&tables))
