@@ -125,7 +125,7 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 | 47 Theo dõi phát hành | Chưa | edge không báo tiến độ ngược lại | mã |
 | 48 Xem, so sánh version | Một phần | tab Phiên bản của zone: mỗi thay đổi ghi một snapshot bất biến (`waf.policy_versions`), xem khác biệt với bản trước; version từ change request có người duyệt (màn hình chưa hiện); rule áp dụng cả tenant không nằm trong version của zone nào | mã |
 | 49 Rollback | Có | action `rollback` trên một version: khôi phục (tạo lại, sửa, xoá) rồi ghi một version mới; không nguyên tử, lỗi giữa chừng thì chạy lại cùng version để hoàn tất | mã |
-| 50 Under Attack | Chưa | là hành vi của edge (thách thức mọi request); phía management chưa có gì để làm khi edge chưa đọc cờ | mã |
+| 50 Under Attack | Một phần | action bật, tắt trên zone, tự tắt sau 1 đến 72 giờ; edge challenge bằng proof-of-work; nút ở tab Tổng quan (chưa kiểm trên trình duyệt). Chưa có: bật từ case, ngoại lệ theo path, đo thời gian lan truyền ([chi tiết](04-under-attack.md)) | mã |
 | 51 Rule tạm có hạn | Có | firewall rule có `expiresAt` (chọn 1 giờ đến 7 ngày khi tạo hoặc sửa); control-plane ngừng biên dịch rule hết hạn ở lần resync kế (tối đa 1 phút); kiểm tra policy báo rule đã hết hạn | mã |
 | 52 Đổi thông tin không ảnh hưởng traffic | Có | | mã |
 
@@ -140,7 +140,7 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 | 64 Kênh và gửi thử | Có | action `test` | mã |
 | 65 Alert thành case | Có | action `correlate` (luật tĩnh: cùng zone + cùng IP trong 15 phút) | mã |
 | 66 Xử lý case | Có | workflow incident | mã |
-| 67 Mitigation từ case | Một phần | chặn IP nguồn có thời hạn (1 giờ đến 7 ngày) từ incident; hết hạn tự gỡ ở lần resync kế (tối đa 1 phút); chưa có Under Attack và challenge | mã |
+| 67 Mitigation từ case | Một phần | chặn IP nguồn có thời hạn (1 giờ đến 7 ngày) từ incident; hết hạn tự gỡ ở lần resync kế (tối đa 1 phút); Under Attack bật được ở zone nhưng chưa bật được từ incident | mã |
 | 68 Đóng case | Một phần | đóng được; mitigation còn lại giữ vĩnh viễn hoặc gỡ ngay từ trang incident; chưa tự nhắc khi đóng | mã |
 
 ### S4 đến S6

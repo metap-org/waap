@@ -13,6 +13,7 @@ import {
 import { ApiErrorMessage, dayLabel, shortDate } from "@metap/platform-ui";
 import { StatusBadge } from "../../components/primitives";
 import { ZoneTags } from "../../components/ZoneTags";
+import { ZoneUnderAttack } from "../../components/ZoneUnderAttack";
 
 export function ZoneOverviewTab({ zone }: { zone: Zone }) {
   const { t } = useTranslation();
@@ -62,6 +63,8 @@ export function ZoneOverviewTab({ zone }: { zone: Zone }) {
   return (
     <div className="mt-4 grid gap-4">
       {queryError ? <ApiErrorMessage error={queryError} /> : null}
+
+      <ZoneUnderAttack zone={zone} />
 
       <ZoneTags zone={zone} />
 

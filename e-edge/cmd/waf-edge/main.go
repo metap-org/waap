@@ -16,8 +16,8 @@
 // # Request path
 //
 //	request -> Host -> zone snapshot (in-memory, no I/O)
-//	        -> clearance cookie? -> skip challenge
-//	        -> evaluate: DDoS budget, then rules by priority (first match wins)
+//	        -> Under Attack mode: no clearance and not on an IP access list -> challenge
+//	        -> evaluate: IP access lists, rules by priority (first match wins), then DDoS budget
 //	        -> block / challenge / log
 //	        -> allowed: proxy to origin
 //	        -> non-allow: queue a SecurityEvent (never blocking)
@@ -172,6 +172,16 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 		Headers: r.Header, Country: country,
 	}
 
+	visitor := &visitor{edge: e, w: w, r: r, zoneID: zone.ZoneID, ip: ipText}
+
+	// A gate, not a verdict: a client that passes it still meets every rule and DDoS policy below.
+	if zone.UnderAttack(time.Now()) && !evaluate.InAccessList(zone, &ctx) && !visitor.cleared() {
+		ray := pages.RayID()
+		e.record(zone, "underAttack", zone.ZoneID, "Under Attack mode", ruleset.ActionChallenge, ipText, r.URL.Path)
+		e.challenge(w, zone.ZoneID, ipText, ray)
+		return
+	}
+
 	decision, matched := evaluate.Evaluate(zone, &ctx, e.limiter)
 	if !matched {
 		e.passThrough(w, r, zone, ipText, host)
@@ -182,34 +192,68 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 	ray := pages.RayID()
 
 	// Reported before the response is built, so an event exists even for a request the origin
-	// never sees. Record never blocks — a full buffer drops the event rather than the request.
-	e.telemetry.Record(telemetry.SecurityEvent{
-		ZoneID: zone.ZoneID, TriggeredBy: decision.TriggeredBy, TriggeredByID: decision.TriggeredByID,
-		TriggeredByName: decision.TriggeredByName,
-		// The REAL verdict, not the monitor-mode downgrade — seeing what enforcing would have
-		// done is the entire point of monitor mode.
-		Action: decision.Action.EventName(), SourceIP: ipText, RequestPath: r.URL.Path,
-		OccurredAt: telemetry.NowRFC3339(),
-	})
+	// never sees. The REAL verdict, not the monitor-mode downgrade — seeing what enforcing would
+	// have done is the entire point of monitor mode.
+	e.record(zone, decision.TriggeredBy, decision.TriggeredByID, decision.TriggeredByName, decision.Action, ipText, r.URL.Path)
 
 	switch action {
 	case ruleset.ActionBlock:
 		pages.Blocked(w, ray)
 	case ruleset.ActionChallenge:
-		cookieHeader := r.Header.Get("Cookie")
 		// A client that already passed a challenge for this zone and IP is let through rather
 		// than looped forever on the interstitial.
-		if clearance.Verify(cookieHeader, e.config.ClearanceCookie, e.config.ClearanceSecret, zone.ZoneID, ipText) {
+		if visitor.cleared() {
 			e.passThrough(w, r, zone, ipText, host)
 			return
 		}
-		cookie := clearance.Issue(e.config.ClearanceCookie, e.config.ClearanceSecret, zone.ZoneID, ipText, e.config.ClearanceTTL)
-		pages.Challenge(w, cookie, ray)
+		e.challenge(w, zone.ZoneID, ipText, ray)
 	default:
 		// Log and Allow both pass the request on: the event above is the whole effect of a log
 		// rule, and this is also the branch every decision takes in monitor mode.
 		e.passThrough(w, r, zone, ipText, host)
 	}
+}
+
+// record queues a SecurityEvent. It never blocks: a full buffer drops the event, not the request.
+func (e *edge) record(zone *ruleset.CompiledZone, by, byID, byName string, action ruleset.Action, ip, path string) {
+	e.telemetry.Record(telemetry.SecurityEvent{
+		ZoneID: zone.ZoneID, TriggeredBy: by, TriggeredByID: byID, TriggeredByName: byName,
+		Action: action.EventName(), SourceIP: ip, RequestPath: path, OccurredAt: telemetry.NowRFC3339(),
+	})
+}
+
+func (e *edge) challenge(w http.ResponseWriter, zoneID, ip, ray string) {
+	puzzle := clearance.NewPuzzle(e.config.ClearanceSecret, zoneID, ip, e.config.ChallengeDifficulty)
+	pages.Challenge(w, puzzle, clearance.SolutionCookie(e.config.ClearanceCookie), ray)
+}
+
+// visitor answers "has this client passed a challenge for this zone" once per request.
+type visitor struct {
+	edge       *edge
+	w          http.ResponseWriter
+	r          *http.Request
+	zoneID, ip string
+	asked      bool
+	ok         bool
+}
+
+// cleared reports whether the request carries a clearance, or a solved puzzle, in which case the
+// response hands out the clearance and drops the solution.
+func (v *visitor) cleared() bool {
+	if v.asked {
+		return v.ok
+	}
+	v.asked = true
+	cfg := v.edge.config
+	cookies := v.r.Header.Get("Cookie")
+	if clearance.Verify(cookies, cfg.ClearanceCookie, cfg.ClearanceSecret, v.zoneID, v.ip) {
+		v.ok = true
+	} else if clearance.VerifySolution(cookies, cfg.ClearanceCookie, cfg.ClearanceSecret, v.zoneID, v.ip, cfg.ChallengeDifficulty) {
+		v.w.Header().Add("Set-Cookie", clearance.Issue(cfg.ClearanceCookie, cfg.ClearanceSecret, v.zoneID, v.ip, cfg.ClearanceTTL))
+		v.w.Header().Add("Set-Cookie", clearance.Expire(clearance.SolutionCookie(cfg.ClearanceCookie)))
+		v.ok = true
+	}
+	return v.ok
 }
 
 func (e *edge) passThrough(w http.ResponseWriter, r *http.Request, zone *ruleset.CompiledZone, clientIP, host string) {

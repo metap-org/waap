@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -33,6 +34,7 @@ func TestContractZoneGoldenDecodesStrictly(t *testing.T) {
 	require.NoError(t, dec.Decode(&z), "edge cannot decode what control-plane now writes")
 
 	assert.Equal(t, SchemaVersion, z.SchemaVersion)
+	assert.True(t, z.UnderAttack(time.Now()))
 	assert.Equal(t, "shop.example.com", z.Hostname)
 	assert.True(t, z.Enforcing())
 

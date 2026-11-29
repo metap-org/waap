@@ -63,6 +63,14 @@ func registerActions(cfg Config, plans billing.PlanLookup, state *web.State, reg
 			return err
 		}
 	}
+	// Under Attack mode writes the zone through the service's own backend (clients may not write the
+	// field), after checking the caller itself.
+	gate := RuleEditors{Permissions: state.Permissions}
+	for _, x := range []action.Action{EnableUnderAttack(gate), DisableUnderAttack(gate)} {
+		if err := x.Register(reg, direct); err != nil {
+			return err
+		}
+	}
 	return ApplyPreset(state.Crud, plans, state.Router).Register(reg, deps)
 }
 

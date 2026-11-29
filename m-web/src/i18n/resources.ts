@@ -260,6 +260,27 @@ export const wafEn = {
           "Tenant-wide rules apply to every zone but belong to none, so they are not part of a version.",
       },
       overview: {
+        underAttack: {
+          title: "Under Attack mode",
+          description:
+            "Every visitor must pass a browser check first. IP access lists still apply, and so do rules and DDoS policies after the check. No approval is needed.",
+          warning:
+            "API clients, webhooks and bots that cannot run JavaScript will be refused. Only IP allow entries let them through.",
+          off: "Off",
+          onUntil: "On until {{time}}",
+          duration: "Switch off after",
+          hours_one: "{{count}} hour",
+          hours_other: "{{count}} hours",
+          enable: "Switch on",
+          extend: "Change end time",
+          disable: "Switch off",
+          confirmEnable:
+            "Visitors will see a browser check for {{duration}}, even if the zone is in monitor mode.",
+          confirmDisable: "Visitors will no longer see the browser check.",
+          needsActive: "Only an active zone can use this.",
+          requested:
+            "Saved. The edge picks it up at its next configuration refresh.",
+        },
         tagsTitle: "Tags",
         tagsDescription:
           "Short labels to find this zone by, such as prod or a client's name.",
@@ -1287,6 +1308,27 @@ export const wafVi = {
           "Rule áp dụng cho cả tenant thì áp dụng mọi zone nhưng không thuộc zone nào, nên không nằm trong phiên bản.",
       },
       overview: {
+        underAttack: {
+          title: "Chế độ Under Attack",
+          description:
+            "Mọi người truy cập phải qua bước kiểm tra trình duyệt trước. Danh sách IP vẫn áp dụng, rule và DDoS policy vẫn áp dụng sau bước kiểm tra. Không cần duyệt.",
+          warning:
+            "API client, webhook và bot không chạy được JavaScript sẽ bị chặn. Chỉ mục cho phép trong danh sách IP giúp chúng đi qua.",
+          off: "Đang tắt",
+          onUntil: "Đang bật đến {{time}}",
+          duration: "Tự tắt sau",
+          hours_one: "{{count}} giờ",
+          hours_other: "{{count}} giờ",
+          enable: "Bật",
+          extend: "Đổi giờ kết thúc",
+          disable: "Tắt",
+          confirmEnable:
+            "Người truy cập sẽ thấy bước kiểm tra trình duyệt trong {{duration}}, kể cả khi zone đang ở chế độ theo dõi.",
+          confirmDisable:
+            "Người truy cập sẽ không còn thấy bước kiểm tra trình duyệt.",
+          needsActive: "Chỉ zone đang hoạt động mới dùng được.",
+          requested: "Đã lưu. Edge nhận ở lần tải cấu hình kế tiếp.",
+        },
         tagsTitle: "Thẻ",
         tagsDescription:
           "Nhãn ngắn để tìm zone này, ví dụ prod hoặc tên khách hàng.",

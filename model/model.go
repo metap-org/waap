@@ -37,9 +37,11 @@ const (
 
 // Actions declared on entities (EntityDefinition.Actions).
 const (
-	ActionVerifyDNS          = "verifyDns"                 // zones, domains
-	ActionTestOrigin         = "testOrigin"                // zones
-	ActionSyncConfigState    = "syncConfigState"           // zones
+	ActionVerifyDNS          = "verifyDns"       // zones, domains
+	ActionTestOrigin         = "testOrigin"      // zones
+	ActionSyncConfigState    = "syncConfigState" // zones
+	ActionEnableUnderAttack  = "enableUnderAttack"
+	ActionDisableUnderAttack = "disableUnderAttack"
 	ActionRollback           = "rollback"                  // policy_versions
 	ActionCreateChange       = "createChangeRequest"       // zones: draft a change to the zone's policy
 	ActionCreateTenantChange = "createTenantChangeRequest" // change_requests (entity scope): draft a change to the tenant-wide records
@@ -73,6 +75,7 @@ const (
 	ErrTooManyFindings           = "too_many_findings"
 	ErrScanNotRunnable           = "scan_not_running"
 	ErrAccountInUse              = "account_in_use"
+	ErrZoneNotActive             = "zone_not_active"
 	ErrAccountClosed             = "account_closed"
 	ErrChangeRequestRequired     = "change_request_required"
 	ErrChangeRequestStale        = "change_request_stale"

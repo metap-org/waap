@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -18,6 +19,14 @@ var update = flag.Bool("update", false, "rewrite the contract golden files from 
 const contractDir = "../../contracts/ruleset"
 
 func strp(s string) *string { return &s }
+
+func timep(s string) *time.Time {
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		panic(err)
+	}
+	return &t
+}
 
 func pred(f Field, op Op, value string) MatchExpr {
 	return PredicateExpr(Predicate{Field: f, Op: op, Value: strp(value)})
@@ -35,7 +44,9 @@ func contractZone() CompiledZone {
 		Status:         "active",
 		ProtectionMode: "enforce",
 		ConfigVersion:  7,
-		CompiledAt:     "2026-11-07T00:00:00Z",
+		// Far ahead on purpose: the consumer test checks that the mode applies.
+		UnderAttackUntil: timep("2099-01-01T00:00:00Z"),
+		CompiledAt:       "2026-11-07T00:00:00Z",
 		Ddos: []CompiledDdos{
 			{ID: "d1", Sensitivity: "high", Action: ActionChallenge, RequestRateThreshold: 500, BurstWindowSeconds: 10,
 				PathPrefix: strp("/login"), HttpMethod: strp("POST"), Priority: 1},

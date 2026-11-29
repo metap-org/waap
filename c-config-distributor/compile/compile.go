@@ -539,6 +539,8 @@ func CompileZone(zone management.Record, tenantID string, ddosPolicies, rules, i
 	configVersion, _ := zone.Int64(model.FieldConfigVersion)
 
 	return ruleset.CompiledZone{
+		UnderAttackUntil: underAttackUntil(zone, hostname, time.Now()),
+
 		SchemaVersion:  ruleset.RulesetSchemaVersion,
 		ZoneID:         zone.ID,
 		TenantID:       tenantID,
@@ -551,6 +553,26 @@ func CompileZone(zone management.Record, tenantID string, ddosPolicies, rules, i
 		Rules:          compiled,
 		CompiledAt:     standard.NowRFC3339(),
 	}, true
+}
+
+// underAttackUntil is when the zone's Under Attack mode ends, or nil when it is off or already over.
+// The edge checks the clock too, so a rule-set compiled just before the end still ends on time.
+func underAttackUntil(zone management.Record, hostname string, now time.Time) *time.Time {
+	raw, ok := zone.Str(model.FieldUnderAttackUntil)
+	if !ok || raw == "" {
+		return nil
+	}
+	until, err := time.Parse(time.RFC3339, raw)
+	if err != nil {
+		// Loud: someone switched the mode on and it would not reach the edge.
+		slog.Error("cannot read the zone's Under Attack end time, compiled without the mode", "hostname", hostname, "value", raw, standard.LogError, err)
+		return nil
+	}
+	if !until.After(now) {
+		return nil
+	}
+	until = until.UTC()
+	return &until
 }
 
 // defaultBurstWindowSeconds is the DDoS burst window used when a policy leaves it unset or invalid.

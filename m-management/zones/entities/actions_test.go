@@ -29,6 +29,9 @@ func TestWhoMayRunTheZoneActions(t *testing.T) {
 		}
 	}
 	sort.Strings(got)
+	// enable/disableUnderAttack change the zone and still say "read": who may run them is the right to
+	// change the zone's firewall rules, which Requires cannot say. The handler checks it
+	// (zones/underattack.go; TestUnderAttackModeFollowsTheRightToChangeTheZonesRules).
 	want := `waf.change_requests approve read
 waf.change_requests cancel read
 waf.change_requests createTenantChangeRequest read
@@ -39,6 +42,8 @@ waf.domains verifyDns update
 waf.policy_versions rollback read
 waf.zones applyPreset read
 waf.zones createChangeRequest read
+waf.zones disableUnderAttack read
+waf.zones enableUnderAttack read
 waf.zones exportData read
 waf.zones planUsage read
 waf.zones probeOrigin create

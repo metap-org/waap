@@ -6,6 +6,7 @@
 package pages
 
 import (
+	_ "embed"
 	"fmt"
 	"net/http"
 	"time"
@@ -58,13 +59,16 @@ func Blocked(w http.ResponseWriter, ray string) {
 	writeHTML(w, http.StatusForbidden, html)
 }
 
-// Challenge renders the challenge interstitial.
+//go:embed challenge.js
+var challengeScript string
+
+// Challenge renders the challenge interstitial: a page whose script solves the puzzle (package
+// clearance), puts the answer in solutionCookie and reloads. puzzle is server-made text of digits,
+// dots and hex, and solutionCookie comes from this node's configuration.
 //
-// This is a demo-grade challenge, and it is important not to overstate it. It proves the client
-// runs JavaScript and honours cookies — enough to turn away trivial scripted floods, which is
-// what the v1 challenge action is for. It is not a CAPTCHA and not a proof-of-work, so it does
-// not stop a determined attacker who reads this page once.
-func Challenge(w http.ResponseWriter, clearanceCookie, ray string) {
+// The page carries its own SHA-256 because the browser's (crypto.subtle) exists only on https.
+// A reload does not resend a form: a POST that is challenged has to be sent again by its author.
+func Challenge(w http.ResponseWriter, puzzle, solutionCookie, ray string) {
 	html := fmt.Sprintf(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -77,16 +81,17 @@ func Challenge(w http.ResponseWriter, clearanceCookie, ray string) {
   p { color: #9aa3ad; }
   code { font-size: .8rem; color: #6f7883; }
 </style></head>
-<body><main>
+<body><main id="challenge" data-puzzle="%s" data-cookie="%s">
   <h1>Checking your browser&hellip;</h1>
-  <p>This takes a moment. You will be redirected automatically.</p>
+  <p id="status">This takes a moment. The page reloads on its own.</p>
+  <noscript><p>Turn JavaScript on to continue.</p></noscript>
   <code>Ray ID: %s</code>
-  <script>setTimeout(function () { location.reload(); }, 1200);</script>
-</main></body></html>`, ray)
+</main>
+<script>
+%s</script></body></html>`, puzzle, solutionCookie, ray, challengeScript)
 	w.Header().Set(standard.HeaderContentType, standard.MediaTypeHTML)
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Retry-After", "2")
-	w.Header().Set("Set-Cookie", clearanceCookie)
 	w.WriteHeader(http.StatusServiceUnavailable)
 	_, _ = w.Write([]byte(html))
 }

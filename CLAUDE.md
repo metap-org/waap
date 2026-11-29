@@ -644,12 +644,17 @@ Zone), Developer (owns ScanFinding remediation only, no DdosPolicy/FirewallRule 
 - **Every declared action says who may run it** (2026-11-28): `Requires` (an entity permission),
   `Roles`, or `AnyMember` on purpose; `metap` refuses an action that says none. `Requires: "read"` is
   for actions whose writes go through records (permission is checked there); anything that reaches
-  the network or changes a record by itself needs the matching write permission.
+  the network or changes a record by itself needs the matching write permission. One exception:
+  `enableUnderAttack`/`disableUnderAttack`, whose handler requires the right to change the zone's firewall rules.
 - **Change requests** (2026-11-28, `docs/delivery/management/03-change-requests.md`): an account's `changeControl`
   (`off` default, `review`, `fourEyes`) decides whether its zones' rules may be written directly. A check is the
   operations applied in a `Step` and rolled back. `waf.change_requests` rows are written only by their actions.
   Server code that must write policy under control marks its context with `guard.Publishing`; the doc lists what
   is not gated yet. Tenant-wide rules, zone traffic settings and rollback targets are gated. Guard order in `guard/backend.go` is innermost first.
+- **Under Attack mode** (2026-11-29, `docs/delivery/management/04-under-attack.md`): `waf.zones.underAttackUntil`
+  is written only by `enableUnderAttack`/`disableUnderAttack` (emergency channel: no change request). The edge gate
+  runs after IP access lists and never replaces rule evaluation. A `challenge` hands out a clearance only for a
+  solved proof of work. Rule-set schema is 4: deploy the edge before the control plane.
 - **What a client may not write** (`zones/guard/ownership.go`): `hasConfig` and the ownership proof.
   Apex grouping uses the Public Suffix List (`zones/rules/apexdomain.go`); the HTTP-file proof is
   read from the apex only. `e-edge` believes `CLIENT_IP_HEADER` only from `TRUSTED_PROXIES`.

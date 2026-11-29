@@ -3142,6 +3142,14 @@
             "Backfilled": false
           }
         },
+        "underAttackUntil": {
+          "SQLType": "timestamptz",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
         "updated_at": {
           "SQLType": "timestamptz",
           "Nullable": false,
