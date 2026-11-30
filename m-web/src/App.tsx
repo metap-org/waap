@@ -30,7 +30,6 @@ import {
   GeneratedList,
   LocaleProvider,
   OidcCallbackPage,
-  PlatformTenantsPage,
   SignupPage,
   SignupVerifyPage,
   PoliciesAdminPage,
@@ -237,13 +236,6 @@ function RequireAuth() {
       roles: ["admin"],
     },
     {
-      to: "/platform/tenants",
-      label: t("platform.tenantsTitle"),
-      group: admin,
-      icon: navIcons.workspace,
-      roles: ["platform_admin"],
-    },
-    {
       to: "/admin/workspace",
       label: t("shell.navWorkspace"),
       group: admin,
@@ -430,9 +422,6 @@ export default function App() {
               path="/records/:entityName/:id/edit"
               element={<EditRecordRoute />}
             />
-
-            {/* Cross-tenant, platform admin only: the page gates itself (`PlatformAdminOnly`). */}
-            <Route path="/platform/tenants" element={<PlatformTenantsPage />} />
 
             <Route element={<RequireAdmin />}>
               <Route path="/settings" element={<SettingsPage />} />
