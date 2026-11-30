@@ -10,9 +10,9 @@
  *
  * Shared by two contexts, distinguished only by whether `zoneId` is passed:
  * - `../pages/zone/ZoneRulesTab.tsx` — one zone's own rules (`zoneId` set).
- * - `../pages/GlobalRulesPage.tsx` — tenant-wide ("global") rules that apply to every zone
+ * - `../pages/GlobalRulesPage.tsx` — global ("global") rules that apply to every zone
  *   (`zoneId` omitted). See `../../../c-config-distributor/management`'s
- *   `TenantWideRulesFor` for how a `zoneId: null` row gets merged into every zone at compile
+ *   `GlobalRulesFor` for how a `zoneId: null` row gets merged into every zone at compile
  *   time.
  *
  * The global fetch can't ask the server to filter `zoneId IS NULL` through this hook:
@@ -104,7 +104,7 @@ const EMPTY: RuleData = {
   matchCondition: { field: "uri.path", op: "contains", value: "/admin" },
 };
 
-/** `zoneId` present -> this zone's own rules (unchanged behaviour). Omitted -> every tenant-wide
+/** `zoneId` present -> this zone's own rules (unchanged behaviour). Omitted -> every global
  *  rule, fetched unfiltered and filtered client-side (see the file header for why). */
 export function FirewallRulesPanel({ zoneId }: { zoneId?: string }) {
   const { t, i18n } = useTranslation();
@@ -283,7 +283,7 @@ export function FirewallRulesPanel({ zoneId }: { zoneId?: string }) {
         setOpen(false);
         return;
       }
-      // A global (tenant-wide) rule has no single zone to resync — the next periodic resync
+      // A global (global) rule has no single zone to resync — the next periodic resync
       // picks it up, an accepted v1 trade-off (see `sync.rs`'s `zone_id_from_event`).
       if (zoneId) {
         await syncConfigState(zoneId);

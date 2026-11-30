@@ -182,7 +182,7 @@ func (b *quotaGuard) checkQuota(ctx context.Context, entity string, data crud.Js
 	case model.FirewallRules:
 		zone := versions.ZoneOfRule(data)
 		if zone == uuid.Nil {
-			return nil // a tenant-wide rule belongs to no zone's quota
+			return nil // a global rule belongs to no zone's quota
 		}
 		limit, what = plan.MaxRulesPerZone, "firewall rules per zone"
 		filters = [][2]string{{model.FieldZoneID, zone.String()}}

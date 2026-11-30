@@ -3,7 +3,7 @@
  * what the other plans allow; the plan is the service provider's to change, so this page explains
  * rather than sells and warns as a limit nears.
  *
- * The operator (the tenant-wide admin) also manages the plans
+ * The operator (the system-wide admin) also manages the plans
  * and gives each customer a subscription; see `PlanManager`.
  */
 import { useState } from "react";

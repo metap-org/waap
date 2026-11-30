@@ -1,4 +1,4 @@
-/** Every change request the caller may see, tenant-wide ones included. */
+/** Every change request the caller may see, global ones included. */
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@metap/ui";
 import { ENTITIES, useRecords, type ZoneData } from "../api/waf";

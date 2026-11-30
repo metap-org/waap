@@ -80,10 +80,10 @@ func (t *ReadTokens) ForScope(s scope.Scope) (string, error) {
 	return t.mint(tenant, uuid.Nil, ZoneAccessAll, nil)
 }
 
-// TenantWide returns a read token for every zone of rc's tenant, with no permission check. It is for
+// AllZones returns a read token for every zone, with no permission check. It is for
 // the system's own sweeps (incident correlation, alert evaluation), whose route has already decided
 // who may run them; a person's read goes through ForCaller.
-func (t *ReadTokens) TenantWide(rc *permission.RequestContext) (string, error) {
+func (t *ReadTokens) AllZones(rc *permission.RequestContext) (string, error) {
 	if t == nil {
 		return "", forbidden("Security events are not readable here.")
 	}

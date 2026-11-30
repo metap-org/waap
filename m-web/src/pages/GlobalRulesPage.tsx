@@ -1,5 +1,5 @@
 /**
- * Tenant-wide ("global") firewall rules — the same rule engine as a zone's own rules
+ * Global ("global") firewall rules — the same rule engine as a zone's own rules
  * (`zone/ZoneRulesTab.tsx`), but with no `zoneId`: a global rule is merged into every zone's
  * compiled rule-set at `control-plane`'s resync time (see
  * `../../../c-config-distributor/src/resync.rs`). Standalone page, not a

@@ -13,7 +13,7 @@ import (
 )
 
 func IPAccessListEntity() metadata.EntityDefinition {
-	// zoneId is nullable for the same tenant-wide ("global") reason as FirewallRule.zoneId —
+	// zoneId is nullable for the same global ("global") reason as FirewallRule.zoneId —
 	// nil applies to every zone in the tenant.
 	zoneID := metadata.RefField(model.FieldZoneID, "Zone", model.Zones, "hostname").Index()
 	typ := metadata.EnumField(model.FieldType, "Type", "whitelist", "blacklist").Require().Index()
@@ -25,7 +25,7 @@ func IPAccessListEntity() metadata.EntityDefinition {
 		Fields: []metadata.EntityField{
 			zoneID,
 			// Copied from the zone when the record is created, so a role held inside an account can
-			// reach it (a scope is read off the record itself). Empty on a tenant-wide record.
+			// reach it (a scope is read off the record itself). Empty on a global record.
 			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
 			typ,
 			// One IP or CIDR per row, validated at save time by guardedbackend's

@@ -56,7 +56,7 @@ func (g *versionGuard) Delete(ctx context.Context, entity string, id uuid.UUID, 
 	return deleted, err
 }
 
-// zoneOf is the zone a rule record belongs to (uuid.Nil when tenant-wide or unreadable).
+// zoneOf is the zone a rule record belongs to (uuid.Nil when global or unreadable).
 func (g *versionGuard) zoneOf(ctx context.Context, entity string, id uuid.UUID, rc *permission.RequestContext) uuid.UUID {
 	got, err := g.inner.Get(ctx, entity, id, rc)
 	if err != nil {

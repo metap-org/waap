@@ -31,8 +31,8 @@ import (
 	"github.com/metap-org/waap/model"
 )
 
-// tenantWide is the zoneId filter value of a rule or list that applies to every zone.
-var tenantWide = ""
+// global is the zoneId filter value of a rule or list that applies to every zone.
+var global = ""
 
 // Record is a record as reshaped from the REST response — the fixed envelope's id/status plus
 // whichever data fields this package actually reads.
@@ -192,18 +192,18 @@ func (d *Client) RulesFor(ctx context.Context, zoneID string) ([]Record, error) 
 	return d.list(ctx, model.FirewallRules, ruleFields, &zoneID, 50)
 }
 
-// TenantWideRulesFor returns tenant-wide ("global") FirewallRules — zoneId unset applies to
+// GlobalRulesFor returns global ("global") FirewallRules — zoneId unset applies to
 // every zone. zoneId: "" (empty value) is metap-query's own "field is unset" convention.
-func (d *Client) TenantWideRulesFor(ctx context.Context) ([]Record, error) {
-	return d.list(ctx, model.FirewallRules, ruleFields, &tenantWide, 50)
+func (d *Client) GlobalRulesFor(ctx context.Context) ([]Record, error) {
+	return d.list(ctx, model.FirewallRules, ruleFields, &global, 50)
 }
 
 func (d *Client) IPAccessListsFor(ctx context.Context, zoneID string) ([]Record, error) {
 	return d.list(ctx, model.IPAccessLists, ipAccessListFields, &zoneID, 100)
 }
 
-// TenantWideIPAccessListsFor returns tenant-wide ("global") IpAccessList entries — same
-// zoneId: "" (empty) convention as TenantWideRulesFor.
-func (d *Client) TenantWideIPAccessListsFor(ctx context.Context) ([]Record, error) {
-	return d.list(ctx, model.IPAccessLists, ipAccessListFields, &tenantWide, 100)
+// GlobalIPAccessListsFor returns global ("global") IpAccessList entries — same
+// zoneId: "" (empty) convention as GlobalRulesFor.
+func (d *Client) GlobalIPAccessListsFor(ctx context.Context) ([]Record, error) {
+	return d.list(ctx, model.IPAccessLists, ipAccessListFields, &global, 100)
 }

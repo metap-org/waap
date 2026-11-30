@@ -5,7 +5,7 @@
 // Owned by the billing domain (the zones domain asks it, in-process, what an account may use).
 // waap has no tenants: the customer is an account (waf.accounts), a subscription is a row naming
 // the account, and billing reads the limits from the plan rows when a zone or rule is created in it.
-// Plans and subscriptions are edited by the operator, the tenant-wide admin; an account's own
+// Plans and subscriptions are edited by the operator, the system-wide admin; an account's own
 // admin (an admin role held inside the account) sees its plan and asks for another.
 //
 // This is waap's own domain (docs/management/12-billing-plans.md). A limit of 0 means unlimited.

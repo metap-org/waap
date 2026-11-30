@@ -256,8 +256,8 @@ export const wafEn = {
         entityDdos: "DDoS policy",
         entityRules: "Firewall rule",
         entityIpLists: "IP list entry",
-        tenantWideNote:
-          "Tenant-wide rules apply to every zone but belong to none, so they are not part of a version.",
+        globalNote:
+          "Global rules apply to every zone but belong to none, so they are not part of a version.",
       },
       overview: {
         underAttack: {
@@ -495,7 +495,7 @@ export const wafEn = {
     changes: {
       pageTitle: "Policy changes",
       pageDescription:
-        "Changes to rules, DDoS policies and IP lists that go through approval, tenant-wide ones included.",
+        "Changes to rules, DDoS policies and IP lists that go through approval, global ones included.",
       listTitle: "Change requests",
       listDescription:
         "The live rules do not change until a request is approved.",
@@ -505,7 +505,7 @@ export const wafEn = {
       title: "Title",
       scope: "Applies to",
       entityZone: "Zone settings",
-      tenantWide: "Every zone",
+      global: "Every zone",
       status: "Status",
       author: "Author",
       submittedAt: "Submitted",
@@ -1304,7 +1304,7 @@ export const wafVi = {
         entityDdos: "DDoS policy",
         entityRules: "Firewall rule",
         entityIpLists: "IP list",
-        tenantWideNote:
+        globalNote:
           "Rule áp dụng cho cả tenant thì áp dụng mọi zone nhưng không thuộc zone nào, nên không nằm trong phiên bản.",
       },
       overview: {
@@ -1551,7 +1551,7 @@ export const wafVi = {
       title: "Tiêu đề",
       scope: "Áp dụng cho",
       entityZone: "Cài đặt zone",
-      tenantWide: "Mọi zone",
+      global: "Mọi zone",
       status: "Trạng thái",
       author: "Người soạn",
       submittedAt: "Gửi lúc",

@@ -132,7 +132,7 @@ dịch xuống đúng `CompiledRule`/`Predicate` shape đã có (không có wire
 cùng, chỉ check khi không entry/rule nào match — áp dụng cho `IpAccessList` lẫn `FirewallRule`
 thường, không riêng gì `ruleType ∈ {ipFirewall, geoFirewall}` như văn bản gốc hình dung (đơn giản
 hoá hơn, vì `IpAccessList` giờ là nguồn riêng biệt, không còn là 1 `ruleType` của `FirewallRule`
-nữa). Scope tenant-wide ở §5b **đã code thật** ở cả `FirewallRule` lẫn `IpAccessList`. Phần phân
+nữa). Scope global ở §5b **đã code thật** ở cả `FirewallRule` lẫn `IpAccessList`. Phần phân
 tích gốc bên dưới giữ nguyên làm bối cảnh, không xoá.
 
 `01-product-vision.md` đã chốt lý do gộp WAF/rate-limit/IP-geo firewall vào 1 entity để tránh
@@ -160,14 +160,14 @@ mô tả rule cho edge hiểu):
 2. `FirewallRule` còn lại (`waf`/`rateLimit`), theo `priority`, first-match-wins (đã có ở `02`).
 3. `DdosPolicy` (rate-based) — chỉ evaluate nếu chưa bị match ở bước 1/2.
 
-### 5b. Scope: zone-only hay tenant-wide — quyết định v1
+### 5b. Scope: zone-only hay global — quyết định v1
 
 Hiện `FirewallRule.zoneId` bắt buộc — whitelist chỉ áp dụng được cho 1 zone, khách có N zone phải
 tạo lại rule y hệt N lần (vd whitelist IP văn phòng cho mọi site). Đây là friction thật nhưng
 **đề xuất chấp nhận ở v1** (đúng tinh thần tối giản đã theo xuyên suốt `01-product-vision.md`) —
-tenant-wide rule (`zoneId` optional, `null` = áp dụng mọi zone) để v2+: cần đổi
+global rule (`zoneId` optional, `null` = áp dụng mọi zone) để v2+: cần đổi
 `metap-metadata` (nullable Reference với semantics đặc biệt) + edge-plane phải merge rule
-tenant-wide với rule riêng zone, phức tạp hơn đáng kể so với lợi ích ở quy mô demo.
+global với rule riêng zone, phức tạp hơn đáng kể so với lợi ích ở quy mô demo.
 
 ### 5c. Portal UX (không đổi data model)
 

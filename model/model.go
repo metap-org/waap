@@ -44,7 +44,7 @@ const (
 	ActionDisableUnderAttack = "disableUnderAttack"
 	ActionRollback           = "rollback"                  // policy_versions
 	ActionCreateChange       = "createChangeRequest"       // zones: draft a change to the zone's policy
-	ActionCreateTenantChange = "createTenantChangeRequest" // change_requests (entity scope): draft a change to the tenant-wide records
+	ActionCreateGlobalChange = "createGlobalChangeRequest" // change_requests (entity scope): draft a change to the global records
 	ActionReviseChange       = "revise"                    // change_requests: the author replaces the draft's operations
 	ActionSubmitChange       = "submit"                    // change_requests: the author asks for the diff to be approved
 	ActionApproveChange      = "approve"                   // change_requests: approve and publish (or confirm one's own)

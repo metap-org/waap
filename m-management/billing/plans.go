@@ -5,7 +5,7 @@
 // "what may this account use?" here, in-process (PlanLookup), instead of reading plan rows itself.
 //
 // waap has no tenants: a customer is an account (waf.accounts), and the operator is whoever holds
-// the tenant-wide admin role (a role held only inside an account does not make an operator). An
+// the system-wide admin role (a role held only inside an account does not make an operator). An
 // account's plan is its subscription's plan; else the plan marked default; else FallbackPlan. Plan
 // limits apply only when PLANS_ENFORCED is set.
 package billing

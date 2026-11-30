@@ -23,9 +23,9 @@ type ConfigSource interface {
 	AllZones(ctx context.Context) ([]management.Record, error)
 	DdosPoliciesFor(ctx context.Context, zoneID string) ([]management.Record, error)
 	RulesFor(ctx context.Context, zoneID string) ([]management.Record, error)
-	TenantWideRulesFor(ctx context.Context) ([]management.Record, error)
+	GlobalRulesFor(ctx context.Context) ([]management.Record, error)
 	IPAccessListsFor(ctx context.Context, zoneID string) ([]management.Record, error)
-	TenantWideIPAccessListsFor(ctx context.Context) ([]management.Record, error)
+	GlobalIPAccessListsFor(ctx context.Context) ([]management.Record, error)
 }
 
 // EventSink writes edge telemetry into the Analytics plane, one batch per call. It returns how

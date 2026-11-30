@@ -8,7 +8,7 @@
  * Shared by two contexts, distinguished only by whether `zoneId` is passed — same shape as
  * `FirewallRulesPanel`:
  * - `../pages/zone/ZoneAccessListTab.tsx` — one zone's own entries (`zoneId` set).
- * - `../pages/GlobalAccessListPage.tsx` — tenant-wide entries that apply to every zone (`zoneId`
+ * - `../pages/GlobalAccessListPage.tsx` — global entries that apply to every zone (`zoneId`
  *   omitted). Same client-side-filter workaround as `FirewallRulesPanel` for the same
  *   `useRecords` empty-string-filter-stripping reason — see that component's file header.
  */
@@ -60,7 +60,7 @@ type AccessListData = {
 
 const EMPTY: AccessListData = { type: "whitelist", value: "", enabled: true };
 
-/** `zoneId` present -> this zone's own entries. Omitted -> every tenant-wide entry, fetched
+/** `zoneId` present -> this zone's own entries. Omitted -> every global entry, fetched
  *  unfiltered and filtered client-side (see the file header). */
 export function IpAccessListPanel({ zoneId }: { zoneId?: string }) {
   const { t } = useTranslation();

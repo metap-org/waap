@@ -35,7 +35,7 @@ func Publishing(ctx context.Context) context.Context {
 func isPublishing(ctx context.Context) bool { v, _ := ctx.Value(publishingKey{}).(bool); return v }
 
 // ChangeControl is how a change reaches the zone: its account's setting. uuid.Nil asks about the
-// tenant-wide records, which reach every zone: the strictest setting of any open account. It is off
+// global records, which reach every zone: the strictest setting of any open account. It is off
 // when the zone has no account or does not exist (the write is then refused for its own reason). The zone and account are
 // read as admin: the answer must not depend on what the caller may see.
 func ChangeControl(ctx context.Context, backend crud.RecordBackend, zoneID uuid.UUID, rc *permission.RequestContext) (string, error) {
@@ -73,7 +73,7 @@ func strictestControl(ctx context.Context, backend crud.RecordBackend, admin *pe
 			return "", err
 		}
 		for _, account := range page.Data {
-			// A closed account has no running zone for a tenant-wide record to reach.
+			// A closed account has no running zone for a global record to reach.
 			if status, _ := jx.AsString(account.Data[model.FieldStatus]); status == model.AccountClosed {
 				continue
 			}
@@ -98,7 +98,7 @@ func offWhenMissing(err error) (string, error) {
 // changeControlGuard refuses (1) every client write to a change request, and (2) a direct write to the
 // policy of a zone whose account has change control on, except the emergency channel: creating a
 // temporary rule that only restricts, and removing a temporary one.
-// Tenant-wide records are under control as soon as any open account is. The zone settings that change
+// Global records are under control as soon as any open account is. The zone settings that change
 // what the edge does (ZoneTrafficSettings) are under control too; pausing a zone is not, being part of
 // the emergency channel (BR-6). Rollback is checked by its action, which does not write through here.
 //
@@ -245,7 +245,7 @@ func (g *changeControlGuard) require(ctx context.Context, zoneID uuid.UUID, rc *
 	}
 	why := "This zone's account requires a change request for this change."
 	if zoneID == uuid.Nil {
-		why = "An account of this tenant has change control on, so a tenant-wide rule needs a change request."
+		why = "An account has change control on, so a global rule needs a change request."
 	}
 	return crud.NewServiceErrorMsg(http.StatusConflict, model.ErrChangeRequestRequired,
 		why+" Only a temporary rule that blocks, challenges or logs (at most 72 hours, and not one the zone had in the last 72) can be added directly.")

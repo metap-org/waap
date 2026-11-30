@@ -34,7 +34,7 @@ type RuleEditorCheck interface {
 }
 
 // RuleEditors asks metap's permission service what it would say about updating a firewall rule of
-// the zone: through a tenant-wide role, or a role held in the zone's account.
+// the zone: through a system-wide role, or a role held in the zone's account.
 type RuleEditors struct{ Permissions *permission.PermissionService }
 
 func (r RuleEditors) MayEditRules(ctx context.Context, zoneID uuid.UUID, zone crud.JsonObject, rc *permission.RequestContext) (bool, error) {

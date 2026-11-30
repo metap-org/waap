@@ -354,7 +354,7 @@ export type PlanLimits = {
 export type PlanUsage = {
   /** False when no limit applies (plans are not turned on). */
   enforced: boolean;
-  /** True for the service provider's admin (tenant-wide admin), who manages plans and subscriptions. */
+  /** True for the service provider's admin (system-wide admin), who manages plans and subscriptions. */
   operator: boolean;
   plan: PlanLimits;
   zones: number;

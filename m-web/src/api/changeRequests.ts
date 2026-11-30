@@ -1,6 +1,6 @@
 /**
  * Change requests (`waf.change_requests`, docs/delivery/management/03-change-requests.md): a list of
- * writes to one zone's policy, or to the tenant-wide records, that reaches the live records only when
+ * writes to one zone's policy, or to the global records, that reaches the live records only when
  * it is approved. The rows are read like any record; everything that changes one is an action.
  */
 import { ApiError, invokeAction } from "@metap/platform-ui";
@@ -36,7 +36,7 @@ export type ChangeStatus =
   "draft" | "pendingReview" | "published" | "rejected" | "cancelled";
 
 export type ChangeRequestData = {
-  /** Absent for a change to the tenant-wide records. */
+  /** Absent for a change to the global records. */
   zoneId?: string | null;
   title: string;
   description?: string;
@@ -79,7 +79,7 @@ export function proposeChange(
       })
     : invokeAction<ChangeOutcome>(
         ENTITIES.changeRequests,
-        "createTenantChangeRequest",
+        "createGlobalChangeRequest",
         { input },
       );
 }

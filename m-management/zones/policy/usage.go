@@ -18,7 +18,7 @@ import (
 // UsageView is what the Plan page shows.
 type UsageView struct {
 	Enforced bool `json:"enforced"`
-	// Operator is true for the service provider's admin (the tenant-wide admin role), who manages
+	// Operator is true for the service provider's admin (the system-wide admin role), who manages
 	// plans and subscriptions and is not on a plan page of its own.
 	Operator  bool           `json:"operator"`
 	AccountID string         `json:"accountId,omitempty"`
