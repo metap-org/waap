@@ -4,7 +4,6 @@ CREATE SCHEMA IF NOT EXISTS "waf";
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_accounts" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -16,7 +15,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_accounts" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_alert_notifications" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -28,7 +26,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_alert_notifications" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_alert_policies" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -40,7 +37,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_alert_policies" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_change_requests" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -52,7 +48,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_change_requests" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_ddos_policies" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -64,7 +59,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_ddos_policies" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_domains" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -76,7 +70,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_domains" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_false_positive_reports" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -88,7 +81,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_false_positive_reports" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_firewall_rules" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -100,7 +92,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_firewall_rules" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_incidents" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -112,7 +103,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_incidents" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_ip_access_lists" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -124,7 +114,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_ip_access_lists" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_plan_change_requests" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -136,7 +125,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_plan_change_requests" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_plans" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -148,7 +136,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_plans" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_policy_versions" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -160,7 +147,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_policy_versions" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_scan_findings" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -172,7 +158,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_scan_findings" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_scan_jobs" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -184,7 +169,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_scan_jobs" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_subscriptions" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -196,7 +180,6 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_subscriptions" (
 
 CREATE TABLE IF NOT EXISTS "waf"."waf_zones" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			 tenant_id uuid NOT NULL,
 			 code varchar(120),
 			 status varchar(80),
 			 version integer NOT NULL DEFAULT 1,
@@ -224,8 +207,6 @@ ALTER TABLE "waf"."waf_accounts" ADD COLUMN IF NOT EXISTS "slug" text;
 
 ALTER TABLE "waf"."waf_accounts" ADD COLUMN IF NOT EXISTS "status" varchar(80);
 
-ALTER TABLE "waf"."waf_accounts" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
-
 ALTER TABLE "waf"."waf_accounts" ADD COLUMN IF NOT EXISTS "updated_at" timestamptz;
 
 ALTER TABLE "waf"."waf_accounts" ADD COLUMN IF NOT EXISTS "updated_by" uuid;
@@ -249,8 +230,6 @@ ALTER TABLE "waf"."waf_alert_notifications" ADD COLUMN IF NOT EXISTS "deliverySt
 ALTER TABLE "waf"."waf_alert_notifications" ADD COLUMN IF NOT EXISTS "id" uuid;
 
 ALTER TABLE "waf"."waf_alert_notifications" ADD COLUMN IF NOT EXISTS "status" varchar(80);
-
-ALTER TABLE "waf"."waf_alert_notifications" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
 
 ALTER TABLE "waf"."waf_alert_notifications" ADD COLUMN IF NOT EXISTS "triggeredAt" timestamptz;
 
@@ -277,8 +256,6 @@ ALTER TABLE "waf"."waf_alert_policies" ADD COLUMN IF NOT EXISTS "id" uuid;
 ALTER TABLE "waf"."waf_alert_policies" ADD COLUMN IF NOT EXISTS "name" text;
 
 ALTER TABLE "waf"."waf_alert_policies" ADD COLUMN IF NOT EXISTS "status" varchar(80);
-
-ALTER TABLE "waf"."waf_alert_policies" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
 
 ALTER TABLE "waf"."waf_alert_policies" ADD COLUMN IF NOT EXISTS "thresholdCount" double precision;
 
@@ -328,8 +305,6 @@ ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "status" varcha
 
 ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "submittedAt" timestamptz;
 
-ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
-
 ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "title" text;
 
 ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "updated_at" timestamptz;
@@ -370,8 +345,6 @@ ALTER TABLE "waf"."waf_ddos_policies" ADD COLUMN IF NOT EXISTS "sensitivity" tex
 
 ALTER TABLE "waf"."waf_ddos_policies" ADD COLUMN IF NOT EXISTS "status" varchar(80);
 
-ALTER TABLE "waf"."waf_ddos_policies" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
-
 ALTER TABLE "waf"."waf_ddos_policies" ADD COLUMN IF NOT EXISTS "updated_at" timestamptz;
 
 ALTER TABLE "waf"."waf_ddos_policies" ADD COLUMN IF NOT EXISTS "updated_by" uuid;
@@ -393,8 +366,6 @@ ALTER TABLE "waf"."waf_domains" ADD COLUMN IF NOT EXISTS "deleted" boolean;
 ALTER TABLE "waf"."waf_domains" ADD COLUMN IF NOT EXISTS "id" uuid;
 
 ALTER TABLE "waf"."waf_domains" ADD COLUMN IF NOT EXISTS "status" varchar(80);
-
-ALTER TABLE "waf"."waf_domains" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
 
 ALTER TABLE "waf"."waf_domains" ADD COLUMN IF NOT EXISTS "updated_at" timestamptz;
 
@@ -433,8 +404,6 @@ ALTER TABLE "waf"."waf_false_positive_reports" ADD COLUMN IF NOT EXISTS "resolut
 ALTER TABLE "waf"."waf_false_positive_reports" ADD COLUMN IF NOT EXISTS "sourceIp" text;
 
 ALTER TABLE "waf"."waf_false_positive_reports" ADD COLUMN IF NOT EXISTS "status" varchar(80);
-
-ALTER TABLE "waf"."waf_false_positive_reports" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
 
 ALTER TABLE "waf"."waf_false_positive_reports" ADD COLUMN IF NOT EXISTS "updated_at" timestamptz;
 
@@ -476,8 +445,6 @@ ALTER TABLE "waf"."waf_firewall_rules" ADD COLUMN IF NOT EXISTS "ruleType" text;
 
 ALTER TABLE "waf"."waf_firewall_rules" ADD COLUMN IF NOT EXISTS "status" varchar(80);
 
-ALTER TABLE "waf"."waf_firewall_rules" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
-
 ALTER TABLE "waf"."waf_firewall_rules" ADD COLUMN IF NOT EXISTS "updated_at" timestamptz;
 
 ALTER TABLE "waf"."waf_firewall_rules" ADD COLUMN IF NOT EXISTS "updated_by" uuid;
@@ -503,8 +470,6 @@ ALTER TABLE "waf"."waf_incidents" ADD COLUMN IF NOT EXISTS "id" uuid;
 ALTER TABLE "waf"."waf_incidents" ADD COLUMN IF NOT EXISTS "severity" text;
 
 ALTER TABLE "waf"."waf_incidents" ADD COLUMN IF NOT EXISTS "status" varchar(80);
-
-ALTER TABLE "waf"."waf_incidents" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
 
 ALTER TABLE "waf"."waf_incidents" ADD COLUMN IF NOT EXISTS "title" text;
 
@@ -535,8 +500,6 @@ ALTER TABLE "waf"."waf_ip_access_lists" ADD COLUMN IF NOT EXISTS "id" uuid;
 ALTER TABLE "waf"."waf_ip_access_lists" ADD COLUMN IF NOT EXISTS "incidentId" text;
 
 ALTER TABLE "waf"."waf_ip_access_lists" ADD COLUMN IF NOT EXISTS "status" varchar(80);
-
-ALTER TABLE "waf"."waf_ip_access_lists" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
 
 ALTER TABLE "waf"."waf_ip_access_lists" ADD COLUMN IF NOT EXISTS "type" text;
 
@@ -574,8 +537,6 @@ ALTER TABLE "waf"."waf_plan_change_requests" ADD COLUMN IF NOT EXISTS "requested
 
 ALTER TABLE "waf"."waf_plan_change_requests" ADD COLUMN IF NOT EXISTS "status" varchar(80);
 
-ALTER TABLE "waf"."waf_plan_change_requests" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
-
 ALTER TABLE "waf"."waf_plan_change_requests" ADD COLUMN IF NOT EXISTS "updated_at" timestamptz;
 
 ALTER TABLE "waf"."waf_plan_change_requests" ADD COLUMN IF NOT EXISTS "updated_by" uuid;
@@ -603,8 +564,6 @@ ALTER TABLE "waf"."waf_plans" ADD COLUMN IF NOT EXISTS "maxZones" double precisi
 ALTER TABLE "waf"."waf_plans" ADD COLUMN IF NOT EXISTS "name" text;
 
 ALTER TABLE "waf"."waf_plans" ADD COLUMN IF NOT EXISTS "status" varchar(80);
-
-ALTER TABLE "waf"."waf_plans" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
 
 ALTER TABLE "waf"."waf_plans" ADD COLUMN IF NOT EXISTS "updated_at" timestamptz;
 
@@ -642,8 +601,6 @@ ALTER TABLE "waf"."waf_policy_versions" ADD COLUMN IF NOT EXISTS "status" varcha
 
 ALTER TABLE "waf"."waf_policy_versions" ADD COLUMN IF NOT EXISTS "summary" text;
 
-ALTER TABLE "waf"."waf_policy_versions" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
-
 ALTER TABLE "waf"."waf_policy_versions" ADD COLUMN IF NOT EXISTS "updated_at" timestamptz;
 
 ALTER TABLE "waf"."waf_policy_versions" ADD COLUMN IF NOT EXISTS "updated_by" uuid;
@@ -680,8 +637,6 @@ ALTER TABLE "waf"."waf_scan_findings" ADD COLUMN IF NOT EXISTS "severity" text;
 
 ALTER TABLE "waf"."waf_scan_findings" ADD COLUMN IF NOT EXISTS "status" varchar(80);
 
-ALTER TABLE "waf"."waf_scan_findings" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
-
 ALTER TABLE "waf"."waf_scan_findings" ADD COLUMN IF NOT EXISTS "updated_at" timestamptz;
 
 ALTER TABLE "waf"."waf_scan_findings" ADD COLUMN IF NOT EXISTS "updated_by" uuid;
@@ -705,8 +660,6 @@ ALTER TABLE "waf"."waf_scan_jobs" ADD COLUMN IF NOT EXISTS "scanType" text;
 ALTER TABLE "waf"."waf_scan_jobs" ADD COLUMN IF NOT EXISTS "schedule" text;
 
 ALTER TABLE "waf"."waf_scan_jobs" ADD COLUMN IF NOT EXISTS "status" varchar(80);
-
-ALTER TABLE "waf"."waf_scan_jobs" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
 
 ALTER TABLE "waf"."waf_scan_jobs" ADD COLUMN IF NOT EXISTS "updated_at" timestamptz;
 
@@ -735,8 +688,6 @@ ALTER TABLE "waf"."waf_subscriptions" ADD COLUMN IF NOT EXISTS "pendingPlanId" t
 ALTER TABLE "waf"."waf_subscriptions" ADD COLUMN IF NOT EXISTS "planId" uuid;
 
 ALTER TABLE "waf"."waf_subscriptions" ADD COLUMN IF NOT EXISTS "status" varchar(80);
-
-ALTER TABLE "waf"."waf_subscriptions" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
 
 ALTER TABLE "waf"."waf_subscriptions" ADD COLUMN IF NOT EXISTS "updated_at" timestamptz;
 
@@ -785,8 +736,6 @@ ALTER TABLE "waf"."waf_zones" ADD COLUMN IF NOT EXISTS "protectionMode" text;
 ALTER TABLE "waf"."waf_zones" ADD COLUMN IF NOT EXISTS "status" varchar(80);
 
 ALTER TABLE "waf"."waf_zones" ADD COLUMN IF NOT EXISTS "tags" jsonb;
-
-ALTER TABLE "waf"."waf_zones" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
 
 ALTER TABLE "waf"."waf_zones" ADD COLUMN IF NOT EXISTS "underAttackUntil" timestamptz;
 

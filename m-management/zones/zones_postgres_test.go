@@ -68,10 +68,10 @@ func setupRegistry(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegistry 
 
 func seedAdmin(t *testing.T, pool *pgxpool.Pool, tenantID, userID uuid.UUID) {
 	ctx := context.Background()
-	_, err := pool.Exec(ctx, "INSERT INTO metadata.user_roles (tenant_id, user_id, role) VALUES ($1, $2, 'admin')", tenantID, userID)
+	_, err := pool.Exec(ctx, "INSERT INTO metadata.user_roles (user_id, role) VALUES ($1, 'admin')", userID)
 	require.NoError(t, err)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM metadata.user_roles WHERE tenant_id = $1", tenantID)
+		pool.Exec(context.Background(), "DELETE FROM metadata.user_roles")
 	})
 }
 
@@ -79,7 +79,7 @@ func cleanupEntityRows(t *testing.T, pool *pgxpool.Pool, tenantID uuid.UUID) {
 	t.Cleanup(func() {
 		ctx := context.Background()
 		for _, table := range []string{"waf.waf_change_requests", "waf.waf_accounts", "waf.waf_policy_versions", "waf.waf_ip_access_lists", "waf.waf_firewall_rules", "waf.waf_ddos_policies", "waf.waf_zones", "waf.waf_domains"} {
-			pool.Exec(ctx, "DELETE FROM "+table+" WHERE tenant_id = $1", tenantID)
+			pool.Exec(ctx, "DELETE FROM "+table)
 		}
 	})
 }

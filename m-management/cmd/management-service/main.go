@@ -16,10 +16,12 @@
 package main
 
 import (
+	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/app"
 	"github.com/metap-org/metap/pkg/config"
 	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/web"
+	"github.com/metap-org/waap/model"
 
 	"github.com/metap-org/waap/m-management/alerting"
 	"github.com/metap-org/waap/m-management/analytics"
@@ -50,6 +52,8 @@ func options() app.Options {
 		// waap has no tenants: one database, one constant tenant id (model.SingleTenantID). Customers
 		// are accounts. The service never reads control.tenants.
 		SingleDatabase: true,
+		// Nothing in the database names the tenant any more; a sign-in without one lands here.
+		DefaultTenant: uuid.MustParse(model.SingleTenantID),
 		// The entity tables come from these files, applied with `management-service migrate up`;
 		// the service never creates or alters them when it starts.
 		Migrations:    migrations.FS,

@@ -78,14 +78,6 @@
             "Backfilled": false
           }
         },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
-          }
-        },
         "updated_at": {
           "SQLType": "timestamptz",
           "Nullable": false,
@@ -209,14 +201,6 @@
         "status": {
           "SQLType": "varchar(80)",
           "Nullable": true,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
-          }
-        },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
           "Origin": {
             "Kind": 0,
             "Backfilled": false
@@ -361,14 +345,6 @@
         "status": {
           "SQLType": "varchar(80)",
           "Nullable": true,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
-          }
-        },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
           "Origin": {
             "Kind": 0,
             "Backfilled": false
@@ -591,14 +567,6 @@
             "Backfilled": true
           }
         },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
-          }
-        },
         "title": {
           "SQLType": "text",
           "Nullable": true,
@@ -813,14 +781,6 @@
             "Backfilled": false
           }
         },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
-          }
-        },
         "updated_at": {
           "SQLType": "timestamptz",
           "Nullable": false,
@@ -958,14 +918,6 @@
         "status": {
           "SQLType": "varchar(80)",
           "Nullable": true,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
-          }
-        },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
           "Origin": {
             "Kind": 0,
             "Backfilled": false
@@ -1157,14 +1109,6 @@
         "status": {
           "SQLType": "varchar(80)",
           "Nullable": true,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
-          }
-        },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
           "Origin": {
             "Kind": 0,
             "Backfilled": false
@@ -1362,14 +1306,6 @@
             "Backfilled": false
           }
         },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
-          }
-        },
         "updated_at": {
           "SQLType": "timestamptz",
           "Nullable": false,
@@ -1542,14 +1478,6 @@
             "Backfilled": false
           }
         },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
-          }
-        },
         "title": {
           "SQLType": "text",
           "Nullable": true,
@@ -1711,14 +1639,6 @@
         "status": {
           "SQLType": "varchar(80)",
           "Nullable": true,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
-          }
-        },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
           "Origin": {
             "Kind": 0,
             "Backfilled": false
@@ -1929,14 +1849,6 @@
             "Backfilled": false
           }
         },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
-          }
-        },
         "updated_at": {
           "SQLType": "timestamptz",
           "Nullable": false,
@@ -2084,14 +1996,6 @@
         "status": {
           "SQLType": "varchar(80)",
           "Nullable": true,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
-          }
-        },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
           "Origin": {
             "Kind": 0,
             "Backfilled": false
@@ -2271,14 +2175,6 @@
           "Origin": {
             "Kind": 1,
             "Backfilled": true
-          }
-        },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
           }
         },
         "updated_at": {
@@ -2472,14 +2368,6 @@
             "Backfilled": false
           }
         },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
-          }
-        },
         "updated_at": {
           "SQLType": "timestamptz",
           "Nullable": false,
@@ -2637,14 +2525,6 @@
             "Backfilled": false
           }
         },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
-          }
-        },
         "updated_at": {
           "SQLType": "timestamptz",
           "Nullable": false,
@@ -2784,14 +2664,6 @@
         "status": {
           "SQLType": "varchar(80)",
           "Nullable": true,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
-          }
-        },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
           "Origin": {
             "Kind": 0,
             "Backfilled": false
@@ -3020,14 +2892,6 @@
           "Origin": {
             "Kind": 1,
             "Backfilled": true
-          }
-        },
-        "tenant_id": {
-          "SQLType": "uuid",
-          "Nullable": false,
-          "Origin": {
-            "Kind": 0,
-            "Backfilled": false
           }
         },
         "underAttackUntil": {

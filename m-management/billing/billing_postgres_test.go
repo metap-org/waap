@@ -46,10 +46,10 @@ func testPool(t *testing.T) *pgxpool.Pool {
 
 func seedAdmin(t *testing.T, pool *pgxpool.Pool, tenantID, userID uuid.UUID) {
 	ctx := context.Background()
-	_, err := pool.Exec(ctx, "INSERT INTO metadata.user_roles (tenant_id, user_id, role) VALUES ($1, $2, 'admin')", tenantID, userID)
+	_, err := pool.Exec(ctx, "INSERT INTO metadata.user_roles (user_id, role) VALUES ($1, 'admin')", userID)
 	require.NoError(t, err)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM metadata.user_roles WHERE tenant_id = $1", tenantID)
+		pool.Exec(context.Background(), "DELETE FROM metadata.user_roles")
 	})
 }
 
@@ -105,7 +105,7 @@ func accountAdminContext(tenantID, userID, account uuid.UUID) *permission.Reques
 func cleanBilling(t *testing.T, pool *pgxpool.Pool, tenant uuid.UUID) {
 	t.Cleanup(func() {
 		for _, table := range []string{"waf.waf_plan_change_requests", "waf.waf_subscriptions", "waf.waf_plans"} {
-			pool.Exec(context.Background(), "DELETE FROM "+table+" WHERE tenant_id = $1", tenant)
+			pool.Exec(context.Background(), "DELETE FROM "+table)
 		}
 	})
 }
