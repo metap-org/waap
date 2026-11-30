@@ -7,7 +7,7 @@
 // history. Rolling back is an action on a version, and itself records a new version, so the
 // history only ever grows.
 //
-// Tenant-wide rules (zoneId empty) apply to every zone but belong to none, so they are not in a
+// Global rules (zoneId empty) apply to every zone but belong to none, so they are not in a
 // zone's snapshot and a change to one records nothing.
 package entities
 
@@ -26,7 +26,7 @@ func PolicyVersionEntity() metadata.EntityDefinition {
 		Fields: []metadata.EntityField{
 			metadata.RefField(model.FieldZoneID, "Zone", model.Zones, "hostname").Require().Index(),
 			// Copied from the zone when the record is created, so a role held inside an account can
-			// reach it (a scope is read off the record itself). Empty on a tenant-wide record.
+			// reach it (a scope is read off the record itself). Empty on a global record.
 			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
 			metadata.NewField(model.FieldVersion, "Version", metadata.KindNumber).Require().Sort(),
 			metadata.EnumField(model.FieldSource, "Source", "baseline", "change", "rollback").Require(),

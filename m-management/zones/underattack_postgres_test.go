@@ -118,7 +118,7 @@ func TestOnlyTheActionsWriteUnderAttackUntil(t *testing.T) {
 }
 
 // Who may change the zone's firewall rules may switch the mode, and nobody else: through a
-// tenant-wide role, or a role in the zone's own account. The right to edit the zone is not needed.
+// system-wide role, or a role in the zone's own account. The right to edit the zone is not needed.
 func TestUnderAttackModeFollowsTheRightToChangeTheZonesRules(t *testing.T) {
 	f := newChangeFixture(t)
 	f.activate()
@@ -147,7 +147,7 @@ func TestUnderAttackModeFollowsTheRightToChangeTheZonesRules(t *testing.T) {
 	_, err = f.underAttack("disableUnderAttack", caller([]string{"viewer"}), nil)
 	assert.Equal(t, "forbidden", code(t, err))
 	_, err = f.underAttack("disableUnderAttack", caller([]string{"security_analyst"}), nil)
-	require.NoError(t, err, "a tenant-wide analyst")
+	require.NoError(t, err, "a system-wide analyst")
 }
 
 // A change waiting for approval is not made stale by the emergency switch.

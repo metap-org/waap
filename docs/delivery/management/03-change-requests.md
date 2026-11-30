@@ -35,7 +35,7 @@
 Rule và IP list có `zoneId` trống áp dụng cho **mọi zone**. Chúng chịu mức **chặt nhất** trong các account đang mở: chỉ
 cần một account bật kiểm soát là sửa chúng phải qua change request (kênh khẩn giữ như trên).
 
-- Tạo nháp bằng `POST /api/waf.change_requests/actions/createTenantChangeRequest`, cùng body như trên. Người soạn cần
+- Tạo nháp bằng `POST /api/waf.change_requests/actions/createGlobalChangeRequest`, cùng body như trên. Người soạn cần
   quyền ghi các rule đó.
 - **Chỉ admin của tenant** duyệt hoặc từ chối. Có account bật `fourEyes` thì admin đó phải khác người soạn, nên tenant
   chỉ có một admin sẽ kẹt cho tới khi có admin thứ hai.

@@ -314,12 +314,12 @@ func (_c *ConfigSource_RulesFor_Call) RunAndReturn(run func(ctx context.Context,
 	return _c
 }
 
-// TenantWideIPAccessListsFor provides a mock function for the type ConfigSource
-func (_mock *ConfigSource) TenantWideIPAccessListsFor(ctx context.Context) ([]management.Record, error) {
+// GlobalIPAccessListsFor provides a mock function for the type ConfigSource
+func (_mock *ConfigSource) GlobalIPAccessListsFor(ctx context.Context) ([]management.Record, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
-		panic("no return value specified for TenantWideIPAccessListsFor")
+		panic("no return value specified for GlobalIPAccessListsFor")
 	}
 
 	var r0 []management.Record
@@ -342,18 +342,18 @@ func (_mock *ConfigSource) TenantWideIPAccessListsFor(ctx context.Context) ([]ma
 	return r0, r1
 }
 
-// ConfigSource_TenantWideIPAccessListsFor_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TenantWideIPAccessListsFor'
-type ConfigSource_TenantWideIPAccessListsFor_Call struct {
+// ConfigSource_GlobalIPAccessListsFor_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GlobalIPAccessListsFor'
+type ConfigSource_GlobalIPAccessListsFor_Call struct {
 	*mock.Call
 }
 
-// TenantWideIPAccessListsFor is a helper method to define mock.On call
+// GlobalIPAccessListsFor is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *ConfigSource_Expecter) TenantWideIPAccessListsFor(ctx any) *ConfigSource_TenantWideIPAccessListsFor_Call {
-	return &ConfigSource_TenantWideIPAccessListsFor_Call{Call: _e.mock.On("TenantWideIPAccessListsFor", ctx)}
+func (_e *ConfigSource_Expecter) GlobalIPAccessListsFor(ctx any) *ConfigSource_GlobalIPAccessListsFor_Call {
+	return &ConfigSource_GlobalIPAccessListsFor_Call{Call: _e.mock.On("GlobalIPAccessListsFor", ctx)}
 }
 
-func (_c *ConfigSource_TenantWideIPAccessListsFor_Call) Run(run func(ctx context.Context)) *ConfigSource_TenantWideIPAccessListsFor_Call {
+func (_c *ConfigSource_GlobalIPAccessListsFor_Call) Run(run func(ctx context.Context)) *ConfigSource_GlobalIPAccessListsFor_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -366,22 +366,22 @@ func (_c *ConfigSource_TenantWideIPAccessListsFor_Call) Run(run func(ctx context
 	return _c
 }
 
-func (_c *ConfigSource_TenantWideIPAccessListsFor_Call) Return(records []management.Record, err error) *ConfigSource_TenantWideIPAccessListsFor_Call {
+func (_c *ConfigSource_GlobalIPAccessListsFor_Call) Return(records []management.Record, err error) *ConfigSource_GlobalIPAccessListsFor_Call {
 	_c.Call.Return(records, err)
 	return _c
 }
 
-func (_c *ConfigSource_TenantWideIPAccessListsFor_Call) RunAndReturn(run func(ctx context.Context) ([]management.Record, error)) *ConfigSource_TenantWideIPAccessListsFor_Call {
+func (_c *ConfigSource_GlobalIPAccessListsFor_Call) RunAndReturn(run func(ctx context.Context) ([]management.Record, error)) *ConfigSource_GlobalIPAccessListsFor_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// TenantWideRulesFor provides a mock function for the type ConfigSource
-func (_mock *ConfigSource) TenantWideRulesFor(ctx context.Context) ([]management.Record, error) {
+// GlobalRulesFor provides a mock function for the type ConfigSource
+func (_mock *ConfigSource) GlobalRulesFor(ctx context.Context) ([]management.Record, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
-		panic("no return value specified for TenantWideRulesFor")
+		panic("no return value specified for GlobalRulesFor")
 	}
 
 	var r0 []management.Record
@@ -404,18 +404,18 @@ func (_mock *ConfigSource) TenantWideRulesFor(ctx context.Context) ([]management
 	return r0, r1
 }
 
-// ConfigSource_TenantWideRulesFor_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TenantWideRulesFor'
-type ConfigSource_TenantWideRulesFor_Call struct {
+// ConfigSource_GlobalRulesFor_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GlobalRulesFor'
+type ConfigSource_GlobalRulesFor_Call struct {
 	*mock.Call
 }
 
-// TenantWideRulesFor is a helper method to define mock.On call
+// GlobalRulesFor is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *ConfigSource_Expecter) TenantWideRulesFor(ctx any) *ConfigSource_TenantWideRulesFor_Call {
-	return &ConfigSource_TenantWideRulesFor_Call{Call: _e.mock.On("TenantWideRulesFor", ctx)}
+func (_e *ConfigSource_Expecter) GlobalRulesFor(ctx any) *ConfigSource_GlobalRulesFor_Call {
+	return &ConfigSource_GlobalRulesFor_Call{Call: _e.mock.On("GlobalRulesFor", ctx)}
 }
 
-func (_c *ConfigSource_TenantWideRulesFor_Call) Run(run func(ctx context.Context)) *ConfigSource_TenantWideRulesFor_Call {
+func (_c *ConfigSource_GlobalRulesFor_Call) Run(run func(ctx context.Context)) *ConfigSource_GlobalRulesFor_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -428,12 +428,12 @@ func (_c *ConfigSource_TenantWideRulesFor_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *ConfigSource_TenantWideRulesFor_Call) Return(records []management.Record, err error) *ConfigSource_TenantWideRulesFor_Call {
+func (_c *ConfigSource_GlobalRulesFor_Call) Return(records []management.Record, err error) *ConfigSource_GlobalRulesFor_Call {
 	_c.Call.Return(records, err)
 	return _c
 }
 
-func (_c *ConfigSource_TenantWideRulesFor_Call) RunAndReturn(run func(ctx context.Context) ([]management.Record, error)) *ConfigSource_TenantWideRulesFor_Call {
+func (_c *ConfigSource_GlobalRulesFor_Call) RunAndReturn(run func(ctx context.Context) ([]management.Record, error)) *ConfigSource_GlobalRulesFor_Call {
 	_c.Call.Return(run)
 	return _c
 }

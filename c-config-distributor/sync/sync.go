@@ -86,10 +86,10 @@ func Zone(ctx context.Context, dp ports.ConfigSource, distributor ports.RuleSink
 // ZoneIDFromEvent resolves which zone a change event is about. A waf.zones event names the zone
 // directly; a policy/rule/access-list event names its own record, whose zoneId is the zone to
 // recompile. Returns ("", false) for a waf.firewall_rules or waf.ip_access_lists event whose
-// zoneId is JSON null too — a tenant-wide ("global") create/update/delete has no single zone to
+// zoneId is JSON null too — a global ("global") create/update/delete has no single zone to
 // resolve to, so the caller falls through to its existing "let the next resync pick it up" path
 // for exactly the same reason it does for a delete event. This is an accepted v1 trade-off, not
-// an oversight: a tenant-wide change takes effect within one resync interval instead of
+// an oversight: a global change takes effect within one resync interval instead of
 // immediately, rather than building a "fan this event out to every zone in the tenant" path for
 // the incremental route.
 func ZoneIDFromEvent(entity string, payload json.RawMessage) (string, bool) {

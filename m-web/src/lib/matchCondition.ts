@@ -9,7 +9,7 @@
  * reshaping a rule someone wrote by hand.
  *
  * Pure logic, no React — shared by `FirewallRulesPanel.tsx` (used from both the per-zone
- * `ZoneRulesTab` and the tenant-wide `GlobalRulesPage`) and tested independently of any component.
+ * `ZoneRulesTab` and the global `GlobalRulesPage`) and tested independently of any component.
  */
 
 export const FIELDS = [

@@ -1,5 +1,5 @@
 /**
- * Tenant-wide ("global") whitelist/blacklist entries — same entity as a zone's own
+ * Global ("global") whitelist/blacklist entries — same entity as a zone's own
  * (`zone/ZoneAccessListTab.tsx`), but with no `zoneId`: an entry here applies to every zone,
  * evaluated ahead of everything else including DDoS policy (see
  * `../../../e-edge/src/evaluate.rs`'s module doc comment). Standalone page, not a

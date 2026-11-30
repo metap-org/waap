@@ -22,7 +22,7 @@ func DdosPolicyEntity() metadata.EntityDefinition {
 		Fields: []metadata.EntityField{
 			metadata.RefField(model.FieldZoneID, "Zone", model.Zones, "hostname").Require().Index(),
 			// Copied from the zone when the record is created, so a role held inside an account can
-			// reach it (a scope is read off the record itself). Empty on a tenant-wide record.
+			// reach it (a scope is read off the record itself). Empty on a global record.
 			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
 			metadata.EnumField(model.FieldSensitivity, "Sensitivity", "low", "medium", "high", "aggressive").Require().WithWidget(metadata.WidgetRadio),
 			metadata.NewField(model.FieldRequestRateThreshold, "Request Rate Threshold", metadata.KindNumber).Require().Sort(),

@@ -15,7 +15,7 @@ import (
 )
 
 // Approvers counts the active people (not service accounts) who may change firewall rules: through a
-// tenant-wide role, or a role held in the account in question.
+// system-wide role, or a role held in the account in question.
 func Approvers(state *web.State) guard.ApproverCounter { return approvers{state: state} }
 
 type approvers struct{ state *web.State }

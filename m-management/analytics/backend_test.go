@@ -225,7 +225,7 @@ func TestSecurityEventsNeedTheReadPermission(t *testing.T) {
 
 func TestTheSweepsReadTheWholeTenantWithoutAPersonsGrant(t *testing.T) {
 	key, signer := newSigner(t)
-	token, err := (&analytics.ReadTokens{Signer: signer}).TenantWide(callerRC())
+	token, err := (&analytics.ReadTokens{Signer: signer}).AllZones(callerRC())
 	require.NoError(t, err)
 	require.Equal(t, "all", readClaims(t, "Bearer "+token, key)["zoneAccess"])
 }

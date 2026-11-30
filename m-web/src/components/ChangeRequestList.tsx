@@ -109,7 +109,7 @@ export function ChangeRequestList({
                     <TableCell>
                       {row.data.zoneId
                         ? (zoneName?.(row.data.zoneId) ?? row.data.zoneId)
-                        : t("waf.changes.tenantWide")}
+                        : t("waf.changes.global")}
                     </TableCell>
                   )}
                   <TableCell>
@@ -183,7 +183,7 @@ function ChangeBody({
   const isAdmin = me?.roles.includes("admin") ?? false;
   const undecided =
     status === "draft" || status === "pendingReview" || status === "rejected";
-  // A tenant-wide change is an admin's to decide.
+  // A global change is an admin's to decide.
   const mayDecide = status === "pendingReview" && (!!data.zoneId || isAdmin);
 
   async function act(

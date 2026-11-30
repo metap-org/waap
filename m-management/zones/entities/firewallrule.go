@@ -19,7 +19,7 @@ import (
 )
 
 func FirewallRuleEntity() metadata.EntityDefinition {
-	// zoneId is nullable since the tenant-wide ("global") scope feature: zoneId == nil means this
+	// zoneId is nullable since the global ("global") scope feature: zoneId == nil means this
 	// rule applies to every zone in the tenant, not just one.
 	zoneID := metadata.RefField(model.FieldZoneID, "Zone", model.Zones, "hostname").Index()
 
@@ -30,7 +30,7 @@ func FirewallRuleEntity() metadata.EntityDefinition {
 		Fields: []metadata.EntityField{
 			zoneID,
 			// Copied from the zone when the record is created, so a role held inside an account can
-			// reach it (a scope is read off the record itself). Empty on a tenant-wide record.
+			// reach it (a scope is read off the record itself). Empty on a global record.
 			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
 			metadata.NewField(model.FieldName, "Name", metadata.KindString).Require().Sort(),
 			metadata.NewField(model.FieldPriority, "Priority", metadata.KindNumber).Require().Sort(),

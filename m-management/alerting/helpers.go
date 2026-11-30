@@ -20,7 +20,7 @@ import (
 // error keeps its own status (401 stays 401, 503 stays 503) instead of turning into a generic 500.
 func recentEvents(ctx context.Context, cfg Config, state *web.State, rc *permission.RequestContext, filters map[string]string, cutoff time.Time) ([]crud.RecordDto, error) {
 	tokens := &analytics.ReadTokens{Signer: state.TokenSigner}
-	token, err := tokens.TenantWide(rc)
+	token, err := tokens.AllZones(rc)
 	if err != nil {
 		return nil, err
 	}

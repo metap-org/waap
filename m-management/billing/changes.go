@@ -1,7 +1,7 @@
 // Layer: APP · declared-action logic. metap serves POST /api/{entity}[/{id}]/actions/{action} and calls the handler registered in actions.go.
 
 // Changing plan (UC-71, UC-73). An account cannot edit its own subscription, so its admin asks: a
-// plan change request on the account. The operator (the tenant-wide admin) decides. Approving an upgrade
+// plan change request on the account. The operator (the system-wide admin) decides. Approving an upgrade
 // applies at once; approving a downgrade applies from the end of the billing period
 // (billingPeriod after approval: there is no payment, so no real period), by recording the move on
 // the subscription (pendingPlanId, pendingFrom) and letting the plan resolution switch at that time.
@@ -87,7 +87,7 @@ func (p *PlanSource) planByID(ctx context.Context, id uuid.UUID) (Plan, bool) {
 	return planFromRecord(got.Record), true
 }
 
-// isOperator reports whether the caller is the service provider's admin: the tenant-wide admin role.
+// isOperator reports whether the caller is the service provider's admin: the system-wide admin role.
 // An admin role held inside one account is that account's admin, not an operator.
 func isOperator(rc *permission.RequestContext) bool { return rc.IsAdmin() }
 

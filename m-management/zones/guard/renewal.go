@@ -52,7 +52,7 @@ func hasTemporary(snap versions.Snapshot, entity, key string) bool {
 
 // renewsTemporaryRule says whether a new temporary rule repeats one the zone already has, or had in
 // the last MaxEmergencyRuleLife: adding it again directly would extend a measure that has to go the
-// normal way. Tenant-wide records keep no history, so only the ones that still exist are seen.
+// normal way. Global records keep no history, so only the ones that still exist are seen.
 func renewsTemporaryRule(ctx context.Context, backend crud.RecordBackend, zoneID uuid.UUID, entity string, data crud.JsonObject, rc *permission.RequestContext) (bool, error) {
 	key := effectKey(entity, data)
 	if key == "" {

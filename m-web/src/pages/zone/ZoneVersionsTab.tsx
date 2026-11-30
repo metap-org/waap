@@ -254,7 +254,7 @@ export function ZoneVersionsTab({ zoneId }: { zoneId: string }) {
           </Table>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          {t("waf.zoneTabs.versions.tenantWideNote")}
+          {t("waf.zoneTabs.versions.globalNote")}
         </p>
       </SectionCard>
     </div>

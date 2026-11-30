@@ -28,14 +28,14 @@ func RunOnce(ctx context.Context, dp ports.ConfigSource, distributor ports.RuleS
 		return err
 	}
 	// Fetched once per sweep, not once per zone: this worker serves exactly one tenant (the
-	// service account it logs in as), so "tenant-wide" rules are the same list for every zone
+	// service account it logs in as), so "global" rules are the same list for every zone
 	// below. CompileZone doesn't care where rules came from — merging is purely this caller's
 	// job (concatenate, then let CompileZone's own priority sort interleave them).
-	tenantWideRules, err := dp.TenantWideRulesFor(ctx)
+	globalRules, err := dp.GlobalRulesFor(ctx)
 	if err != nil {
 		return err
 	}
-	tenantWideAccessLists, err := dp.TenantWideIPAccessListsFor(ctx)
+	globalAccessLists, err := dp.GlobalIPAccessListsFor(ctx)
 	if err != nil {
 		return err
 	}
@@ -62,12 +62,12 @@ func RunOnce(ctx context.Context, dp ports.ConfigSource, distributor ports.RuleS
 		if err != nil {
 			return err
 		}
-		rules = append(rules, tenantWideRules...)
+		rules = append(rules, globalRules...)
 		accessLists, err := dp.IPAccessListsFor(ctx, zone.ID)
 		if err != nil {
 			return err
 		}
-		accessLists = append(accessLists, tenantWideAccessLists...)
+		accessLists = append(accessLists, globalAccessLists...)
 
 		compiled, ok := compile.CompileZone(zone, tenantID, ddosPolicies, rules, accessLists)
 		if !ok {

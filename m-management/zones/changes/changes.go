@@ -3,8 +3,8 @@
 // Package changes is the life of a change request (UC-40, 42 to 46): draft, check, submit, then
 // approve and publish, reject or cancel.
 //
-// A change is a list of operations on one zone's policy, or on the tenant-wide records (zone
-// uuid.Nil). A tenant-wide change reaches every zone, so only an admin decides it, and it records no
+// A change is a list of operations on one zone's policy, or on the global records (zone
+// uuid.Nil). A global change reaches every zone, so only an admin decides it, and it records no
 // policy version: versions belong to a zone.
 //
 // Checking it is applying it: the operations
@@ -319,7 +319,7 @@ func orNull(value json.RawMessage) json.RawMessage {
 }
 
 // sameZone says whether a zoneId in an operation's data names the change's own zone; for a
-// tenant-wide change, whether it names none.
+// global change, whether it names none.
 func sameZone(raw json.RawMessage, zoneID uuid.UUID) bool {
 	id, isString := jx.AsString(raw)
 	if zoneID == uuid.Nil {
@@ -446,8 +446,8 @@ func (s Service) Propose(ctx context.Context, a *action.Ctx) (any, error) {
 	return s.propose(ctx, a, a.ID)
 }
 
-// ProposeTenantWide drafts a change to the tenant-wide records.
-func (s Service) ProposeTenantWide(ctx context.Context, a *action.Ctx) (any, error) {
+// ProposeGlobal drafts a change to the global records.
+func (s Service) ProposeGlobal(ctx context.Context, a *action.Ctx) (any, error) {
 	return s.propose(ctx, a, uuid.Nil)
 }
 
@@ -642,10 +642,10 @@ func decision(a *action.Ctx, status, kind, comment string) crud.JsonObject {
 }
 
 // mayDecide refuses a caller who may not approve or reject r: they need the rights to make its
-// writes, and for a tenant-wide change they must be an admin.
+// writes, and for a global change they must be an admin.
 func (s Service) mayDecide(ctx context.Context, r request, rc *permission.RequestContext) error {
 	if r.zoneID == uuid.Nil && !rc.IsAdmin() {
-		return forbidden(errcode.Forbidden, "Only an admin decides a tenant-wide change.")
+		return forbidden(errcode.Forbidden, "Only an admin decides a global change.")
 	}
 	return s.authorize(ctx, r.ops, rc)
 }

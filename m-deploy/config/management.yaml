@@ -26,4 +26,4 @@ public_app_url: http://localhost:8081
 # local run). Anything else needs https.
 
 # Plan limits (zones per account, rules per zone) apply only when PLANS_ENFORCED=true (set in .env).
-# The operator is the tenant-wide admin; customers are accounts (waf.accounts).
+# The operator is the system-wide admin; customers are accounts (waf.accounts).

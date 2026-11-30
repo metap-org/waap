@@ -51,7 +51,7 @@ type SnapshotItem struct {
 type Snapshot map[string][]SnapshotItem
 
 // ReadZoneState lists everything a zone's snapshot holds, as rc may see it, plus each record's
-// lock version so a restore can update it. uuid.Nil reads the tenant-wide records, those with no
+// lock version so a restore can update it. uuid.Nil reads the global records, those with no
 // zone.
 func ReadZoneState(ctx context.Context, backend crud.RecordBackend, zoneID uuid.UUID, rc *permission.RequestContext) (Snapshot, map[string]int32, error) {
 	snap := Snapshot{}
@@ -205,7 +205,7 @@ func RecordVersion(ctx context.Context, backend crud.RecordBackend, zoneID uuid.
 // recordVersionAttempts bounds the retries when other changes keep taking the next number.
 const recordVersionAttempts = 5
 
-// ZoneOfRule is the zone a rule record belongs to, or uuid.Nil for a tenant-wide one.
+// ZoneOfRule is the zone a rule record belongs to, or uuid.Nil for a global one.
 func ZoneOfRule(data crud.JsonObject) uuid.UUID {
 	s, ok := jx.AsString(data[model.FieldZoneID])
 	if !ok {
