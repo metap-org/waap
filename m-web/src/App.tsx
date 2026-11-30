@@ -30,8 +30,6 @@ import {
   GeneratedList,
   LocaleProvider,
   OidcCallbackPage,
-  SignupPage,
-  SignupVerifyPage,
   PoliciesAdminPage,
   RecordDetail,
   UsersAdminPage,
@@ -371,8 +369,6 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           {/* Public account pages the invitation and password-reset emails link to. */}
-          <Route path="/signup" element={<SignupPage />} />
-          <Route path="/signup/verify" element={<SignupVerifyPage />} />
           <Route path="/cancel-deletion" element={<CancelDeletionPage />} />
           <Route path="/accept-invite" element={<AcceptInvitePage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
