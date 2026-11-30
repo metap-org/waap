@@ -56,7 +56,7 @@ export const wafEn = {
       sendTestBody: "A real notification is sent to this policy's channels.",
       revokeBody: "{{email}} loses the {{role}} role on this account.",
       approvePlanBody:
-        "The customer moves to the requested plan and its limits apply from now on.",
+        "The account moves to the requested plan and its limits apply from now on.",
     },
     common: {
       confirm: "Confirm",
@@ -169,7 +169,7 @@ export const wafEn = {
     },
     zones: {
       title: "Zones",
-      description: "Every hostname this tenant protects.",
+      description: "Every hostname this workspace protects.",
       searchPlaceholder: "Search hostname…",
       noZonesYet: "No zones yet",
       noZonesYetDescription: "Add your first hostname to start protecting it.",
@@ -532,7 +532,7 @@ export const wafEn = {
       proposeTitle: "This change needs approval",
       proposeZoneHint:
         "This zone's account requires a change request. Nothing has been changed yet.",
-      proposeTenantHint:
+      proposeGlobalHint:
         "An account requires approval, so a rule for every zone needs a change request that an admin decides. Nothing has been changed yet.",
       addTo: "Add to",
       newChange: "A new change request",
@@ -636,28 +636,28 @@ export const wafEn = {
       noLimitsNote:
         "No limits apply to this workspace. {{zones}} zones in use.",
       operatorNote:
-        "This is the service provider's workspace: it is never limited. {{zones}} zones in use. Define plans and give customers a subscription below.",
+        "This is the service provider's workspace: it is never limited. {{zones}} zones in use. Define plans and give accounts a subscription below.",
       manage: {
         requestsTitle: "Plan change requests",
         requestsDescription:
-          "Customers asking for another plan. An upgrade applies at once; a downgrade from the end of the current period.",
+          "Accounts asking for another plan. An upgrade applies at once; a downgrade from the end of the current period.",
         approve: "Approve",
         reject: "Reject",
         pending: "Moving to {{plan}} on {{when}}",
         plansTitle: "Plans",
         plansDescription:
-          "What each plan allows. A customer without a subscription gets the plan marked as default.",
+          "What each plan allows. An account without a subscription gets the plan marked as default.",
         newPlan: "New plan",
         edit: "Edit",
         default: "default",
         off: "off",
         zeroHint: "0 means unlimited.",
-        defaultHint: "Default plan for customers without a subscription",
+        defaultHint: "Default plan for accounts without a subscription",
         enabled: "Enabled",
-        subsTitle: "Customers",
+        subsTitle: "Accounts",
         subsDescription:
-          "Give each customer workspace a plan. Changes apply at its next zone or rule.",
-        customer: "Customer",
+          "Give each account a plan. Changes apply at its next zone or rule.",
+        customer: "Account",
         assign: "Assign plan",
         remove: "Remove",
       },
@@ -1002,8 +1002,8 @@ export const wafEn = {
       exportDone: "Export downloaded",
       exportTruncated:
         "Export downloaded, but these were too large and are incomplete: {{entities}}",
-      title: "Tenant settings",
-      description: "Branding and platform behaviour for this tenant.",
+      title: "Settings",
+      description: "Branding and platform behaviour for this workspace.",
       secretManaged:
         "Credential — not shown here; manage credentials in Workspace → Credentials",
       languageTitle: "Language",
@@ -1020,7 +1020,7 @@ export const wafEn = {
       colSource: "Source",
       colActions: "Actions",
       public: "public",
-      sourceTenant: "tenant",
+      sourceTenant: "workspace",
       sourceInherited: "inherited",
       reset: "Reset",
       toastSaved: "{{key}} saved",
@@ -1029,12 +1029,12 @@ export const wafEn = {
     globalRules: {
       title: "Global Rules",
       description:
-        "Firewall rules with no zone attached apply to every zone in this tenant — merged into each zone's rule-set on the next periodic sync.",
+        "Firewall rules with no zone attached apply to every zone — merged into each zone's rule-set on the next periodic sync.",
     },
     globalAccessLists: {
       title: "Global Whitelist/Blacklist",
       description:
-        "IP/CIDR entries with no zone attached apply to every zone in this tenant, and are checked before any other rule — including DDoS policy.",
+        "IP/CIDR entries with no zone attached apply to every zone, and are checked before any other rule — including DDoS policy.",
     },
     accessLists: {
       title: "Whitelist / Blacklist",
@@ -1078,8 +1078,8 @@ export const wafVi = {
     nav: {
       dashboard: "Tổng quan",
       zones: "Zone",
-      globalRules: "Rule toàn tenant",
-      globalAccessLists: "Whitelist/Blacklist toàn tenant",
+      globalRules: "Rule toàn cục",
+      globalAccessLists: "Whitelist/Blacklist toàn cục",
       incidents: "Sự cố",
       falsePositives: "Chặn nhầm",
       plan: "Gói dịch vụ",
@@ -1112,7 +1112,7 @@ export const wafVi = {
         "Một thông báo thật sẽ được gửi tới các kênh của policy này.",
       revokeBody: "{{email}} mất vai trò {{role}} trên account này.",
       approvePlanBody:
-        "Khách hàng chuyển sang gói được yêu cầu và giới hạn của gói áp dụng từ bây giờ.",
+        "Account chuyển sang gói được yêu cầu và giới hạn của gói áp dụng từ bây giờ.",
     },
     common: {
       confirm: "Xác nhận",
@@ -1218,7 +1218,7 @@ export const wafVi = {
     },
     zones: {
       title: "Zone",
-      description: "Mọi hostname tenant này đang bảo vệ.",
+      description: "Mọi hostname workspace này đang bảo vệ.",
       searchPlaceholder: "Tìm hostname…",
       noZonesYet: "Chưa có zone nào",
       noZonesYetDescription: "Thêm hostname đầu tiên để bắt đầu bảo vệ nó.",
@@ -1305,7 +1305,7 @@ export const wafVi = {
         entityRules: "Firewall rule",
         entityIpLists: "IP list",
         globalNote:
-          "Rule áp dụng cho cả tenant thì áp dụng mọi zone nhưng không thuộc zone nào, nên không nằm trong phiên bản.",
+          "Rule toàn cục áp dụng mọi zone nhưng không thuộc zone nào, nên không nằm trong phiên bản.",
       },
       overview: {
         underAttack: {
@@ -1578,7 +1578,7 @@ export const wafVi = {
       proposeTitle: "Thay đổi này cần được duyệt",
       proposeZoneHint:
         "Account của zone yêu cầu change request. Chưa có gì bị thay đổi.",
-      proposeTenantHint:
+      proposeGlobalHint:
         "Có account yêu cầu duyệt, nên rule cho mọi zone phải qua change request do admin quyết. Chưa có gì bị thay đổi.",
       addTo: "Thêm vào",
       newChange: "Change request mới",
@@ -1668,7 +1668,7 @@ export const wafVi = {
       noLimitsNote:
         "Workspace này không bị giới hạn. Đang dùng {{zones}} zone.",
       operatorNote:
-        "Đây là workspace của nhà cung cấp dịch vụ: không bao giờ bị giới hạn. Đang dùng {{zones}} zone. Định nghĩa gói và gán subscription cho khách ở dưới.",
+        "Đây là workspace của nhà cung cấp dịch vụ: không bao giờ bị giới hạn. Đang dùng {{zones}} zone. Định nghĩa gói và gán subscription cho account ở dưới.",
       request: {
         ask: "Xin chuyển sang gói này",
         waiting: "Đang có một yêu cầu chờ nhà cung cấp dịch vụ xử lý.",
@@ -1688,23 +1688,23 @@ export const wafVi = {
       manage: {
         plansTitle: "Các gói",
         plansDescription:
-          "Mỗi gói cho phép gì. Khách chưa có subscription nhận gói đánh dấu mặc định.",
+          "Mỗi gói cho phép gì. Account chưa có subscription nhận gói đánh dấu mặc định.",
         newPlan: "Gói mới",
         edit: "Sửa",
         default: "mặc định",
         off: "tắt",
         zeroHint: "0 nghĩa là không giới hạn.",
-        defaultHint: "Gói mặc định cho khách chưa có subscription",
+        defaultHint: "Gói mặc định cho account chưa có subscription",
         enabled: "Đang bán",
-        subsTitle: "Khách hàng",
+        subsTitle: "Account",
         subsDescription:
-          "Gán gói cho từng workspace khách. Thay đổi có hiệu lực ở lần tạo zone hoặc rule kế tiếp.",
-        customer: "Khách hàng",
+          "Gán gói cho từng account. Thay đổi có hiệu lực ở lần tạo zone hoặc rule kế tiếp.",
+        customer: "Account",
         assign: "Gán gói",
         remove: "Gỡ",
         requestsTitle: "Yêu cầu đổi gói",
         requestsDescription:
-          "Khách xin đổi gói. Nâng gói có hiệu lực ngay; hạ gói từ cuối kỳ hiện tại.",
+          "Account xin đổi gói. Nâng gói có hiệu lực ngay; hạ gói từ cuối kỳ hiện tại.",
         approve: "Duyệt",
         reject: "Từ chối",
         pending: "Chuyển sang {{plan}} vào {{when}}",
@@ -2047,8 +2047,8 @@ export const wafVi = {
       exportDone: "Đã tải file xuất",
       exportTruncated:
         "Đã tải file xuất, nhưng các mục này quá lớn nên chưa đầy đủ: {{entities}}",
-      title: "Cài đặt tenant",
-      description: "Thương hiệu và hành vi nền tảng cho tenant này.",
+      title: "Cài đặt",
+      description: "Thương hiệu và hành vi nền tảng cho workspace này.",
       secretManaged:
         "Thông tin xác thực — không hiển thị ở đây; quản lý ở Workspace → Thông tin xác thực",
       languageTitle: "Ngôn ngữ",
@@ -2065,21 +2065,21 @@ export const wafVi = {
       colSource: "Nguồn",
       colActions: "Hành động",
       public: "công khai",
-      sourceTenant: "tenant",
+      sourceTenant: "workspace",
       sourceInherited: "kế thừa",
       reset: "Đặt lại",
       toastSaved: "Đã lưu {{key}}",
       toastReset: "Đã đặt lại {{key}} về mặc định nền tảng",
     },
     globalRules: {
-      title: "Rule toàn tenant",
+      title: "Rule toàn cục",
       description:
-        "Rule firewall không gắn zone nào sẽ áp dụng cho mọi zone trong tenant này — được gộp vào rule-set của từng zone ở lần đồng bộ định kỳ tiếp theo.",
+        "Rule firewall không gắn zone nào sẽ áp dụng cho mọi zone — được gộp vào rule-set của từng zone ở lần đồng bộ định kỳ tiếp theo.",
     },
     globalAccessLists: {
-      title: "Whitelist/Blacklist toàn tenant",
+      title: "Whitelist/Blacklist toàn cục",
       description:
-        "Entry IP/CIDR không gắn zone nào sẽ áp dụng cho mọi zone trong tenant này, và được kiểm tra trước mọi rule khác — kể cả chính sách DDoS.",
+        "Entry IP/CIDR không gắn zone nào sẽ áp dụng cho mọi zone, và được kiểm tra trước mọi rule khác — kể cả chính sách DDoS.",
     },
     accessLists: {
       title: "Whitelist / Blacklist",

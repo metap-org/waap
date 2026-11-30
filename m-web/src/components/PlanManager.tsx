@@ -1,7 +1,7 @@
 /**
- * The service provider's side of plans: define them, and give each customer a subscription.
+ * The service provider's side of plans: define them, and give each account a subscription.
  * Shown on the Plan page of the operator's workspace only (rows written in any other workspace are never
- * read). A customer without a subscription gets the plan
+ * read). An account without a subscription gets the plan
  * marked as default; with none marked, a small built-in one.
  */
 import { ConfirmAction } from "./ConfirmAction";
