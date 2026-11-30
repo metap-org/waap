@@ -81,7 +81,7 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 
 | UC | Trạng thái | Ghi chú | Nguồn |
 |---|---|---|---|
-| 01 Đăng ký org | Có | `/auth/signup` + xác nhận email + trang `/signup`; tắt mặc định (`signup.enabled`); chưa có ô CAPTCHA ở giao diện | mã |
+| 01 Đăng ký org | Không còn trong waap | waap một DB, không tenant (roadmap 128): tạo workspace (tenant có DB riêng) là việc của tenant-manager (`signup/`); metap không còn `/auth/signup`, portal không còn trang `/signup` | đã gỡ |
 | 02 Account (tạo, đổi tên, đóng) | Có | entity `waf.accounts` (tạo, đổi tên, đóng); mỗi zone thuộc một account (mặc định `default`, tạo cùng zone đầu tiên); đóng bị từ chối khi còn zone active hoặc paused và liệt kê zone; account đóng không nhận zone mới. Không cần đổi `metap`: phạm vi `account` dùng role theo phạm vi sẵn có (roadmap 115). Zone cũ chưa có account chỉ thấy được bằng role toàn tenant | mã |
 | 03 Đăng nhập, MFA | Có | mật khẩu, TOTP, mã khôi phục, SSO OIDC; rate limit theo IP cho các route đăng nhập | mã |
 | 04 Quản lý phiên | Có | trang Bảo mật tài khoản | roadmap 115 |
