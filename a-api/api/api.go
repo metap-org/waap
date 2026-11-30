@@ -130,7 +130,7 @@ func (s *Server) ingest(w http.ResponseWriter, r *http.Request) {
 		}
 		valid = append(valid, e)
 	}
-	if err := s.Store.Insert(r.Context(), id.TenantID, valid); err != nil {
+	if err := s.Store.Insert(r.Context(), valid); err != nil {
 		slog.Error("inserting security events", standard.LogError, err, "count", len(valid))
 		writeError(w, http.StatusServiceUnavailable, "store_unavailable", "could not store events; retry")
 		return

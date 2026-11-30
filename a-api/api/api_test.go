@@ -41,22 +41,20 @@ func (fakeVerifier) Verify(_ context.Context, token string) (auth.Identity, erro
 
 type fakeStore struct {
 	inserted []events.Event
-	tenant   uuid.UUID
 	listQ    events.ListQuery
 	aggQ     events.AggregateQuery
 	failNext error
 }
 
-func (f *fakeStore) Insert(_ context.Context, tenantID uuid.UUID, evs []events.Event) error {
+func (f *fakeStore) Insert(_ context.Context, evs []events.Event) error {
 	if f.failNext != nil {
 		return f.failNext
 	}
-	f.tenant = tenantID
 	f.inserted = append(f.inserted, evs...)
 	return nil
 }
 func (f *fakeStore) List(_ context.Context, s scope.Scope, q events.ListQuery) (store.Page, error) {
-	f.tenant, f.listQ = uuid.MustParse(s.Tenant()), q
+	f.listQ = q
 	if _, err := events.PlanList("t", s, q); err != nil {
 		return store.Page{}, err
 	}
@@ -116,7 +114,6 @@ func TestIngestAndQuery(t *testing.T) {
 	data := out["data"].(map[string]any)
 	require.EqualValues(t, 1, data["accepted"])
 	require.Len(t, data["rejected"], 1)
-	require.Equal(t, tenantA, st.tenant, "tenant comes from the token")
 
 	big := `{"events":[` + strings.TrimSuffix(strings.Repeat(`{},`, MaxIngestEvents+1), ",") + `]}`
 	rec, _ = do(t, h, "POST", "/v1/security-events/ingest", "good", big, IngestHeader, "secret")

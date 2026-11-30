@@ -1,7 +1,7 @@
 // Package store keeps security events in ClickHouse (ADR-0020).
 //
-// One MergeTree table, partitioned by day and ordered by (tenant_id, zone_id, occurred_at, id):
-// every read is tenant-scoped and most are zone-scoped and time-bounded, so that order lets
+// One MergeTree table, partitioned by day and ordered by (zone_id, occurred_at, id):
+// most reads are zone-scoped and time-bounded, so that order lets
 // ClickHouse skip almost everything it doesn't need. Retention is the table's own TTL — expired
 // parts are dropped by the server, replacing the batched DELETE sweep the Postgres version
 // needed. The schema is changed only by `analytics-api migrate` (migrate.go), never at boot; a
@@ -28,7 +28,7 @@ var ErrNotFound = errors.New("event not found")
 
 // Store is what the HTTP layer needs; ClickHouse implements it, tests fake it.
 type Store interface {
-	Insert(ctx context.Context, tenantID uuid.UUID, evs []events.Event) error
+	Insert(ctx context.Context, evs []events.Event) error
 	// Reads take the scope of whoever reads (roadmap 121), never a bare tenant: the zero Scope is
 	// refused, and a scope limited to nothing answers empty without a query.
 	List(ctx context.Context, s scope.Scope, q events.ListQuery) (Page, error)
@@ -83,17 +83,17 @@ func readCtx(ctx context.Context) context.Context {
 	}))
 }
 
-func (c *ClickHouse) Insert(ctx context.Context, tenantID uuid.UUID, evs []events.Event) error {
+func (c *ClickHouse) Insert(ctx context.Context, evs []events.Event) error {
 	if len(evs) == 0 {
 		return nil
 	}
 	batch, err := c.conn.PrepareBatch(ctx, "INSERT INTO "+c.table+
-		" (tenant_id, id, zone_id, triggered_by, triggered_by_id, triggered_by_name, action, source_ip, request_path, occurred_at, ingested_at)")
+		" (id, zone_id, triggered_by, triggered_by_id, triggered_by_name, action, source_ip, request_path, occurred_at, ingested_at)")
 	if err != nil {
 		return err
 	}
 	for _, e := range evs {
-		if err := batch.Append(tenantID, e.ID, e.ZoneID, e.TriggeredBy, e.TriggeredByID, e.TriggeredByName,
+		if err := batch.Append(e.ID, e.ZoneID, e.TriggeredBy, e.TriggeredByID, e.TriggeredByName,
 			e.Action, e.SourceIP, e.RequestPath, e.OccurredAt, e.IngestedAt); err != nil {
 			_ = batch.Abort()
 			return err

@@ -167,7 +167,7 @@ func (g grants) ScopeFor(_ context.Context, rc *permission.RequestContext, resou
 	if resource != analytics.EventsResource || action != "read" || !g.scoped {
 		return scope.Scope{}, permission.Forbidden(), nil
 	}
-	return scope.ForTenant(rc.TenantID).Limit("zone", g.zones...), permission.Allowed(), nil
+	return scope.All().Limit("zone", g.zones...), permission.Allowed(), nil
 }
 
 func TestTheReadTokenSaysWhichZonesTheCallerMaySee(t *testing.T) {

@@ -3,6 +3,7 @@ package analytics
 import (
 	"context"
 	"errors"
+	"github.com/metap-org/waap/model"
 
 	"github.com/google/uuid"
 
@@ -120,7 +121,7 @@ func toVirtual(e Event) virtual.Record {
 // NewBackend serves the entity: readable through the entity's own grant (every zone) or through
 // the events resource on some zones. perms is metap's PermissionService.
 func NewBackend(client *Client, signer *jwks.TokenSigner, perms virtual.ScopeResolver) (crud.RecordBackend, error) {
-	entity, err := virtual.Declare(SecurityEventEntity(), &Repository{Client: client, Tokens: &ReadTokens{Signer: signer}},
+	entity, err := virtual.Declare(SecurityEventEntity(), &Repository{Client: client, Tokens: &ReadTokens{Signer: signer, Tenant: uuid.MustParse(model.SingleTenantID)}},
 		virtual.AccessAny(virtual.AccessByEntity(), virtual.AccessByResource(EventsResource, "read")))
 	if err != nil {
 		return nil, err

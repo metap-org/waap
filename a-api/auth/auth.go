@@ -223,7 +223,7 @@ func (i Identity) Scope() (scope.Scope, bool) {
 	if !i.Read {
 		return scope.Scope{}, false
 	}
-	sc := scope.ForTenant(i.TenantID.String())
+	sc := scope.All()
 	if i.ZoneAccess == ZoneAccessLimited {
 		sc = sc.Limit("zone", i.Zones...)
 	}
