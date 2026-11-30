@@ -145,7 +145,7 @@ function ProposeDialog({
           {t(
             zoneId
               ? "waf.changes.proposeZoneHint"
-              : "waf.changes.proposeTenantHint",
+              : "waf.changes.proposeGlobalHint",
           )}
         </p>
         <OperationList operations={pending.operations} />

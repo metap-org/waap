@@ -1,5 +1,5 @@
 /**
- * Module 10 — tenant settings. Reads and writes `metap`'s tiered config surface
+ * Module 10 — settings. Reads and writes `metap`'s tiered config surface
  * (`GET /admin/config`, `PUT/DELETE /admin/config/{key}`), which already carries
  * branding and session policy, so this screen is a thin editor over it rather than a new settings
  * store.

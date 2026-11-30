@@ -1,5 +1,5 @@
 /**
- * Change requests of one zone, or of the whole tenant (`zoneId` omitted), and the one dialog where a
+ * Change requests of one zone, or of the whole workspace (`zoneId` omitted), and the one dialog where a
  * change is read and decided. Which buttons succeed is the server's call (who wrote it, the account's
  * change control, the caller's rights); the screen only leaves out what can never apply.
  */
