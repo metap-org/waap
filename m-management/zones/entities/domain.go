@@ -15,9 +15,7 @@ import (
 func DomainEntity() metadata.EntityDefinition {
 	apexDomain := metadata.NewField(model.FieldApexDomain, "Apex Domain", metadata.KindString).Require().Index()
 	apexDomain.Unique = metadata.Ptr(true)
-	// A domain belongs to one tenant platform-wide, not once per tenant.
-	globalScope := metadata.UniqueScopeGlobal
-	apexDomain.UniqueScope = &globalScope
+	// An apex domain belongs to one account in the database.
 	apexDomain.Searchable = metadata.Ptr(true)
 
 	return metadata.EntityDefinition{

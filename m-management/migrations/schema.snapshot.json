@@ -113,14 +113,7 @@
       },
       "Indexes": {
         "idx_waf_accounts_name": {
-          "Expression": "\"tenant_id\", \"name\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
-        "idx_waf_accounts_tenant_id": {
-          "Expression": "\"tenant_id\"",
+          "Expression": "\"name\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -134,7 +127,7 @@
           "WhereClause": ""
         },
         "uniq_waf_accounts_slug": {
-          "Expression": "\"tenant_id\", \"slug\"",
+          "Expression": "\"slug\"",
           "Unique": true,
           "Using": "",
           "Valid": true,
@@ -271,21 +264,14 @@
           "WhereClause": ""
         },
         "idx_waf_alert_notifications_deliveryStatus": {
-          "Expression": "\"tenant_id\", \"deliveryStatus\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
-        "idx_waf_alert_notifications_tenant_id": {
-          "Expression": "\"tenant_id\"",
+          "Expression": "\"deliveryStatus\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_alert_notifications_triggeredAt": {
-          "Expression": "\"tenant_id\", \"triggeredAt\"",
+          "Expression": "\"triggeredAt\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -431,21 +417,14 @@
       },
       "Indexes": {
         "idx_waf_alert_policies_enabled": {
-          "Expression": "\"tenant_id\", \"enabled\"",
+          "Expression": "\"enabled\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_alert_policies_name": {
-          "Expression": "\"tenant_id\", \"name\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
-        "idx_waf_alert_policies_tenant_id": {
-          "Expression": "\"tenant_id\"",
+          "Expression": "\"name\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -663,35 +642,28 @@
       },
       "Indexes": {
         "idx_waf_change_requests_accountId": {
-          "Expression": "\"tenant_id\", \"accountId\"",
+          "Expression": "\"accountId\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_change_requests_authorId": {
-          "Expression": "\"tenant_id\", \"authorId\"",
+          "Expression": "\"authorId\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_change_requests_submittedAt": {
-          "Expression": "\"tenant_id\", \"submittedAt\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
-        "idx_waf_change_requests_tenant_id": {
-          "Expression": "\"tenant_id\"",
+          "Expression": "\"submittedAt\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_change_requests_title": {
-          "Expression": "\"tenant_id\", \"title\"",
+          "Expression": "\"title\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -884,35 +856,28 @@
       },
       "Indexes": {
         "idx_waf_ddos_policies_accountId": {
-          "Expression": "\"tenant_id\", \"accountId\"",
+          "Expression": "\"accountId\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_ddos_policies_enabled": {
-          "Expression": "\"tenant_id\", \"enabled\"",
+          "Expression": "\"enabled\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_ddos_policies_priority": {
-          "Expression": "\"tenant_id\", \"priority\"",
+          "Expression": "\"priority\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_ddos_policies_requestRateThreshold": {
-          "Expression": "\"tenant_id\", \"requestRateThreshold\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
-        "idx_waf_ddos_policies_tenant_id": {
-          "Expression": "\"tenant_id\"",
+          "Expression": "\"requestRateThreshold\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -1056,22 +1021,15 @@
         }
       },
       "Indexes": {
-        "idx_waf_domains_tenant_id": {
-          "Expression": "\"tenant_id\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
         "idx_waf_domains_verificationMethod": {
-          "Expression": "\"tenant_id\", \"verificationMethod\"",
+          "Expression": "\"verificationMethod\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_domains_verificationStatus": {
-          "Expression": "\"tenant_id\", \"verificationStatus\"",
+          "Expression": "\"verificationStatus\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -1247,28 +1205,21 @@
       },
       "Indexes": {
         "idx_waf_false_positive_reports_requestId": {
-          "Expression": "\"tenant_id\", \"requestId\"",
+          "Expression": "\"requestId\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_false_positive_reports_sourceIp": {
-          "Expression": "\"tenant_id\", \"sourceIp\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
-        "idx_waf_false_positive_reports_tenant_id": {
-          "Expression": "\"tenant_id\"",
+          "Expression": "\"sourceIp\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_false_positive_reports_zoneId": {
-          "Expression": "\"tenant_id\", \"zoneId\"",
+          "Expression": "\"zoneId\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -1454,49 +1405,42 @@
       },
       "Indexes": {
         "idx_waf_firewall_rules_accountId": {
-          "Expression": "\"tenant_id\", \"accountId\"",
+          "Expression": "\"accountId\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_firewall_rules_enabled": {
-          "Expression": "\"tenant_id\", \"enabled\"",
+          "Expression": "\"enabled\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_firewall_rules_expiresAt": {
-          "Expression": "\"tenant_id\", \"expiresAt\"",
+          "Expression": "\"expiresAt\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_firewall_rules_name": {
-          "Expression": "\"tenant_id\", \"name\"",
+          "Expression": "\"name\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_firewall_rules_priority": {
-          "Expression": "\"tenant_id\", \"priority\"",
+          "Expression": "\"priority\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_firewall_rules_ruleType": {
-          "Expression": "\"tenant_id\", \"ruleType\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
-        "idx_waf_firewall_rules_tenant_id": {
-          "Expression": "\"tenant_id\"",
+          "Expression": "\"ruleType\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -1649,42 +1593,35 @@
       },
       "Indexes": {
         "idx_waf_incidents_assignedTo": {
-          "Expression": "\"tenant_id\", \"assignedTo\"",
+          "Expression": "\"assignedTo\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_incidents_eventCount": {
-          "Expression": "\"tenant_id\", \"eventCount\"",
+          "Expression": "\"eventCount\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_incidents_severity": {
-          "Expression": "\"tenant_id\", \"severity\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
-        "idx_waf_incidents_tenant_id": {
-          "Expression": "\"tenant_id\"",
+          "Expression": "\"severity\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_incidents_title": {
-          "Expression": "\"tenant_id\", \"title\"",
+          "Expression": "\"title\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_incidents_zoneId": {
-          "Expression": "\"tenant_id\", \"zoneId\"",
+          "Expression": "\"zoneId\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -1838,42 +1775,35 @@
       },
       "Indexes": {
         "idx_waf_ip_access_lists_accountId": {
-          "Expression": "\"tenant_id\", \"accountId\"",
+          "Expression": "\"accountId\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_ip_access_lists_enabled": {
-          "Expression": "\"tenant_id\", \"enabled\"",
+          "Expression": "\"enabled\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_ip_access_lists_expiresAt": {
-          "Expression": "\"tenant_id\", \"expiresAt\"",
+          "Expression": "\"expiresAt\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_ip_access_lists_incidentId": {
-          "Expression": "\"tenant_id\", \"incidentId\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
-        "idx_waf_ip_access_lists_tenant_id": {
-          "Expression": "\"tenant_id\"",
+          "Expression": "\"incidentId\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_ip_access_lists_type": {
-          "Expression": "\"tenant_id\", \"type\"",
+          "Expression": "\"type\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -2034,7 +1964,7 @@
       },
       "Indexes": {
         "idx_waf_plan_change_requests_customerTenantId": {
-          "Expression": "\"tenant_id\", \"customerTenantId\"",
+          "Expression": "\"customerTenantId\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -2047,15 +1977,8 @@
           "Valid": true,
           "WhereClause": ""
         },
-        "idx_waf_plan_change_requests_tenant_id": {
-          "Expression": "\"tenant_id\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
         "uniq_waf_plan_change_requests_openRequestKey": {
-          "Expression": "\"tenant_id\", \"openRequestKey\"",
+          "Expression": "\"openRequestKey\"",
           "Unique": true,
           "Using": "",
           "Valid": true,
@@ -2201,28 +2124,21 @@
       },
       "Indexes": {
         "idx_waf_plans_enabled": {
-          "Expression": "\"tenant_id\", \"enabled\"",
+          "Expression": "\"enabled\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_plans_isDefault": {
-          "Expression": "\"tenant_id\", \"isDefault\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
-        "idx_waf_plans_tenant_id": {
-          "Expression": "\"tenant_id\"",
+          "Expression": "\"isDefault\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "uniq_waf_plans_name": {
-          "Expression": "\"tenant_id\", \"name\"",
+          "Expression": "\"name\"",
           "Unique": true,
           "Using": "",
           "Valid": true,
@@ -2400,21 +2316,14 @@
       },
       "Indexes": {
         "idx_waf_policy_versions_accountId": {
-          "Expression": "\"tenant_id\", \"accountId\"",
+          "Expression": "\"accountId\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_policy_versions_number": {
-          "Expression": "\"tenant_id\", \"number\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
-        "idx_waf_policy_versions_tenant_id": {
-          "Expression": "\"tenant_id\"",
+          "Expression": "\"number\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -2428,7 +2337,7 @@
           "WhereClause": ""
         },
         "uniq_waf_policy_versions_zoneId_number": {
-          "Expression": "\"tenant_id\", \"zoneId\", \"number\"",
+          "Expression": "\"zoneId\", \"number\"",
           "Unique": true,
           "Using": "",
           "Valid": true,
@@ -2598,28 +2507,28 @@
       },
       "Indexes": {
         "idx_waf_scan_findings_category": {
-          "Expression": "\"tenant_id\", \"category\"",
+          "Expression": "\"category\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_scan_findings_firstSeenAt": {
-          "Expression": "\"tenant_id\", \"firstSeenAt\"",
+          "Expression": "\"firstSeenAt\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_scan_findings_lastSeenAt": {
-          "Expression": "\"tenant_id\", \"lastSeenAt\"",
+          "Expression": "\"lastSeenAt\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_scan_findings_remediationStatus": {
-          "Expression": "\"tenant_id\", \"remediationStatus\"",
+          "Expression": "\"remediationStatus\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -2633,14 +2542,7 @@
           "WhereClause": ""
         },
         "idx_waf_scan_findings_severity": {
-          "Expression": "\"tenant_id\", \"severity\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
-        "idx_waf_scan_findings_tenant_id": {
-          "Expression": "\"tenant_id\"",
+          "Expression": "\"severity\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -2778,28 +2680,21 @@
       },
       "Indexes": {
         "idx_waf_scan_jobs_lastRunAt": {
-          "Expression": "\"tenant_id\", \"lastRunAt\"",
+          "Expression": "\"lastRunAt\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_scan_jobs_scanType": {
-          "Expression": "\"tenant_id\", \"scanType\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
-        "idx_waf_scan_jobs_tenant_id": {
-          "Expression": "\"tenant_id\"",
+          "Expression": "\"scanType\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_scan_jobs_zoneId": {
-          "Expression": "\"tenant_id\", \"zoneId\"",
+          "Expression": "\"zoneId\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -2935,15 +2830,8 @@
           "Valid": true,
           "WhereClause": ""
         },
-        "idx_waf_subscriptions_tenant_id": {
-          "Expression": "\"tenant_id\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
         "uniq_waf_subscriptions_customerTenantId": {
-          "Expression": "\"tenant_id\", \"customerTenantId\"",
+          "Expression": "\"customerTenantId\"",
           "Unique": true,
           "Using": "",
           "Valid": true,
@@ -3192,7 +3080,7 @@
           "WhereClause": ""
         },
         "idx_waf_zones_configVersion": {
-          "Expression": "\"tenant_id\", \"configVersion\"",
+          "Expression": "\"configVersion\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -3206,28 +3094,21 @@
           "WhereClause": ""
         },
         "idx_waf_zones_lastDnsCheckAt": {
-          "Expression": "\"tenant_id\", \"lastDnsCheckAt\"",
+          "Expression": "\"lastDnsCheckAt\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_zones_protectionMode": {
-          "Expression": "\"tenant_id\", \"protectionMode\"",
-          "Unique": false,
-          "Using": "",
-          "Valid": true,
-          "WhereClause": ""
-        },
-        "idx_waf_zones_tenant_id": {
-          "Expression": "\"tenant_id\"",
+          "Expression": "\"protectionMode\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
           "WhereClause": ""
         },
         "idx_waf_zones_verificationStatus": {
-          "Expression": "\"tenant_id\", \"verificationStatus\"",
+          "Expression": "\"verificationStatus\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
