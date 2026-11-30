@@ -3,12 +3,9 @@
 package billing
 
 import (
-	"context"
-
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/web"
-	"github.com/metap-org/waap/model"
 )
 
 // RegisterActions registers the declared actions of this service's entities.
@@ -21,7 +18,6 @@ func RegisterActions(cfg Config) func(*web.State, *crud.ActionRegistry) error {
 			RequestPlan(cfg, state),
 			MyPlanRequests(cfg, state),
 			DecidePlan(cfg, state),
-			ListCustomerTenants(cfg, state),
 		} {
 			if err := x.Register(reg, deps); err != nil {
 				return err
@@ -29,12 +25,4 @@ func RegisterActions(cfg Config) func(*web.State, *crud.ActionRegistry) error {
 		}
 		return nil
 	}
-}
-
-// ListCustomerTenants is the action waf.subscriptions.listTenants: the tenants a plan can be given to.
-func ListCustomerTenants(cfg Config, state *web.State) action.Action {
-	return action.Entity(model.Subscriptions, model.ActionListTenants,
-		func(ctx context.Context, a *action.Ctx, _ action.None) (map[string]any, error) {
-			return listCustomerTenants(ctx, cfg, state, a.Records, a.RC)
-		})
 }

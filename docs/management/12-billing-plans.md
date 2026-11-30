@@ -1,5 +1,14 @@
 # 12 — Gói giá, Subscription, giới hạn theo gói
 
+> **Cập nhật 2026-11-30 (roadmap 128, metap-docs): waap không có tenant, billing gắn với `account`.** Mọi chỗ dưới đây nói "tenant" của khách
+> đọc là **account** (`waf.accounts`). Cụ thể: `waf.plans` là gói toàn cục do **operator** (admin cấp toàn hệ thống, vai trò `admin` không bó vào account)
+> định nghĩa; `waf.subscriptions` và `waf.plan_change_requests` gắn `accountId` (thay `customerTenantId`); hạn mức zone đếm theo account, hạn mức rule theo zone
+> (zone thuộc account nào thì tính theo gói của account đó); admin của một account (vai trò `admin` gắn riêng account) xin đổi gói cho account của mình,
+> operator duyệt. Không còn `OPERATOR_TENANT_ID` và action `listTenants`; bật hạn mức bằng `PLANS_ENFORCED=true` (mặc định tắt). Mọi service chạy một DB,
+> một tenant id hằng số `model.SingleTenantID`. Action `planUsage`, `requestPlanChange`, `myPlanRequests` nhận `accountId` tuỳ chọn (bỏ trống: account duy nhất
+> mà người gọi quản trị, không thì account `default`).
+
+
 Mảng nghiệp vụ hoàn toàn mới, chưa xuất hiện ở `01-09` — `01-product-vision.md` chưa từng nhắc
 billing/subscription (không phải "ngoài scope", chỉ là chưa bàn tới). Phân tích ở mức business,
 chưa phải `EntityDefinition` — giống cách `02-domain-model.md` đã làm.

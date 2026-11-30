@@ -2,15 +2,13 @@
 
 // waf.plans and waf.subscriptions — what each customer of the WAAP service may use (UC-70, 74).
 //
-// Owned by the billing domain (the zones domain asks it, in-process, what a customer may use). These two entities live in the OPERATOR's tenant, the one that runs the service
-// (OPERATOR_TENANT_ID), and are edited by that tenant's admin. A customer is another tenant: its
-// subscription is a row here naming the customer's tenant id, and billing reads the limits
-// from the operator's rows when that customer creates a zone or rule. A customer's own admin sees
-// its plan on the Plan page; it can write plan rows in its own tenant (an admin may do anything
-// there) but nothing reads them, so they change nothing.
+// Owned by the billing domain (the zones domain asks it, in-process, what an account may use).
+// waap has no tenants: the customer is an account (waf.accounts), a subscription is a row naming
+// the account, and billing reads the limits from the plan rows when a zone or rule is created in it.
+// Plans and subscriptions are edited by the operator, the tenant-wide admin; an account's own
+// admin (an admin role held inside the account) sees its plan and asks for another.
 //
-// This is waap's own domain (docs/management/12-billing-plans.md), independent of metap's tenant
-// `tier` label. A limit of 0 means unlimited.
+// This is waap's own domain (docs/management/12-billing-plans.md). A limit of 0 means unlimited.
 package entities
 
 import (
@@ -46,9 +44,9 @@ func PlanEntity() metadata.EntityDefinition {
 }
 
 func SubscriptionEntity() metadata.EntityDefinition {
-	// A plain string, not a Reference: the customer is another tenant, not a record of this one.
-	// One subscription per customer.
-	customer := metadata.NewField(model.FieldCustomerTenantID, "Customer tenant", metadata.KindString).Require().Index()
+	// One subscription per account. A plain string, not a Reference: closing an account must not be
+	// blocked by its subscription, and billing reads it by account id.
+	customer := metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Require().Index()
 	customer.Unique = metadata.Ptr(true)
 	return metadata.EntityDefinition{
 		Name:      model.Subscriptions,
@@ -65,23 +63,20 @@ func SubscriptionEntity() metadata.EntityDefinition {
 		},
 		ListViews: []metadata.EntityListView{{
 			Name: "default", Label: "Default",
-			Fields:   []string{"customerTenantId", "planId"},
-			Filters:  []string{model.FieldCustomerTenantID},
+			Fields:   []string{"accountId", "planId"},
+			Filters:  []string{model.FieldAccountID},
 			MaxLimit: model.LargeMaxListLimit,
 		}},
 		Audit: &metadata.EntityAuditConfig{Enabled: true},
-		Actions: []metadata.EntityAction{
-			{Name: model.ActionListTenants, Label: "List customers", Description: "The tenants a plan can be given to.", Scope: metadata.ActionScopeEntity, Roles: []string{permission.RoleAdmin}},
-		},
 	}
 }
 
-// PlanChangeRequestEntity is a customer asking for another plan (UC-71, UC-73). The customer cannot
-// edit the subscription itself, so it asks; the operator's admin approves (an upgrade applies at
+// PlanChangeRequestEntity is an account asking for another plan (UC-71, UC-73). The account cannot
+// edit its subscription itself, so its admin asks; the operator approves (an upgrade applies at
 // once, a downgrade from the end of the current period) or rejects with a reply.
 func PlanChangeRequestEntity() metadata.EntityDefinition {
-	// One waiting request per customer, enforced by the database: openRequestKey is the customer's
-	// tenant while the request waits and empty once decided, and empty values never collide.
+	// One waiting request per account, enforced by the database: openRequestKey is the account id
+	// while the request waits and empty once decided, and empty values never collide.
 	openKey := metadata.NewField(model.FieldOpenRequestKey, "Open request key", metadata.KindString)
 	openKey.Unique = metadata.Ptr(true)
 	return metadata.EntityDefinition{
@@ -89,8 +84,8 @@ func PlanChangeRequestEntity() metadata.EntityDefinition {
 		Label:     "Plan change request",
 		TableName: reconciler.QualifiedTableNameIn(model.PlanChanges, "waf"),
 		Fields: []metadata.EntityField{
-			metadata.NewField(model.FieldCustomerTenantID, "Customer tenant", metadata.KindString).Require().Index(),
-			// The customer's name when it asked, so the operator's list reads without a lookup.
+			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Require().Index(),
+			// The account's name when it asked, so the operator's list reads without a lookup.
 			metadata.NewField(model.FieldCustomerName, "Customer", metadata.KindString),
 			metadata.RefField(model.FieldRequestedPlanID, "Requested plan", model.Plans, "name").Require().Index(),
 			metadata.EnumField(model.FieldStatus, "Status", "pending", "approved", "rejected").Index(),
@@ -101,14 +96,14 @@ func PlanChangeRequestEntity() metadata.EntityDefinition {
 		ListViews: []metadata.EntityListView{{
 			Name: "default", Label: "Default",
 			Fields:      []string{"customerName", "requestedPlanId", "status", "note"},
-			Filters:     []string{"status", model.FieldCustomerTenantID},
+			Filters:     []string{"status", model.FieldAccountID},
 			DefaultSort: metadata.Ptr("-createdAt"),
 			MaxLimit:    model.DefaultMaxListLimit,
 		}},
 		Audit: &metadata.EntityAuditConfig{Enabled: true},
 		Actions: []metadata.EntityAction{
-			{Name: model.ActionRequestPlan, Label: "Request a plan", Description: "Ask the service provider for another plan.", Scope: metadata.ActionScopeEntity, Roles: []string{permission.RoleAdmin}},
-			{Name: model.ActionMyPlanRequests, Label: "My requests", Description: "The plan change requests of the caller's own workspace.", Scope: metadata.ActionScopeEntity, Roles: []string{permission.RoleAdmin}},
+			{Name: model.ActionRequestPlan, Label: "Request a plan", Description: "Ask the service provider for another plan for an account.", Scope: metadata.ActionScopeEntity, AnyMember: true},
+			{Name: model.ActionMyPlanRequests, Label: "My requests", Description: "The plan change requests of an account the caller administers.", Scope: metadata.ActionScopeEntity, AnyMember: true},
 			{Name: model.ActionDecidePlan, Label: "Decide", Description: "Approve or reject a plan change request.", Scope: metadata.ActionScopeRecord, Roles: []string{permission.RoleAdmin}},
 		},
 	}

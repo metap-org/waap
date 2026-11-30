@@ -151,7 +151,7 @@ func ValidatePolicy() action.Action {
 		})
 }
 
-// ExportData is the action waf.zones.exportData: everything this tenant has configured, as one document.
+// ExportData is the action waf.zones.exportData: everything configured, as one document.
 func ExportData() action.Action {
 	return action.Entity(model.Zones, model.ActionExportData,
 		func(ctx context.Context, a *action.Ctx, _ action.None) (policy.ExportDocument, error) {
@@ -159,11 +159,11 @@ func ExportData() action.Action {
 		})
 }
 
-// PlanUsage is the action waf.zones.planUsage: the tenant's plan, its limits and how much is used.
+// PlanUsage is the action waf.zones.planUsage: the account's plan, its limits and how much is used.
 func PlanUsage(plans billing.PlanLookup) action.Action {
 	return action.Entity(model.Zones, model.ActionPlanUsage,
-		func(ctx context.Context, a *action.Ctx, _ action.None) (policy.UsageView, error) {
-			return policy.Usage(ctx, a.Records, plans, a.RC)
+		func(ctx context.Context, a *action.Ctx, in policy.UsageIn) (policy.UsageView, error) {
+			return policy.Usage(ctx, a.Records, plans, a.RC, in)
 		})
 }
 

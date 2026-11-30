@@ -1833,6 +1833,14 @@
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
+        "accountId": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
         "code": {
           "SQLType": "varchar(120)",
           "Nullable": true,
@@ -1858,14 +1866,6 @@
           }
         },
         "customerName": {
-          "SQLType": "text",
-          "Nullable": true,
-          "Origin": {
-            "Kind": 1,
-            "Backfilled": true
-          }
-        },
-        "customerTenantId": {
           "SQLType": "text",
           "Nullable": true,
           "Origin": {
@@ -1963,8 +1963,8 @@
         }
       },
       "Indexes": {
-        "idx_waf_plan_change_requests_customerTenantId": {
-          "Expression": "\"customerTenantId\"",
+        "idx_waf_plan_change_requests_accountId": {
+          "Expression": "\"accountId\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -2709,6 +2709,14 @@
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
+        "accountId": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
         "code": {
           "SQLType": "varchar(120)",
           "Nullable": true,
@@ -2731,14 +2739,6 @@
           "Origin": {
             "Kind": 0,
             "Backfilled": false
-          }
-        },
-        "customerTenantId": {
-          "SQLType": "text",
-          "Nullable": true,
-          "Origin": {
-            "Kind": 1,
-            "Backfilled": true
           }
         },
         "deleted": {
@@ -2830,8 +2830,8 @@
           "Valid": true,
           "WhereClause": ""
         },
-        "uniq_waf_subscriptions_customerTenantId": {
-          "Expression": "\"customerTenantId\"",
+        "uniq_waf_subscriptions_accountId": {
+          "Expression": "\"accountId\"",
           "Unique": true,
           "Using": "",
           "Valid": true,

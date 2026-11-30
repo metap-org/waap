@@ -26,13 +26,22 @@ than deleted, not a path/command that still works in this repo — read it as "t
 Rust version used to do/be called," the same way `../metap/CLAUDE.md` treats its own
 `crates/`→`go/` references after its Rust removal.
 
+**Update 2026-11-30: waap has no tenants (metap roadmap 128).** Every service runs in single-database mode (`app.Options.SingleDatabase` in
+`management-service`; `waf-bootstrap` defaults `BOOTSTRAP_TENANT_IDS` to the constant) under ONE tenant id, `model.SingleTenantID`, defined once.
+Customers are **accounts** (`waf.accounts`): `waf.subscriptions` and `waf.plan_change_requests` carry `accountId` (was `customerTenantId`), plans are global rows,
+the quota guard counts zones per account and rules per zone, `planUsage`/`requestPlanChange`/`myPlanRequests` take an optional `accountId`. The **operator** is the
+tenant-wide `admin` role (an `admin` held inside one account is that account's admin only); `OPERATOR_TENANT_ID` and the `listTenants` action are gone, plan limits
+turn on with `PLANS_ENFORCED=true`. `m-management/migrations` was squashed into one regenerated `0001_init` (the dev DB is disposable: drop it and `migrate up`).
+Still carrying a tenant id as a value, by design until roadmap 128 P3: tokens, `tenant_id` columns, the rule-set contract (`tenantId`), a-api. Every older
+`OPERATOR_TENANT_ID`, "customer tenant" or multi-tenant description in this file and in `docs/` is history.
+
 **Update 2026-11-22: the management plane is ONE service, and the gateway is gone.** `m-zones`, `m-scanning`,
 `m-alerting`, `m-billing` and `m-analytics` are now domain packages of `m-management/` (`zones`, `scanning`, `alerting`,
 `billing`, `analytics`), served by one process, `m-management/cmd/management-service` (port 3000, the token issuer); `m-gateway`
 (api-gateway) was removed and the portal (`m-web` dev proxy and nginx, `API_URL`) talks to it directly. Read every older
 `m-zones/...`, `zones-service`, `scanning-service`, `alerting-service`, `billing-service`, `api-gateway`, `SCANNING_URL`,
 `ALERTING_URL`, `BILLING_URL` and `BILLING_INTERNAL_SECRET` in this file and in the docs through this map; they describe the
-split that existed until then. Domains call each other in-process (zones asks billing for plan limits through `PlanLookup`; the
+split that existed until then. Domains call each other in-process (zones asks billing for an account's plan limits through `PlanLookup`; the
 zone-delete reference check reads scan jobs and incidents through the backend). `?expand=` was resolved only by the gateway;
 a single service does not serve it, and the portal does not use it. `m-management/zones/rules/` is standard-library-only business
 logic and `*/entities/` only declares; both are enforced by `waap/.golangci.yml` (depguard, a CI step). Where each piece plugs

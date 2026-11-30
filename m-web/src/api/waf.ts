@@ -352,16 +352,14 @@ export type PlanLimits = {
   maxRulesPerZone: number;
 };
 export type PlanUsage = {
-  /** False when no limit applies to this workspace (the service provider's own, or none set up). */
+  /** False when no limit applies (plans are not turned on). */
   enforced: boolean;
-  /** True for the service provider's workspace, which manages plans and subscriptions. */
+  /** True for the service provider's admin (tenant-wide admin), who manages plans and subscriptions. */
   operator: boolean;
   plan: PlanLimits;
   zones: number;
   plans: PlanLimits[];
 };
-
-export type CustomerTenant = { id: string; name: string };
 
 export type PlanRequest = {
   id: string;
@@ -372,20 +370,25 @@ export type PlanRequest = {
   createdAt: string;
 };
 
-/** Asks the service provider for another plan (this workspace's admin only). */
-export function requestPlanChange(planId: string, note: string) {
+/** Asks the service provider for another plan for an account (its admin only; no accountId = the only account the caller administers). */
+export function requestPlanChange(
+  planId: string,
+  note: string,
+  accountId?: string,
+) {
   return act<{ id: string; status: string }>(
     ENTITIES.planChanges,
     "requestPlanChange",
-    { input: { planId, note } },
+    { input: { planId, note, accountId: accountId ?? "" } },
   );
 }
 
-/** This workspace's own plan change requests, newest first. */
-export function myPlanRequests() {
+/** An account's plan change requests, newest first. */
+export function myPlanRequests(accountId?: string) {
   return act<{ requests: PlanRequest[] }>(
     ENTITIES.planChanges,
     "myPlanRequests",
+    { input: { accountId: accountId ?? "" } },
   );
 }
 
@@ -398,15 +401,7 @@ export function decidePlanChange(id: string, approve: boolean, note: string) {
   );
 }
 
-/** The tenants a subscription can be given to (service provider's admin only). */
-export function listCustomerTenants() {
-  return act<{ tenants: CustomerTenant[] }>(
-    ENTITIES.subscriptions,
-    "listTenants",
-  );
-}
-
-/** The tenant's plan, what it allows and what is used (0 in a limit means no limit). */
+/** An account's plan, what it allows and what is used (0 in a limit means no limit). */
 export function usePlanUsage() {
   const { status } = useAuth();
   return useQuery({

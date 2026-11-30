@@ -32,7 +32,7 @@ thay vì qua REST. Hệ quả cần biết:
 - `?expand=` (resolve reference xuyên entity) **chỉ do gateway làm**; service đơn lẻ không hỗ trợ.
   Portal waap không dùng nó, nên không mất gì hôm nay; `platform-ui` có tuỳ chọn `expand` nhưng chưa ai truyền.
 - Không còn `SCANNING_URL`, `ALERTING_URL`, `BILLING_URL`, `BILLING_INTERNAL_SECRET`. Còn `ANALYTICS_URL`,
-  `OPERATOR_TENANT_ID`, `SCANNER_URL`, `DOH_RESOLVER_URL`, `EDGE_CNAME_TARGET`, `ALLOW_PRIVATE_TARGETS`.
+  `PLANS_ENFORCED`, `SCANNER_URL`, `DOH_RESOLVER_URL`, `EDGE_CNAME_TARGET`, `ALLOW_PRIVATE_TARGETS`.
 - `management-service` là **token issuer duy nhất** và cũng là nơi mọi login đi vào.
 - Hướng tách lại thành nhiều service (nếu cần) sẽ qua metap, chưa quyết.
 
@@ -153,12 +153,17 @@ Module Go là module gốc của repo (`../go.mod`, `github.com/metap-org/waap`)
 (cd ../../metap && docker compose up -d postgres rabbitmq)
 export DATABASE_URL=postgres://metap:metap@localhost:5433/metap
 
-# 1. DB + key + tenant + user — chỉ 1 lần cho 1 DB mới (dev-tools nằm ở ../../metap)
+# 1. DB + key + user — chỉ 1 lần cho 1 DB mới (dev-tools nằm ở ../../metap).
+#    waap không có tenant: mọi service chạy chế độ một DB, một tenant id hằng số (model.SingleTenantID).
+#    Dựng lại DB dev từ đầu: dropdb/createdb rồi chạy lại các lệnh dưới (chưa có dữ liệu prod).
+export WAAP_TENANT=00000000-0000-4000-8000-000000000001
 cd ../../metap
 go run ./cmd/db-migrate                                            # bảng nền (migrations nhúng sẵn trong binary)
 (cd ../waap && go run ./m-management/cmd/management-service migrate up)   # bảng entity
 go run ./cmd/dev-tools gen-jwks-key ../waap/m-deploy/keys/jwks   # key Ed25519 của issuer (gitignored)
-go run ./cmd/dev-tools provision-tenant <tenantId> schema admin@waap.local <password>   # user đăng nhập portal
+go run ./cmd/dev-tools create-user $WAAP_TENANT admin@waap.local <password>   # in ra user id
+go run ./cmd/dev-tools seed-admin $WAAP_TENANT <userId>                      # vai trò admin = operator
+(cd ../waap && go run ./m-bootstrap/cmd/waf-bootstrap)                         # vai trò persona (tenant mặc định = hằng số)
 cd ../waap/m-deploy
 cp .env.example .env    # tuỳ chọn: SMTP/PUBLIC_APP_URL
 
