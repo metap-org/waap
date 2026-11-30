@@ -78,10 +78,9 @@ const (
 	FieldCustomerName         = "customerName"
 	FieldNote                 = "note"
 	FieldDecisionNote         = "decisionNote"
-	// FieldOpenRequestKey holds the customer tenant while a plan change request waits and is empty
-	// once it is decided; its unique index is what allows one waiting request per tenant.
+	// FieldOpenRequestKey holds the account id while a plan change request waits and is empty
+	// once it is decided; its unique index is what allows one waiting request per account.
 	FieldOpenRequestKey   = "openRequestKey"
-	FieldCustomerTenantID = "customerTenantId"
 	FieldAccountID        = "accountId"
 	FieldSlug             = "slug"
 	FieldExpiresAt        = "expiresAt"

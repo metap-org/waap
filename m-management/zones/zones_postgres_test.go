@@ -534,8 +534,7 @@ func TestPlanQuotasFollowWhatTheBillingDomainSays(t *testing.T) {
 	// answer is a failing lookup.
 	var answer atomic.Value // a billing.Resolution, or an error
 	answer.Store(lookupAnswer{res: billing.Resolution{Enforced: true, Plan: billing.Plan{Name: "Small", MaxZones: 1, MaxRulesPerZone: 2}}})
-	client := planLookupFunc(func(_ context.Context, tenant uuid.UUID) (billing.Resolution, error) {
-		require.Equal(t, tenantID, tenant, "the lookup is asked about the caller's own tenant")
+	client := planLookupFunc(func(_ context.Context, _ uuid.UUID) (billing.Resolution, error) {
 		a := answer.Load().(lookupAnswer)
 		return a.res, a.err
 	})
@@ -595,7 +594,7 @@ func TestPlanQuotasFollowWhatTheBillingDomainSays(t *testing.T) {
 	// The usage view reports the plan and the zone count.
 	small := billing.Plan{Name: "Small", MaxZones: 1, MaxRulesPerZone: 2}
 	answer.Store(lookupAnswer{res: billing.Resolution{Enforced: true, Plan: small, Plans: []billing.Plan{small}}})
-	view, err := policy.Usage(ctx, state.Crud, client, rc)
+	view, err := policy.Usage(ctx, state.Crud, client, rc, policy.UsageIn{})
 	require.NoError(t, err)
 	assert.True(t, view.Enforced)
 	assert.Equal(t, "Small", view.Plan.Name)
@@ -717,8 +716,8 @@ type lookupAnswer struct {
 
 type planLookupFunc func(context.Context, uuid.UUID) (billing.Resolution, error)
 
-func (f planLookupFunc) Resolve(ctx context.Context, tenant uuid.UUID) (billing.Resolution, error) {
-	return f(ctx, tenant)
+func (f planLookupFunc) Resolve(ctx context.Context, account uuid.UUID) (billing.Resolution, error) {
+	return f(ctx, account)
 }
 
 // The export holds everything the caller sees for the tenant, across pages, and only that tenant's.

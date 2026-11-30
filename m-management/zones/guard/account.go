@@ -49,7 +49,7 @@ func (g *accountGuard) Transition(ctx context.Context, entity string, id uuid.UU
 }
 
 // DefaultAccountSlug names the account zones fall into when none is chosen.
-const DefaultAccountSlug = "default"
+const DefaultAccountSlug = model.DefaultAccountSlug
 
 // resolveAccount returns the account a new zone goes into: the one named in data (it must exist
 // and be open), else the tenant's default account, created on first use.

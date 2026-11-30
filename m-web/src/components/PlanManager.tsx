@@ -6,7 +6,6 @@
  */
 import { ConfirmAction } from "./ConfirmAction";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
@@ -34,7 +33,6 @@ import {
   createRecord,
   decidePlanChange,
   deleteRecord,
-  listCustomerTenants,
   updateRecord,
   useInvalidateWaf,
   useRecords,
@@ -49,7 +47,7 @@ type PlanData = {
   enabled?: boolean;
 };
 type SubscriptionData = {
-  customerTenantId?: string;
+  accountId?: string;
   planId?: string;
   pendingPlanId?: string;
   pendingFrom?: string;
@@ -78,12 +76,9 @@ export function PlanManager() {
     { status: "pending" },
     50,
   );
-  const tenants = useQuery({
-    queryKey: ["records", "customer-tenants"],
-    queryFn: async () => (await listCustomerTenants()).data.tenants,
-  });
+  const accounts = useRecords<{ name?: string }>(ENTITIES.accounts, {}, 100);
   const nameOf = (id?: string) =>
-    tenants.data?.find((x) => x.id === id)?.name ?? id ?? "—";
+    accounts.data?.find((x) => x.id === id)?.data.name ?? id ?? "—";
   const planName = (id?: string) =>
     plans.data?.find((p) => p.id === id)?.data.name ?? "—";
 
@@ -99,10 +94,10 @@ export function PlanManager() {
     }
   }
 
-  const assigned = new Set(
-    (subs.data ?? []).map((s) => s.data.customerTenantId),
-  );
-  const free = (tenants.data ?? []).filter((x) => !assigned.has(x.id));
+  const assigned = new Set((subs.data ?? []).map((s) => s.data.accountId));
+  const free = (accounts.data ?? [])
+    .filter((x) => !assigned.has(x.id))
+    .map((x) => ({ id: x.id, name: x.data.name ?? x.id }));
 
   return (
     <>
@@ -252,7 +247,7 @@ export function PlanManager() {
             onClick={() =>
               void guard(async () => {
                 await createRecord(ENTITIES.subscriptions, {
-                  customerTenantId: customer,
+                  accountId: customer,
                   planId,
                 });
                 setCustomer("");
@@ -273,7 +268,7 @@ export function PlanManager() {
           <TableBody>
             {(subs.data ?? []).map((s) => (
               <TableRow key={s.id}>
-                <TableCell>{nameOf(s.data.customerTenantId)}</TableCell>
+                <TableCell>{nameOf(s.data.accountId)}</TableCell>
                 <TableCell>
                   <Select
                     value={s.data.planId ?? ""}

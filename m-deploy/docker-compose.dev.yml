@@ -78,8 +78,7 @@ services:
       <<: [*go-env, *service-env]
       # Everything that is not a secret is in config/management.dev.yaml; a variable set here wins.
       CONFIG_FILE: /workspace/waap/m-deploy/config/management.dev.yaml
-      # The tenant that runs this service (plans, subscriptions, never limited). Unset = no limits.
-      OPERATOR_TENANT_ID: ${OPERATOR_TENANT_ID:-}
+      PLANS_ENFORCED: ${PLANS_ENFORCED:-}
     healthcheck:
       <<: *health
       test: ["CMD", "curl", "-fs", "http://127.0.0.1:3000/health"]

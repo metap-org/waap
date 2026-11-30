@@ -13,17 +13,18 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The operator holds every customer's subscription and request. What is read for one customer must
-// be that customer's: the lookups filter on customerTenantId.
-func TestOneCustomerNeverSeesOrGetsAnothers(t *testing.T) {
+// The operator holds every account's subscription and request. What is read for one account must
+// be that account's: the lookups filter on accountId.
+func TestOneAccountNeverSeesOrGetsAnothers(t *testing.T) {
 	pool := testPool(t)
 	registry := setupRegistryAll(t, pool)
-	operator, userID := uuid.New(), uuid.New()
-	seedAdmin(t, pool, operator, userID)
+	tenant, userID := singleTenant, uuid.New()
+	seedAdmin(t, pool, tenant, userID)
+	cleanBilling(t, pool, tenant)
 	state, _ := newTestState(t, pool, registry)
 	ctx := context.Background()
-	opRC := adminContext(operator, userID)
-	src := &billing.PlanSource{Operator: operator, Backend: state.Crud}
+	opRC := adminContext(tenant, userID)
+	src := &billing.PlanSource{Enforce: true, Backend: state.Crud}
 
 	mk := func(name string, zones int, def bool) crud.RecordDto {
 		r, err := state.Crud.Create(ctx, "waf.plans", obj(t, map[string]any{"name": name, "maxZones": zones, "maxRulesPerZone": zones * 5, "isDefault": def, "enabled": true}), opRC, nil)
@@ -32,27 +33,27 @@ func TestOneCustomerNeverSeesOrGetsAnothers(t *testing.T) {
 	}
 	_, big, mid := mk("Small", 1, true), mk("Big", 10, false), mk("Mid", 5, false)
 	acme, globex := uuid.New(), uuid.New()
-	_, err := state.Crud.Create(ctx, "waf.subscriptions", obj(t, map[string]any{"customerTenantId": acme.String(), "planId": big.ID.String()}), opRC, nil)
+	_, err := state.Crud.Create(ctx, "waf.subscriptions", obj(t, map[string]any{"accountId": acme.String(), "planId": big.ID.String()}), opRC, nil)
 	require.NoError(t, err)
 
-	planOf := func(tenant uuid.UUID) string {
-		r, err := src.Resolve(ctx, tenant)
+	planOf := func(account uuid.UUID) string {
+		r, err := src.Resolve(ctx, account)
 		require.NoError(t, err)
 		return r.Plan.Name
 	}
 	assert.Equal(t, "Big", planOf(acme))
-	assert.Equal(t, "Small", planOf(globex), "a customer without a subscription gets the default plan")
+	assert.Equal(t, "Small", planOf(globex), "an account without a subscription gets the default plan")
 
-	acmeRC, globexRC := adminContext(acme, userID), adminContext(globex, userID)
-	_, err = src.RequestPlanChange(ctx, globexRC, mid.ID.String(), "globex private note", "Globex")
+	acmeRC, globexRC := accountAdminContext(tenant, userID, acme), accountAdminContext(tenant, userID, globex)
+	_, err = src.RequestPlanChange(ctx, globexRC, "", mid.ID.String(), "globex private note")
 	require.NoError(t, err)
-	seen, err := src.MyPlanRequests(ctx, acmeRC)
+	seen, err := src.MyPlanRequests(ctx, acmeRC, "")
 	require.NoError(t, err)
-	assert.Empty(t, seen, "another customer's request is not mine")
-	mine, err := src.MyPlanRequests(ctx, globexRC)
+	assert.Empty(t, seen, "another account's request is not mine")
+	mine, err := src.MyPlanRequests(ctx, globexRC, "")
 	require.NoError(t, err)
 	assert.Len(t, mine, 1)
-	// And one customer's waiting request does not stop another from asking.
-	_, err = src.RequestPlanChange(ctx, acmeRC, mid.ID.String(), "", "Acme")
+	// And one account's waiting request does not stop another from asking.
+	_, err = src.RequestPlanChange(ctx, acmeRC, "", mid.ID.String(), "")
 	assert.NoError(t, err)
 }

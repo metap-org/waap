@@ -19,6 +19,8 @@ ALTER TABLE IF EXISTS "waf"."waf_firewall_rules" DROP CONSTRAINT IF EXISTS "fk_w
 
 ALTER TABLE IF EXISTS "waf"."waf_ddos_policies" DROP CONSTRAINT IF EXISTS "fk_waf_ddos_policies_zoneId";
 
+ALTER TABLE IF EXISTS "waf"."waf_change_requests" DROP CONSTRAINT IF EXISTS "fk_waf_change_requests_zoneId";
+
 ALTER TABLE IF EXISTS "waf"."waf_alert_notifications" DROP CONSTRAINT IF EXISTS "fk_waf_alert_notifications_alertPolicyId";
 
 -- DELETES DATA: the table and every row in it.
@@ -59,6 +61,9 @@ DROP TABLE IF EXISTS "waf"."waf_domains";
 
 -- DELETES DATA: the table and every row in it.
 DROP TABLE IF EXISTS "waf"."waf_ddos_policies";
+
+-- DELETES DATA: the table and every row in it.
+DROP TABLE IF EXISTS "waf"."waf_change_requests";
 
 -- DELETES DATA: the table and every row in it.
 DROP TABLE IF EXISTS "waf"."waf_alert_policies";

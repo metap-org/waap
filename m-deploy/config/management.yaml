@@ -25,5 +25,5 @@ public_app_url: http://localhost:8081
 # Session cookies are Secure: browsers keep them over https, and over http only on localhost (this
 # local run). Anything else needs https.
 
-# The tenant (uuid) that runs this service: it owns plans and subscriptions, is never limited, and
-# its admin manages them. Set OPERATOR_TENANT_ID in .env; empty means no plan limits at all.
+# Plan limits (zones per account, rules per zone) apply only when PLANS_ENFORCED=true (set in .env).
+# The operator is the tenant-wide admin; customers are accounts (waf.accounts).

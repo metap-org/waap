@@ -38,6 +38,18 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_alert_policies" (
 			 created_by uuid,
 			 updated_by uuid);
 
+CREATE TABLE IF NOT EXISTS "waf"."waf_change_requests" (
+			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+			 tenant_id uuid NOT NULL,
+			 code varchar(120),
+			 status varchar(80),
+			 version integer NOT NULL DEFAULT 1,
+			 deleted boolean NOT NULL DEFAULT false,
+			 created_at timestamptz NOT NULL DEFAULT now(),
+			 updated_at timestamptz NOT NULL DEFAULT now(),
+			 created_by uuid,
+			 updated_by uuid);
+
 CREATE TABLE IF NOT EXISTS "waf"."waf_ddos_policies" (
 			 id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 			 tenant_id uuid NOT NULL,
@@ -194,6 +206,8 @@ CREATE TABLE IF NOT EXISTS "waf"."waf_zones" (
 			 created_by uuid,
 			 updated_by uuid);
 
+ALTER TABLE "waf"."waf_accounts" ADD COLUMN IF NOT EXISTS "changeControl" text;
+
 ALTER TABLE "waf"."waf_accounts" ADD COLUMN IF NOT EXISTS "code" varchar(120);
 
 ALTER TABLE "waf"."waf_accounts" ADD COLUMN IF NOT EXISTS "created_at" timestamptz;
@@ -275,6 +289,56 @@ ALTER TABLE "waf"."waf_alert_policies" ADD COLUMN IF NOT EXISTS "updated_by" uui
 ALTER TABLE "waf"."waf_alert_policies" ADD COLUMN IF NOT EXISTS "version" integer;
 
 ALTER TABLE "waf"."waf_alert_policies" ADD COLUMN IF NOT EXISTS "windowMinutes" double precision;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "accountId" text;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "authorId" text;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "baseHash" text;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "checkResult" jsonb;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "code" varchar(120);
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "created_at" timestamptz;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "created_by" uuid;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "decidedAt" timestamptz;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "decidedBy" text;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "decision" text;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "decisionComment" text;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "deleted" boolean;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "description" text;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "diff" jsonb;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "id" uuid;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "operations" jsonb;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "publishedVersion" double precision;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "status" varchar(80);
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "submittedAt" timestamptz;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "title" text;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "updated_at" timestamptz;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "updated_by" uuid;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "version" integer;
+
+ALTER TABLE "waf"."waf_change_requests" ADD COLUMN IF NOT EXISTS "zoneId" uuid;
 
 ALTER TABLE "waf"."waf_ddos_policies" ADD COLUMN IF NOT EXISTS "accountId" text;
 
@@ -486,6 +550,8 @@ ALTER TABLE "waf"."waf_ip_access_lists" ADD COLUMN IF NOT EXISTS "version" integ
 
 ALTER TABLE "waf"."waf_ip_access_lists" ADD COLUMN IF NOT EXISTS "zoneId" uuid;
 
+ALTER TABLE "waf"."waf_plan_change_requests" ADD COLUMN IF NOT EXISTS "accountId" text;
+
 ALTER TABLE "waf"."waf_plan_change_requests" ADD COLUMN IF NOT EXISTS "code" varchar(120);
 
 ALTER TABLE "waf"."waf_plan_change_requests" ADD COLUMN IF NOT EXISTS "created_at" timestamptz;
@@ -493,8 +559,6 @@ ALTER TABLE "waf"."waf_plan_change_requests" ADD COLUMN IF NOT EXISTS "created_a
 ALTER TABLE "waf"."waf_plan_change_requests" ADD COLUMN IF NOT EXISTS "created_by" uuid;
 
 ALTER TABLE "waf"."waf_plan_change_requests" ADD COLUMN IF NOT EXISTS "customerName" text;
-
-ALTER TABLE "waf"."waf_plan_change_requests" ADD COLUMN IF NOT EXISTS "customerTenantId" text;
 
 ALTER TABLE "waf"."waf_plan_change_requests" ADD COLUMN IF NOT EXISTS "decisionNote" text;
 
@@ -549,6 +613,10 @@ ALTER TABLE "waf"."waf_plans" ADD COLUMN IF NOT EXISTS "updated_by" uuid;
 ALTER TABLE "waf"."waf_plans" ADD COLUMN IF NOT EXISTS "version" integer;
 
 ALTER TABLE "waf"."waf_policy_versions" ADD COLUMN IF NOT EXISTS "accountId" text;
+
+ALTER TABLE "waf"."waf_policy_versions" ADD COLUMN IF NOT EXISTS "approvedBy" text;
+
+ALTER TABLE "waf"."waf_policy_versions" ADD COLUMN IF NOT EXISTS "changeRequestId" text;
 
 ALTER TABLE "waf"."waf_policy_versions" ADD COLUMN IF NOT EXISTS "code" varchar(120);
 
@@ -648,13 +716,13 @@ ALTER TABLE "waf"."waf_scan_jobs" ADD COLUMN IF NOT EXISTS "version" integer;
 
 ALTER TABLE "waf"."waf_scan_jobs" ADD COLUMN IF NOT EXISTS "zoneId" text;
 
+ALTER TABLE "waf"."waf_subscriptions" ADD COLUMN IF NOT EXISTS "accountId" text;
+
 ALTER TABLE "waf"."waf_subscriptions" ADD COLUMN IF NOT EXISTS "code" varchar(120);
 
 ALTER TABLE "waf"."waf_subscriptions" ADD COLUMN IF NOT EXISTS "created_at" timestamptz;
 
 ALTER TABLE "waf"."waf_subscriptions" ADD COLUMN IF NOT EXISTS "created_by" uuid;
-
-ALTER TABLE "waf"."waf_subscriptions" ADD COLUMN IF NOT EXISTS "customerTenantId" text;
 
 ALTER TABLE "waf"."waf_subscriptions" ADD COLUMN IF NOT EXISTS "deleted" boolean;
 
@@ -720,6 +788,8 @@ ALTER TABLE "waf"."waf_zones" ADD COLUMN IF NOT EXISTS "tags" jsonb;
 
 ALTER TABLE "waf"."waf_zones" ADD COLUMN IF NOT EXISTS "tenant_id" uuid;
 
+ALTER TABLE "waf"."waf_zones" ADD COLUMN IF NOT EXISTS "underAttackUntil" timestamptz;
+
 ALTER TABLE "waf"."waf_zones" ADD COLUMN IF NOT EXISTS "updated_at" timestamptz;
 
 ALTER TABLE "waf"."waf_zones" ADD COLUMN IF NOT EXISTS "updated_by" uuid;
@@ -728,173 +798,153 @@ ALTER TABLE "waf"."waf_zones" ADD COLUMN IF NOT EXISTS "verificationStatus" text
 
 ALTER TABLE "waf"."waf_zones" ADD COLUMN IF NOT EXISTS "version" integer;
 
-CREATE INDEX IF NOT EXISTS "idx_waf_accounts_name" ON "waf"."waf_accounts" ("tenant_id", "name");
-
-CREATE INDEX IF NOT EXISTS "idx_waf_accounts_tenant_id" ON "waf"."waf_accounts" ("tenant_id");
+CREATE INDEX IF NOT EXISTS "idx_waf_accounts_name" ON "waf"."waf_accounts" ("name");
 
 CREATE INDEX IF NOT EXISTS "trgm_waf_accounts_name" ON "waf"."waf_accounts" USING gin ("name" gin_trgm_ops);
 
-CREATE UNIQUE INDEX IF NOT EXISTS "uniq_waf_accounts_slug" ON "waf"."waf_accounts" ("tenant_id", "slug") WHERE deleted = false;
+CREATE UNIQUE INDEX IF NOT EXISTS "uniq_waf_accounts_slug" ON "waf"."waf_accounts" ("slug") WHERE deleted = false;
 
 CREATE INDEX IF NOT EXISTS "idx_waf_alert_notifications_alertPolicyId" ON "waf"."waf_alert_notifications" ("alertPolicyId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_alert_notifications_deliveryStatus" ON "waf"."waf_alert_notifications" ("tenant_id", "deliveryStatus");
+CREATE INDEX IF NOT EXISTS "idx_waf_alert_notifications_deliveryStatus" ON "waf"."waf_alert_notifications" ("deliveryStatus");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_alert_notifications_tenant_id" ON "waf"."waf_alert_notifications" ("tenant_id");
+CREATE INDEX IF NOT EXISTS "idx_waf_alert_notifications_triggeredAt" ON "waf"."waf_alert_notifications" ("triggeredAt");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_alert_notifications_triggeredAt" ON "waf"."waf_alert_notifications" ("tenant_id", "triggeredAt");
+CREATE INDEX IF NOT EXISTS "idx_waf_alert_policies_enabled" ON "waf"."waf_alert_policies" ("enabled");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_alert_policies_enabled" ON "waf"."waf_alert_policies" ("tenant_id", "enabled");
+CREATE INDEX IF NOT EXISTS "idx_waf_alert_policies_name" ON "waf"."waf_alert_policies" ("name");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_alert_policies_name" ON "waf"."waf_alert_policies" ("tenant_id", "name");
+CREATE INDEX IF NOT EXISTS "idx_waf_change_requests_accountId" ON "waf"."waf_change_requests" ("accountId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_alert_policies_tenant_id" ON "waf"."waf_alert_policies" ("tenant_id");
+CREATE INDEX IF NOT EXISTS "idx_waf_change_requests_authorId" ON "waf"."waf_change_requests" ("authorId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_ddos_policies_accountId" ON "waf"."waf_ddos_policies" ("tenant_id", "accountId");
+CREATE INDEX IF NOT EXISTS "idx_waf_change_requests_submittedAt" ON "waf"."waf_change_requests" ("submittedAt");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_ddos_policies_enabled" ON "waf"."waf_ddos_policies" ("tenant_id", "enabled");
+CREATE INDEX IF NOT EXISTS "idx_waf_change_requests_title" ON "waf"."waf_change_requests" ("title");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_ddos_policies_priority" ON "waf"."waf_ddos_policies" ("tenant_id", "priority");
+CREATE INDEX IF NOT EXISTS "idx_waf_change_requests_zoneId" ON "waf"."waf_change_requests" ("zoneId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_ddos_policies_requestRateThreshold" ON "waf"."waf_ddos_policies" ("tenant_id", "requestRateThreshold");
+CREATE INDEX IF NOT EXISTS "idx_waf_ddos_policies_accountId" ON "waf"."waf_ddos_policies" ("accountId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_ddos_policies_tenant_id" ON "waf"."waf_ddos_policies" ("tenant_id");
+CREATE INDEX IF NOT EXISTS "idx_waf_ddos_policies_enabled" ON "waf"."waf_ddos_policies" ("enabled");
+
+CREATE INDEX IF NOT EXISTS "idx_waf_ddos_policies_priority" ON "waf"."waf_ddos_policies" ("priority");
+
+CREATE INDEX IF NOT EXISTS "idx_waf_ddos_policies_requestRateThreshold" ON "waf"."waf_ddos_policies" ("requestRateThreshold");
 
 CREATE INDEX IF NOT EXISTS "idx_waf_ddos_policies_zoneId" ON "waf"."waf_ddos_policies" ("zoneId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_domains_tenant_id" ON "waf"."waf_domains" ("tenant_id");
+CREATE INDEX IF NOT EXISTS "idx_waf_domains_verificationMethod" ON "waf"."waf_domains" ("verificationMethod");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_domains_verificationMethod" ON "waf"."waf_domains" ("tenant_id", "verificationMethod");
-
-CREATE INDEX IF NOT EXISTS "idx_waf_domains_verificationStatus" ON "waf"."waf_domains" ("tenant_id", "verificationStatus");
+CREATE INDEX IF NOT EXISTS "idx_waf_domains_verificationStatus" ON "waf"."waf_domains" ("verificationStatus");
 
 CREATE INDEX IF NOT EXISTS "trgm_waf_domains_apexDomain" ON "waf"."waf_domains" USING gin ("apexDomain" gin_trgm_ops);
 
 CREATE UNIQUE INDEX IF NOT EXISTS "uniq_waf_domains_apexDomain" ON "waf"."waf_domains" ("apexDomain") WHERE deleted = false;
 
-CREATE INDEX IF NOT EXISTS "idx_waf_false_positive_reports_requestId" ON "waf"."waf_false_positive_reports" ("tenant_id", "requestId");
+CREATE INDEX IF NOT EXISTS "idx_waf_false_positive_reports_requestId" ON "waf"."waf_false_positive_reports" ("requestId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_false_positive_reports_sourceIp" ON "waf"."waf_false_positive_reports" ("tenant_id", "sourceIp");
+CREATE INDEX IF NOT EXISTS "idx_waf_false_positive_reports_sourceIp" ON "waf"."waf_false_positive_reports" ("sourceIp");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_false_positive_reports_tenant_id" ON "waf"."waf_false_positive_reports" ("tenant_id");
+CREATE INDEX IF NOT EXISTS "idx_waf_false_positive_reports_zoneId" ON "waf"."waf_false_positive_reports" ("zoneId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_false_positive_reports_zoneId" ON "waf"."waf_false_positive_reports" ("tenant_id", "zoneId");
+CREATE INDEX IF NOT EXISTS "idx_waf_firewall_rules_accountId" ON "waf"."waf_firewall_rules" ("accountId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_firewall_rules_accountId" ON "waf"."waf_firewall_rules" ("tenant_id", "accountId");
+CREATE INDEX IF NOT EXISTS "idx_waf_firewall_rules_enabled" ON "waf"."waf_firewall_rules" ("enabled");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_firewall_rules_enabled" ON "waf"."waf_firewall_rules" ("tenant_id", "enabled");
+CREATE INDEX IF NOT EXISTS "idx_waf_firewall_rules_expiresAt" ON "waf"."waf_firewall_rules" ("expiresAt");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_firewall_rules_expiresAt" ON "waf"."waf_firewall_rules" ("tenant_id", "expiresAt");
+CREATE INDEX IF NOT EXISTS "idx_waf_firewall_rules_name" ON "waf"."waf_firewall_rules" ("name");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_firewall_rules_name" ON "waf"."waf_firewall_rules" ("tenant_id", "name");
+CREATE INDEX IF NOT EXISTS "idx_waf_firewall_rules_priority" ON "waf"."waf_firewall_rules" ("priority");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_firewall_rules_priority" ON "waf"."waf_firewall_rules" ("tenant_id", "priority");
-
-CREATE INDEX IF NOT EXISTS "idx_waf_firewall_rules_ruleType" ON "waf"."waf_firewall_rules" ("tenant_id", "ruleType");
-
-CREATE INDEX IF NOT EXISTS "idx_waf_firewall_rules_tenant_id" ON "waf"."waf_firewall_rules" ("tenant_id");
+CREATE INDEX IF NOT EXISTS "idx_waf_firewall_rules_ruleType" ON "waf"."waf_firewall_rules" ("ruleType");
 
 CREATE INDEX IF NOT EXISTS "idx_waf_firewall_rules_zoneId" ON "waf"."waf_firewall_rules" ("zoneId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_incidents_assignedTo" ON "waf"."waf_incidents" ("tenant_id", "assignedTo");
+CREATE INDEX IF NOT EXISTS "idx_waf_incidents_assignedTo" ON "waf"."waf_incidents" ("assignedTo");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_incidents_eventCount" ON "waf"."waf_incidents" ("tenant_id", "eventCount");
+CREATE INDEX IF NOT EXISTS "idx_waf_incidents_eventCount" ON "waf"."waf_incidents" ("eventCount");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_incidents_severity" ON "waf"."waf_incidents" ("tenant_id", "severity");
+CREATE INDEX IF NOT EXISTS "idx_waf_incidents_severity" ON "waf"."waf_incidents" ("severity");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_incidents_tenant_id" ON "waf"."waf_incidents" ("tenant_id");
+CREATE INDEX IF NOT EXISTS "idx_waf_incidents_title" ON "waf"."waf_incidents" ("title");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_incidents_title" ON "waf"."waf_incidents" ("tenant_id", "title");
+CREATE INDEX IF NOT EXISTS "idx_waf_incidents_zoneId" ON "waf"."waf_incidents" ("zoneId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_incidents_zoneId" ON "waf"."waf_incidents" ("tenant_id", "zoneId");
+CREATE INDEX IF NOT EXISTS "idx_waf_ip_access_lists_accountId" ON "waf"."waf_ip_access_lists" ("accountId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_ip_access_lists_accountId" ON "waf"."waf_ip_access_lists" ("tenant_id", "accountId");
+CREATE INDEX IF NOT EXISTS "idx_waf_ip_access_lists_enabled" ON "waf"."waf_ip_access_lists" ("enabled");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_ip_access_lists_enabled" ON "waf"."waf_ip_access_lists" ("tenant_id", "enabled");
+CREATE INDEX IF NOT EXISTS "idx_waf_ip_access_lists_expiresAt" ON "waf"."waf_ip_access_lists" ("expiresAt");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_ip_access_lists_expiresAt" ON "waf"."waf_ip_access_lists" ("tenant_id", "expiresAt");
+CREATE INDEX IF NOT EXISTS "idx_waf_ip_access_lists_incidentId" ON "waf"."waf_ip_access_lists" ("incidentId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_ip_access_lists_incidentId" ON "waf"."waf_ip_access_lists" ("tenant_id", "incidentId");
-
-CREATE INDEX IF NOT EXISTS "idx_waf_ip_access_lists_tenant_id" ON "waf"."waf_ip_access_lists" ("tenant_id");
-
-CREATE INDEX IF NOT EXISTS "idx_waf_ip_access_lists_type" ON "waf"."waf_ip_access_lists" ("tenant_id", "type");
+CREATE INDEX IF NOT EXISTS "idx_waf_ip_access_lists_type" ON "waf"."waf_ip_access_lists" ("type");
 
 CREATE INDEX IF NOT EXISTS "idx_waf_ip_access_lists_zoneId" ON "waf"."waf_ip_access_lists" ("zoneId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_plan_change_requests_customerTenantId" ON "waf"."waf_plan_change_requests" ("tenant_id", "customerTenantId");
+CREATE INDEX IF NOT EXISTS "idx_waf_plan_change_requests_accountId" ON "waf"."waf_plan_change_requests" ("accountId");
 
 CREATE INDEX IF NOT EXISTS "idx_waf_plan_change_requests_requestedPlanId" ON "waf"."waf_plan_change_requests" ("requestedPlanId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_plan_change_requests_tenant_id" ON "waf"."waf_plan_change_requests" ("tenant_id");
+CREATE UNIQUE INDEX IF NOT EXISTS "uniq_waf_plan_change_requests_openRequestKey" ON "waf"."waf_plan_change_requests" ("openRequestKey") WHERE deleted = false;
 
-CREATE UNIQUE INDEX IF NOT EXISTS "uniq_waf_plan_change_requests_openRequestKey" ON "waf"."waf_plan_change_requests" ("tenant_id", "openRequestKey") WHERE deleted = false;
+CREATE INDEX IF NOT EXISTS "idx_waf_plans_enabled" ON "waf"."waf_plans" ("enabled");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_plans_enabled" ON "waf"."waf_plans" ("tenant_id", "enabled");
+CREATE INDEX IF NOT EXISTS "idx_waf_plans_isDefault" ON "waf"."waf_plans" ("isDefault");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_plans_isDefault" ON "waf"."waf_plans" ("tenant_id", "isDefault");
+CREATE UNIQUE INDEX IF NOT EXISTS "uniq_waf_plans_name" ON "waf"."waf_plans" ("name") WHERE deleted = false;
 
-CREATE INDEX IF NOT EXISTS "idx_waf_plans_tenant_id" ON "waf"."waf_plans" ("tenant_id");
+CREATE INDEX IF NOT EXISTS "idx_waf_policy_versions_accountId" ON "waf"."waf_policy_versions" ("accountId");
 
-CREATE UNIQUE INDEX IF NOT EXISTS "uniq_waf_plans_name" ON "waf"."waf_plans" ("tenant_id", "name") WHERE deleted = false;
-
-CREATE INDEX IF NOT EXISTS "idx_waf_policy_versions_accountId" ON "waf"."waf_policy_versions" ("tenant_id", "accountId");
-
-CREATE INDEX IF NOT EXISTS "idx_waf_policy_versions_number" ON "waf"."waf_policy_versions" ("tenant_id", "number");
-
-CREATE INDEX IF NOT EXISTS "idx_waf_policy_versions_tenant_id" ON "waf"."waf_policy_versions" ("tenant_id");
+CREATE INDEX IF NOT EXISTS "idx_waf_policy_versions_number" ON "waf"."waf_policy_versions" ("number");
 
 CREATE INDEX IF NOT EXISTS "idx_waf_policy_versions_zoneId" ON "waf"."waf_policy_versions" ("zoneId");
 
-CREATE UNIQUE INDEX IF NOT EXISTS "uniq_waf_policy_versions_zoneId_number" ON "waf"."waf_policy_versions" ("tenant_id", "zoneId", "number") WHERE deleted = false;
+CREATE UNIQUE INDEX IF NOT EXISTS "uniq_waf_policy_versions_zoneId_number" ON "waf"."waf_policy_versions" ("zoneId", "number") WHERE deleted = false;
 
-CREATE INDEX IF NOT EXISTS "idx_waf_scan_findings_category" ON "waf"."waf_scan_findings" ("tenant_id", "category");
+CREATE INDEX IF NOT EXISTS "idx_waf_scan_findings_category" ON "waf"."waf_scan_findings" ("category");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_scan_findings_firstSeenAt" ON "waf"."waf_scan_findings" ("tenant_id", "firstSeenAt");
+CREATE INDEX IF NOT EXISTS "idx_waf_scan_findings_firstSeenAt" ON "waf"."waf_scan_findings" ("firstSeenAt");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_scan_findings_lastSeenAt" ON "waf"."waf_scan_findings" ("tenant_id", "lastSeenAt");
+CREATE INDEX IF NOT EXISTS "idx_waf_scan_findings_lastSeenAt" ON "waf"."waf_scan_findings" ("lastSeenAt");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_scan_findings_remediationStatus" ON "waf"."waf_scan_findings" ("tenant_id", "remediationStatus");
+CREATE INDEX IF NOT EXISTS "idx_waf_scan_findings_remediationStatus" ON "waf"."waf_scan_findings" ("remediationStatus");
 
 CREATE INDEX IF NOT EXISTS "idx_waf_scan_findings_scanJobId" ON "waf"."waf_scan_findings" ("scanJobId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_scan_findings_severity" ON "waf"."waf_scan_findings" ("tenant_id", "severity");
+CREATE INDEX IF NOT EXISTS "idx_waf_scan_findings_severity" ON "waf"."waf_scan_findings" ("severity");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_scan_findings_tenant_id" ON "waf"."waf_scan_findings" ("tenant_id");
+CREATE INDEX IF NOT EXISTS "idx_waf_scan_jobs_lastRunAt" ON "waf"."waf_scan_jobs" ("lastRunAt");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_scan_jobs_lastRunAt" ON "waf"."waf_scan_jobs" ("tenant_id", "lastRunAt");
+CREATE INDEX IF NOT EXISTS "idx_waf_scan_jobs_scanType" ON "waf"."waf_scan_jobs" ("scanType");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_scan_jobs_scanType" ON "waf"."waf_scan_jobs" ("tenant_id", "scanType");
-
-CREATE INDEX IF NOT EXISTS "idx_waf_scan_jobs_tenant_id" ON "waf"."waf_scan_jobs" ("tenant_id");
-
-CREATE INDEX IF NOT EXISTS "idx_waf_scan_jobs_zoneId" ON "waf"."waf_scan_jobs" ("tenant_id", "zoneId");
+CREATE INDEX IF NOT EXISTS "idx_waf_scan_jobs_zoneId" ON "waf"."waf_scan_jobs" ("zoneId");
 
 CREATE INDEX IF NOT EXISTS "idx_waf_subscriptions_planId" ON "waf"."waf_subscriptions" ("planId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_subscriptions_tenant_id" ON "waf"."waf_subscriptions" ("tenant_id");
-
-CREATE UNIQUE INDEX IF NOT EXISTS "uniq_waf_subscriptions_customerTenantId" ON "waf"."waf_subscriptions" ("tenant_id", "customerTenantId") WHERE deleted = false;
+CREATE UNIQUE INDEX IF NOT EXISTS "uniq_waf_subscriptions_accountId" ON "waf"."waf_subscriptions" ("accountId") WHERE deleted = false;
 
 CREATE INDEX IF NOT EXISTS "idx_waf_zones_accountId" ON "waf"."waf_zones" ("accountId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_zones_configVersion" ON "waf"."waf_zones" ("tenant_id", "configVersion");
+CREATE INDEX IF NOT EXISTS "idx_waf_zones_configVersion" ON "waf"."waf_zones" ("configVersion");
 
 CREATE INDEX IF NOT EXISTS "idx_waf_zones_domainId" ON "waf"."waf_zones" ("domainId");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_zones_lastDnsCheckAt" ON "waf"."waf_zones" ("tenant_id", "lastDnsCheckAt");
+CREATE INDEX IF NOT EXISTS "idx_waf_zones_lastDnsCheckAt" ON "waf"."waf_zones" ("lastDnsCheckAt");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_zones_protectionMode" ON "waf"."waf_zones" ("tenant_id", "protectionMode");
+CREATE INDEX IF NOT EXISTS "idx_waf_zones_protectionMode" ON "waf"."waf_zones" ("protectionMode");
 
-CREATE INDEX IF NOT EXISTS "idx_waf_zones_tenant_id" ON "waf"."waf_zones" ("tenant_id");
-
-CREATE INDEX IF NOT EXISTS "idx_waf_zones_verificationStatus" ON "waf"."waf_zones" ("tenant_id", "verificationStatus");
+CREATE INDEX IF NOT EXISTS "idx_waf_zones_verificationStatus" ON "waf"."waf_zones" ("verificationStatus");
 
 CREATE INDEX IF NOT EXISTS "trgm_waf_zones_hostname" ON "waf"."waf_zones" USING gin ("hostname" gin_trgm_ops);
 
 CREATE UNIQUE INDEX IF NOT EXISTS "uniq_waf_zones_hostname" ON "waf"."waf_zones" ("hostname") WHERE deleted = false;
 
 ALTER TABLE "waf"."waf_alert_notifications" ADD CONSTRAINT "fk_waf_alert_notifications_alertPolicyId" FOREIGN KEY ("alertPolicyId") REFERENCES "waf"."waf_alert_policies" ("id") ON DELETE RESTRICT NOT VALID;
+
+ALTER TABLE "waf"."waf_change_requests" ADD CONSTRAINT "fk_waf_change_requests_zoneId" FOREIGN KEY ("zoneId") REFERENCES "waf"."waf_zones" ("id") ON DELETE RESTRICT NOT VALID;
 
 ALTER TABLE "waf"."waf_ddos_policies" ADD CONSTRAINT "fk_waf_ddos_policies_zoneId" FOREIGN KEY ("zoneId") REFERENCES "waf"."waf_zones" ("id") ON DELETE RESTRICT NOT VALID;
 
@@ -915,6 +965,8 @@ ALTER TABLE "waf"."waf_zones" ADD CONSTRAINT "fk_waf_zones_accountId" FOREIGN KE
 ALTER TABLE "waf"."waf_zones" ADD CONSTRAINT "fk_waf_zones_domainId" FOREIGN KEY ("domainId") REFERENCES "waf"."waf_domains" ("id") ON DELETE RESTRICT NOT VALID;
 
 ALTER TABLE "waf"."waf_alert_notifications" VALIDATE CONSTRAINT "fk_waf_alert_notifications_alertPolicyId";
+
+ALTER TABLE "waf"."waf_change_requests" VALIDATE CONSTRAINT "fk_waf_change_requests_zoneId";
 
 ALTER TABLE "waf"."waf_ddos_policies" VALIDATE CONSTRAINT "fk_waf_ddos_policies_zoneId";
 

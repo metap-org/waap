@@ -47,6 +47,9 @@ func options() app.Options {
 
 	return app.Options{
 		Name: "management-service",
+		// waap has no tenants: one database, one constant tenant id (model.SingleTenantID). Customers
+		// are accounts. The service never reads control.tenants.
+		SingleDatabase: true,
 		// The entity tables come from these files, applied with `management-service migrate up`;
 		// the service never creates or alters them when it starts.
 		Migrations:    migrations.FS,

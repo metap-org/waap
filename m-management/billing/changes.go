@@ -1,13 +1,13 @@
 // Layer: APP · declared-action logic. metap serves POST /api/{entity}[/{id}]/actions/{action} and calls the handler registered in actions.go.
 
-// Changing plan (UC-71, UC-73). A customer cannot edit its own subscription, so it asks: a
-// plan change request in the operator's tenant. The operator's admin decides. Approving an upgrade
+// Changing plan (UC-71, UC-73). An account cannot edit its own subscription, so its admin asks: a
+// plan change request on the account. The operator (the tenant-wide admin) decides. Approving an upgrade
 // applies at once; approving a downgrade applies from the end of the billing period
 // (billingPeriod after approval: there is no payment, so no real period), by recording the move on
 // the subscription (pendingPlanId, pendingFrom) and letting the plan resolution switch at that time.
 //
-// A downgrade never removes what the customer already has: limits only stop new creates, so a
-// customer over the smaller plan keeps its zones and simply cannot add more (the grace UC-73 asks
+// A downgrade never removes what the account already has: limits only stop new creates, so an
+// account over the smaller plan keeps its zones and simply cannot add more (the grace UC-73 asks
 // for, without a timer).
 package billing
 
@@ -87,18 +87,75 @@ func (p *PlanSource) planByID(ctx context.Context, id uuid.UUID) (Plan, bool) {
 	return planFromRecord(got.Record), true
 }
 
-// RequestPlanChange records that the caller's workspace wants another plan. Only that workspace's
-// admin may ask, and only for an enabled plan other than the one it has.
-func (p *PlanSource) RequestPlanChange(ctx context.Context, rc *permission.RequestContext, planID, note, customerName string) (crud.JsonObject, error) {
-	if !p.enforced() || rc.TenantID == p.Operator.String() {
-		return nil, forbidden("This workspace is not on a plan.")
+// isOperator reports whether the caller is the service provider's admin: the tenant-wide admin role.
+// An admin role held inside one account is that account's admin, not an operator.
+func isOperator(rc *permission.RequestContext) bool { return rc.IsAdmin() }
+
+// managesAccount reports whether the caller may act for the account: an operator, or an admin
+// whose role is held in that account.
+func managesAccount(rc *permission.RequestContext, account uuid.UUID) bool {
+	if isOperator(rc) {
+		return true
 	}
-	if !rc.IsAdmin() {
-		return nil, forbidden("Only an admin can ask for a plan change.")
+	for _, r := range rc.ScopedRoles {
+		if r.Role == permission.RoleAdmin && r.ScopeType == model.ScopeAccount && r.ScopeID == account.String() {
+			return true
+		}
 	}
-	tenant, err := uuid.Parse(rc.TenantID)
+	return false
+}
+
+// callerAccount is the account a request is about: the one named, else the only account the caller
+// administers, else the default account.
+func (p *PlanSource) callerAccount(ctx context.Context, rc *permission.RequestContext, named string) (uuid.UUID, error) {
+	if named != "" {
+		id, err := uuid.Parse(named)
+		if err != nil {
+			return uuid.Nil, invalid(model.FieldAccountID, "not a valid id")
+		}
+		return id, nil
+	}
+	var mine []string
+	for _, r := range rc.ScopedRoles {
+		if r.Role == permission.RoleAdmin && r.ScopeType == model.ScopeAccount {
+			mine = append(mine, r.ScopeID)
+		}
+	}
+	if len(mine) == 1 {
+		return uuid.Parse(mine[0])
+	}
+	res, err := p.Backend.List(ctx, model.Accounts, query.ListInput{Limit: existenceCheckLimit, Filters: [][2]string{{model.FieldSlug, model.DefaultAccountSlug}}}, p.operatorRC())
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if len(res.Data) == 0 {
+		return uuid.Nil, invalid(model.FieldAccountID, "name an account")
+	}
+	return res.Data[0].ID, nil
+}
+
+// accountName reads an account's name for the request list; "" when it cannot be read.
+func (p *PlanSource) accountName(ctx context.Context, account uuid.UUID) string {
+	got, err := p.Backend.Get(ctx, model.Accounts, account, p.operatorRC())
+	if err != nil {
+		return ""
+	}
+	name, _ := jsonAsString(got.Record.Data[model.FieldName])
+	return name
+}
+
+// RequestPlanChange records that an account wants another plan. Only that account's admin (or the
+// operator) may ask, and only for an enabled plan other than the one it has.
+func (p *PlanSource) RequestPlanChange(ctx context.Context, rc *permission.RequestContext, accountID, planID, note string) (crud.JsonObject, error) {
+	if !p.enforced() {
+		return nil, forbidden("Plans are not turned on.")
+	}
+	account, err := p.callerAccount(ctx, rc, accountID)
 	if err != nil {
 		return nil, err
+	}
+	if !managesAccount(rc, account) {
+		return nil, forbidden("Only an admin of the account can ask for a plan change.")
 	}
 	id, err := uuid.Parse(planID)
 	if err != nil {
@@ -119,7 +176,7 @@ func (p *PlanSource) RequestPlanChange(ctx context.Context, rc *permission.Reque
 	if !offered {
 		return nil, invalid(model.FieldPlanID, "this plan is not offered")
 	}
-	current, _, err := p.For(ctx, tenant)
+	current, _, err := p.For(ctx, account)
 	if err != nil {
 		return nil, err
 	}
@@ -128,7 +185,7 @@ func (p *PlanSource) RequestPlanChange(ctx context.Context, rc *permission.Reque
 	}
 	rc0 := p.operatorRC()
 	open, err := p.Backend.List(ctx, model.PlanChanges, query.ListInput{Limit: existenceCheckLimit, Filters: [][2]string{
-		{model.FieldCustomerTenantID, tenant.String()}, {model.FieldStatus, requestPending}}}, rc0)
+		{model.FieldAccountID, account.String()}, {model.FieldStatus, requestPending}}}, rc0)
 	if err != nil {
 		return nil, err
 	}
@@ -136,12 +193,12 @@ func (p *PlanSource) RequestPlanChange(ctx context.Context, rc *permission.Reque
 		return nil, crud.NewServiceErrorMsg(http.StatusConflict, errcode.ValidationFailed, "There is already a request waiting for an answer.")
 	}
 	created, err := p.Backend.Create(ctx, model.PlanChanges, crud.JsonObject{
-		model.FieldCustomerTenantID: jsonStr(tenant.String()),
-		model.FieldCustomerName:     jsonStr(customerName),
-		model.FieldRequestedPlanID:  jsonStr(target.ID),
-		model.FieldStatus:           jsonStr(requestPending),
-		model.FieldNote:             jsonStr(note),
-		model.FieldOpenRequestKey:   jsonStr(tenant.String()),
+		model.FieldAccountID:       jsonStr(account.String()),
+		model.FieldCustomerName:    jsonStr(p.accountName(ctx, account)),
+		model.FieldRequestedPlanID: jsonStr(target.ID),
+		model.FieldStatus:          jsonStr(requestPending),
+		model.FieldNote:            jsonStr(note),
+		model.FieldOpenRequestKey:  jsonStr(account.String()),
 	}, rc0, nil)
 	if err != nil {
 		// Two requests at once both pass the check above; the unique key lets only one in.
@@ -153,15 +210,22 @@ func (p *PlanSource) RequestPlanChange(ctx context.Context, rc *permission.Reque
 	return crud.ToObject(map[string]any{"id": created.ID.String(), "status": requestPending}, nil)
 }
 
-// MyPlanRequests lists the caller's own workspace's requests, newest first.
-func (p *PlanSource) MyPlanRequests(ctx context.Context, rc *permission.RequestContext) ([]map[string]any, error) {
+// MyPlanRequests lists an account's requests, newest first.
+func (p *PlanSource) MyPlanRequests(ctx context.Context, rc *permission.RequestContext, accountID string) ([]map[string]any, error) {
 	out := []map[string]any{}
 	if !p.enforced() {
 		return out, nil
 	}
+	account, err := p.callerAccount(ctx, rc, accountID)
+	if err != nil {
+		return nil, err
+	}
+	if !managesAccount(rc, account) {
+		return nil, forbidden("Only an admin of the account can see its plan requests.")
+	}
 	sortExpr := "-createdAt"
 	res, err := p.Backend.List(ctx, model.PlanChanges, query.ListInput{Limit: 20, Sort: &sortExpr,
-		Filters: [][2]string{{model.FieldCustomerTenantID, rc.TenantID}}}, p.operatorRC())
+		Filters: [][2]string{{model.FieldAccountID, account.String()}}}, p.operatorRC())
 	if err != nil {
 		return nil, err
 	}
@@ -180,9 +244,9 @@ func (p *PlanSource) MyPlanRequests(ctx context.Context, rc *permission.RequestC
 	return out, nil
 }
 
-// DecidePlanChange approves or rejects a request. Only the operator's admin may.
+// DecidePlanChange approves or rejects a request. Only the operator may.
 func (p *PlanSource) DecidePlanChange(ctx context.Context, rc *permission.RequestContext, requestID uuid.UUID, approve bool, note string, now time.Time) (map[string]any, error) {
-	if !p.enforced() || rc.TenantID != p.Operator.String() || !rc.IsAdmin() {
+	if !p.enforced() || !isOperator(rc) {
 		return nil, forbidden("Only the service provider's admin can decide a plan change.")
 	}
 	op := p.operatorRC()
@@ -211,7 +275,7 @@ func (p *PlanSource) DecidePlanChange(ctx context.Context, rc *permission.Reques
 			// Not applied: hand the request back so it can be decided again, instead of leaving an
 			// "approved" that never happened.
 			reopen := crud.JsonObject{model.FieldStatus: jsonStr(requestPending), model.FieldDecisionNote: json.RawMessage("null"),
-				model.FieldOpenRequestKey: req.Record.Data[model.FieldCustomerTenantID]}
+				model.FieldOpenRequestKey: req.Record.Data[model.FieldAccountID]}
 			if _, rerr := p.Backend.Update(ctx, model.PlanChanges, requestID, claimed.Version, reopen, op, nil); rerr != nil {
 				slog.Error("plan change could not be applied and the request could not be reopened", "request", requestID, "error", err, "reopen_error", rerr)
 			}
@@ -222,12 +286,12 @@ func (p *PlanSource) DecidePlanChange(ctx context.Context, rc *permission.Reques
 	return result, nil
 }
 
-// applyPlanChange puts an approved request on the customer's subscription and says how it applied:
+// applyPlanChange puts an approved request on the account's subscription and says how it applied:
 // "now" for an upgrade, "scheduled" for a downgrade.
 func (p *PlanSource) applyPlanChange(ctx context.Context, request crud.JsonObject, now time.Time) (string, error) {
 	op := p.operatorRC()
-	tenantRaw, _ := jsonAsString(request[model.FieldCustomerTenantID])
-	tenant, err := uuid.Parse(tenantRaw)
+	accountRaw, _ := jsonAsString(request[model.FieldAccountID])
+	account, err := uuid.Parse(accountRaw)
 	if err != nil {
 		return "", err
 	}
@@ -240,18 +304,18 @@ func (p *PlanSource) applyPlanChange(ctx context.Context, request crud.JsonObjec
 	if !ok {
 		return "", invalid(model.FieldPlanID, "the requested plan no longer exists")
 	}
-	current, _, err := p.For(ctx, tenant)
+	current, _, err := p.For(ctx, account)
 	if err != nil {
 		return "", err
 	}
 	subs, err := p.Backend.List(ctx, model.Subscriptions, query.ListInput{Limit: existenceCheckLimit,
-		Filters: [][2]string{{model.FieldCustomerTenantID, tenant.String()}}}, op)
+		Filters: [][2]string{{model.FieldAccountID, account.String()}}}, op)
 	if err != nil {
 		return "", err
 	}
 	immediate := current.ID == "" || isUpgrade(current, target) // the fallback plan has no id to wait on
 	if len(subs.Data) == 0 {
-		data := crud.JsonObject{model.FieldCustomerTenantID: jsonStr(tenant.String()), model.FieldPlanID: jsonStr(current.ID)}
+		data := crud.JsonObject{model.FieldAccountID: jsonStr(account.String()), model.FieldPlanID: jsonStr(current.ID)}
 		if immediate {
 			data[model.FieldPlanID] = jsonStr(target.ID)
 		} else {
@@ -286,26 +350,29 @@ func jsonStr(s string) json.RawMessage {
 }
 
 type requestPlanIn struct {
-	PlanID string `json:"planId"`
-	Note   string `json:"note"`
+	// AccountID names the account; empty means the only one the caller administers, else the default.
+	AccountID string `json:"accountId"`
+	PlanID    string `json:"planId"`
+	Note      string `json:"note"`
 }
 
-// RequestPlan is the action waf.plan_change_requests.requestPlan: a customer asks for a plan.
-func RequestPlan(cfg Config, state *web.State) action.Action {
+// RequestPlan is the action waf.plan_change_requests.requestPlan: an account asks for a plan.
+func RequestPlan(cfg Config, _ *web.State) action.Action {
 	return action.Entity(model.PlanChanges, model.ActionRequestPlan,
 		func(ctx context.Context, a *action.Ctx, in requestPlanIn) (crud.JsonObject, error) {
-			// The name is read from the tenant registry, not taken from the caller.
-			var name string
-			_ = state.Router.SharedPool().QueryRow(ctx, "SELECT name FROM control.tenants WHERE id::text = $1", a.RC.TenantID).Scan(&name)
-			return cfg.PlanSource(a.Records).RequestPlanChange(ctx, a.RC, in.PlanID, in.Note, name)
+			return cfg.PlanSource(a.Records).RequestPlanChange(ctx, a.RC, in.AccountID, in.PlanID, in.Note)
 		})
 }
 
-// MyPlanRequests is the action waf.plan_change_requests.myPlanRequests: the caller's own requests.
-func MyPlanRequests(cfg Config, state *web.State) action.Action {
+type myRequestsIn struct {
+	AccountID string `json:"accountId"`
+}
+
+// MyPlanRequests is the action waf.plan_change_requests.myPlanRequests: an account's own requests.
+func MyPlanRequests(cfg Config, _ *web.State) action.Action {
 	return action.Entity(model.PlanChanges, model.ActionMyPlanRequests,
-		func(ctx context.Context, a *action.Ctx, _ action.None) (map[string]any, error) {
-			list, err := cfg.PlanSource(a.Records).MyPlanRequests(ctx, a.RC)
+		func(ctx context.Context, a *action.Ctx, in myRequestsIn) (map[string]any, error) {
+			list, err := cfg.PlanSource(a.Records).MyPlanRequests(ctx, a.RC, in.AccountID)
 			if err != nil {
 				return nil, err
 			}
@@ -321,7 +388,7 @@ type decidePlanIn struct {
 // DecidePlan is the action waf.plan_change_requests.decidePlan: the operator approves or rejects.
 // It is declared on one record but reads that record itself, under the request's own lock, so it is
 // written as an entity action: the framework does not read the record first.
-func DecidePlan(cfg Config, state *web.State) action.Action {
+func DecidePlan(cfg Config, _ *web.State) action.Action {
 	return action.Entity(model.PlanChanges, model.ActionDecidePlan,
 		func(ctx context.Context, a *action.Ctx, in decidePlanIn) (map[string]any, error) {
 			return cfg.PlanSource(a.Records).DecidePlanChange(ctx, a.RC, a.ID, in.Approve, in.Note, time.Now())

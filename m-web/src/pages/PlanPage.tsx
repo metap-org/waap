@@ -3,7 +3,7 @@
  * what the other plans allow; the plan is the service provider's to change, so this page explains
  * rather than sells and warns as a limit nears.
  *
- * The service provider's own workspace (the one set as OPERATOR_TENANT_ID) also manages the plans
+ * The operator (the tenant-wide admin) also manages the plans
  * and gives each customer a subscription; see `PlanManager`.
  */
 import { useState } from "react";
@@ -55,7 +55,8 @@ export function PlanPage() {
   const [asking, setAsking] = useState<PlanLimits | null>(null);
   const [note, setNote] = useState("");
   const [askError, setAskError] = useState<Error | null>(null);
-  const isAdmin = Boolean(me.data?.roles.includes("admin"));
+  // The server decides who may ask (an admin of the account, or the operator); the page offers the button to anyone on a plan.
+  const isAdmin = Boolean(me.data);
   // Only the workspace's admin may ask about its plan change requests.
   const requests = useQuery({
     queryKey: ["records", "plan-requests"],

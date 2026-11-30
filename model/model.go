@@ -50,21 +50,28 @@ const (
 	ActionApproveChange      = "approve"                   // change_requests: approve and publish (or confirm one's own)
 	ActionRejectChange       = "reject"                    // change_requests
 	ActionCancelChange       = "cancel"                    // change_requests
-	ActionExportData         = "exportData"                // zones (entity scope): the tenant's configuration as one document
+	ActionExportData         = "exportData"                // zones (entity scope): the configuration as one document
 	ActionResolveHostname    = "resolveHostname"           // zones (entity scope): what a hostname resolves to now
 	ActionProbeOrigin        = "probeOrigin"               // zones (entity scope): can this origin be reached, before the zone exists
 	ActionApplyPreset        = "applyPreset"               // zones: give the zone a starting set of protections
 	ActionValidatePolicy     = "validatePolicy"            // zones: check a zone's rules before they matter
-	ActionPlanUsage          = "planUsage"                 // zones (entity scope): the tenant's plan and what it uses
-	ActionRequestPlan        = "requestPlanChange"         // plan_change_requests (entity scope): a customer asks for another plan
+	ActionPlanUsage          = "planUsage"                 // zones (entity scope): the account's plan and what it uses
+	ActionRequestPlan        = "requestPlanChange"         // plan_change_requests (entity scope): an account asks for another plan
 	ActionMyPlanRequests     = "myPlanRequests"            // plan_change_requests (entity scope): the caller's own requests
 	ActionDecidePlan         = "decide"                    // plan_change_requests (record scope): approve or reject
-	ActionListTenants        = "listTenants"               // subscriptions (entity scope): the customers a plan can be given to
 	ActionRun                = "run"                       // scan_jobs
 	ActionTest               = "test"                      // alert_policies
 	ActionEvaluate           = "evaluate"                  // alert_policies
 	ActionCorrelate          = "correlate"                 // incidents
 )
+
+// DefaultAccountSlug names the account zones fall into when none is chosen.
+const DefaultAccountSlug = "default"
+
+// SingleTenantID is the one tenant id waap runs under. waap has no tenants: every service runs in
+// single-database mode (metap TENANCY_MODE=single) and metap still wants an id to put in a token and
+// a row, so this is it, defined once. Customers are accounts (waf.accounts), not tenants.
+const SingleTenantID = "00000000-0000-4000-8000-000000000001"
 
 // Error codes this product adds to metap's (errcode): returned to the portal, which switches on them.
 const (
