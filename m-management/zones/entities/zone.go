@@ -30,9 +30,7 @@ import (
 func ZoneEntity() metadata.EntityDefinition {
 	hostname := metadata.NewField(model.FieldHostname, "Hostname", metadata.KindString).Require().Index().Sort()
 	hostname.Unique = metadata.Ptr(true)
-	// A hostname is served by exactly one zone across every tenant, not once per tenant.
-	globalScope := metadata.UniqueScopeGlobal
-	hostname.UniqueScope = &globalScope
+	// A hostname is served by exactly one zone in the database.
 	hostname.Searchable = metadata.Ptr(true)
 
 	// Each check says what is missing and where to fix it; the first one that fails is reported
