@@ -52,7 +52,7 @@ func fakeAnalyticsAPI(t *testing.T) (*httptest.Server, *[]*http.Request, *[]stri
 func TestSecurityEventsComeFromAnalytics(t *testing.T) {
 	srv, reqs, bodies := fakeAnalyticsAPI(t)
 	key, signer := newSigner(t)
-	backend := &analytics.Backend{Client: analytics.NewClient(srv.URL), Tokens: &analytics.ReadTokens{Signer: signer, Grants: grants{wide: true}}}
+	backend := newBackend(t, srv.URL, signer, grants{wide: true})
 	rc := callerRC()
 	ctx := context.Background()
 
@@ -129,6 +129,33 @@ type grants struct {
 	zones  []string
 }
 
+func newBackend(t *testing.T, url string, signer *jwks.TokenSigner, g grants) crud.RecordBackend {
+	t.Helper()
+	backend, err := analytics.NewBackend(analytics.NewClient(url), signer, g)
+	require.NoError(t, err)
+	return backend
+}
+
+func (grants) CanCreateEntity(context.Context, *permission.RequestContext, string) (permission.PermissionDecision, error) {
+	return permission.Forbidden(), nil
+}
+
+func (grants) CanUpdateEntity(context.Context, *permission.RequestContext, string) (permission.PermissionDecision, error) {
+	return permission.Forbidden(), nil
+}
+
+func (grants) CanDeleteEntity(context.Context, *permission.RequestContext, string) (permission.PermissionDecision, error) {
+	return permission.Forbidden(), nil
+}
+
+func (grants) LoadSnapshot(context.Context, uuid.UUID, string) (*permission.PermissionSnapshot, error) {
+	return nil, nil
+}
+
+func (grants) ScopedTenant(rc *permission.RequestContext) (uuid.UUID, error) {
+	return uuid.Parse(rc.TenantID)
+}
+
 func (g grants) CanReadEntity(context.Context, *permission.RequestContext, string) (permission.PermissionDecision, error) {
 	if g.wide {
 		return permission.Allowed(), nil
@@ -147,8 +174,8 @@ func TestTheReadTokenSaysWhichZonesTheCallerMaySee(t *testing.T) {
 	srv, reqs, _ := fakeAnalyticsAPI(t)
 	key, signer := newSigner(t)
 	ctx := context.Background()
-	read := func(g analytics.Grants) jwt.MapClaims {
-		backend := &analytics.Backend{Client: analytics.NewClient(srv.URL), Tokens: &analytics.ReadTokens{Signer: signer, Grants: g}}
+	read := func(g grants) jwt.MapClaims {
+		backend := newBackend(t, srv.URL, signer, g)
 		_, err := backend.List(ctx, analytics.SecurityEvents, query.ListInput{Limit: 10}, callerRC())
 		require.NoError(t, err)
 		return readClaims(t, (*reqs)[len(*reqs)-1].Header.Get("Authorization"), key)
@@ -177,12 +204,8 @@ func TestSecurityEventsNeedTheReadPermission(t *testing.T) {
 	srv, reqs, _ := fakeAnalyticsAPI(t)
 	_, signer := newSigner(t)
 	ctx := context.Background()
-	for name, tokens := range map[string]*analytics.ReadTokens{
-		"denied":    {Signer: signer, Grants: grants{}},
-		"unwired":   {Signer: signer},
-		"no tokens": nil,
-	} {
-		backend := &analytics.Backend{Client: analytics.NewClient(srv.URL), Tokens: tokens}
+	for name, g := range map[string]grants{"denied": {}, "scoped to nothing": {scoped: false}} {
+		backend := newBackend(t, srv.URL, signer, g)
 		rc := callerRC()
 		_, err := backend.List(ctx, analytics.SecurityEvents, query.ListInput{Limit: 10}, rc)
 		se, ok := crud.AsServiceError(err)

@@ -1,7 +1,6 @@
 package analytics
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"time"
@@ -48,56 +47,37 @@ func init() {
 	})
 }
 
-// Grants answers what a caller may read: the whole entity (every zone) or, failing that, the zones
-// they hold a granting role on. metap's PermissionService does.
-type Grants interface {
-	CanReadEntity(ctx context.Context, rc *permission.RequestContext, entity string) (permission.PermissionDecision, error)
-	ScopeFor(ctx context.Context, rc *permission.RequestContext, resource, action string) (scope.Scope, permission.PermissionDecision, error)
-}
-
-// ReadTokens decides what a caller may read and signs the token that says so.
+// ReadTokens signs the token that says what one read may see.
 type ReadTokens struct {
 	// Signer is management's own signing key (the single issuer). Nil mints nothing.
 	Signer *jwks.TokenSigner
-	// Grants decides who may read which zones. Nil refuses every read.
-	Grants Grants
 }
 
 func forbidden(msg string) error {
 	return crud.NewServiceErrorMsg(http.StatusForbidden, errcode.Forbidden, msg)
 }
 
-// ForCaller returns a read token for what rc may see. Every zone when the tenant's policies grant the
-// caller the events entity; otherwise only the zones they hold a role on that grants the events
-// resource; otherwise a 403, and nothing is signed.
-func (t *ReadTokens) ForCaller(ctx context.Context, rc *permission.RequestContext) (string, error) {
-	if t == nil || t.Grants == nil {
+// ForScope returns a read token for a scope metap's virtual-entity adapter has already decided the
+// caller may read through: every zone when the scope is the whole tenant, else the zones it names.
+// A scope limited on anything but zone is refused, since Analytics cannot enforce it.
+func (t *ReadTokens) ForScope(s scope.Scope) (string, error) {
+	if t == nil || t.Signer == nil {
 		return "", forbidden("Security events are not readable here.")
 	}
-	wide, err := t.Grants.CanReadEntity(ctx, rc, SecurityEvents)
+	tenant, err := uuid.Parse(s.Tenant())
 	if err != nil {
-		return "", err
+		return "", errors.New("analytics: the scope has no tenant")
 	}
-	if wide.Allowed {
-		return t.mint(rc, ZoneAccessAll, nil)
-	}
-	sc, d, err := t.Grants.ScopeFor(ctx, rc, EventsResource, "read")
-	if err != nil {
-		return "", err
-	}
-	if !d.Allowed {
-		reason := wide.Reason
-		if reason == "" {
-			reason = errcode.Forbidden
+	limits := s.Limits()
+	for dim := range limits {
+		if dim != "zone" {
+			return "", forbidden("Security events can only be limited by zone.")
 		}
-		return "", crud.NewServiceError(http.StatusForbidden, reason)
 	}
-	zones, limited := sc.Limits()["zone"]
-	if !limited {
-		// Granted on the whole tenant through the resource: the same as the entity grant.
-		return t.mint(rc, ZoneAccessAll, nil)
+	if zones, limited := limits["zone"]; limited {
+		return t.mint(tenant, uuid.Nil, ZoneAccessLimited, zones)
 	}
-	return t.mint(rc, ZoneAccessLimited, zones)
+	return t.mint(tenant, uuid.Nil, ZoneAccessAll, nil)
 }
 
 // TenantWide returns a read token for every zone of rc's tenant, with no permission check. It is for
@@ -107,15 +87,15 @@ func (t *ReadTokens) TenantWide(rc *permission.RequestContext) (string, error) {
 	if t == nil {
 		return "", forbidden("Security events are not readable here.")
 	}
-	return t.mint(rc, ZoneAccessAll, nil)
-}
-
-func (t *ReadTokens) mint(rc *permission.RequestContext, access string, zones []string) (string, error) {
 	tenant, err := uuid.Parse(rc.TenantID)
 	if err != nil {
 		return "", errors.New("analytics: the caller has no tenant")
 	}
 	user, _ := uuid.Parse(rc.UserID) // a service identity may have none
+	return t.mint(tenant, user, ZoneAccessAll, nil)
+}
+
+func (t *ReadTokens) mint(tenant, user uuid.UUID, access string, zones []string) (string, error) {
 	claims := map[string]any{ClaimZoneAccess: access}
 	if access == ZoneAccessLimited {
 		if zones == nil {
