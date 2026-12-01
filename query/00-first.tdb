@@ -44,19 +44,19 @@ ORDER BY u.email;
 -- Zones overview (live rows only)
 SELECT a.name AS account, z.hostname, z.status, z."protectionMode", z."originAddress",
        d."apexDomain", d."verificationStatus" AS domain_verification, z."underAttackUntil", z.updated_at
-FROM waf.waf_zones z
-LEFT JOIN waf.waf_domains d ON d.id = z."domainId" AND NOT d.deleted
-LEFT JOIN waf.waf_accounts a ON a.id = z."accountId" AND NOT a.deleted
+FROM waf_zones z
+LEFT JOIN waf_domains d ON d.id = z."domainId" AND NOT d.deleted
+LEFT JOIN waf_accounts a ON a.id = z."accountId" AND NOT a.deleted
 WHERE NOT z.deleted
 ORDER BY z.updated_at DESC;
 
 
 -- Per-zone config counts — zones with nothing to enforce stand out
 SELECT z.hostname,
-       (SELECT count(*) FROM waf.waf_ddos_policies p WHERE p."zoneId" = z.id AND NOT p.deleted)   AS ddos_policies,
-       (SELECT count(*) FROM waf.waf_firewall_rules r WHERE r."zoneId" = z.id AND NOT r.deleted)  AS firewall_rules,
-       (SELECT count(*) FROM waf.waf_ip_access_lists l WHERE l."zoneId" = z.id AND NOT l.deleted) AS ip_access_lists
-FROM waf.waf_zones z
+       (SELECT count(*) FROM waf_ddos_policies p WHERE p."zoneId" = z.id AND NOT p.deleted)   AS ddos_policies,
+       (SELECT count(*) FROM waf_firewall_rules r WHERE r."zoneId" = z.id AND NOT r.deleted)  AS firewall_rules,
+       (SELECT count(*) FROM waf_ip_access_lists l WHERE l."zoneId" = z.id AND NOT l.deleted) AS ip_access_lists
+FROM waf_zones z
 WHERE NOT z.deleted
 ORDER BY z.hostname;
 
@@ -64,8 +64,8 @@ ORDER BY z.hostname;
 -- Firewall rules of one zone in evaluation order (first match wins) — set the hostname
 SELECT r.priority, r.name, r."ruleType", r.action, r.enabled, r."matchCondition",
        r."rateLimitThreshold", r."rateLimitWindow"
-FROM waf.waf_firewall_rules r
-JOIN waf.waf_zones z ON z.id = r."zoneId"
+FROM waf_firewall_rules r
+JOIN waf_zones z ON z.id = r."zoneId"
 WHERE NOT r.deleted AND z.hostname = 'example.com'
 ORDER BY r.priority;
 
@@ -73,15 +73,15 @@ ORDER BY r.priority;
 -- Live DDoS policies per zone (a zone may have several, ordered by priority)
 SELECT z.hostname, p.priority, p."pathPrefix", p."httpMethod", p.sensitivity, p.action,
        p."requestRateThreshold", p."burstWindow", p.enabled
-FROM waf.waf_ddos_policies p
-JOIN waf.waf_zones z ON z.id = p."zoneId"
+FROM waf_ddos_policies p
+JOIN waf_zones z ON z.id = p."zoneId"
 WHERE NOT p.deleted
 ORDER BY z.hostname, p.priority;
 
 -- Indexes on WAF tables (check the partial unique indexes: WHERE deleted = false)
 SELECT tablename, indexname, indexdef
 FROM pg_indexes
-WHERE schemaname = 'waf'
+WHERE schemaname = 'public' AND tablename LIKE 'waf\_%'
 ORDER BY tablename, indexname;
 
 
@@ -97,15 +97,15 @@ SELECT extname, extversion FROM pg_extension ORDER BY extname;
 
 -- Open incidents (not resolved). Security events live in ClickHouse (a-api), not in Postgres.
 SELECT i.title, i.severity, i.status, i."eventCount", i."assignedTo", z.hostname, i.created_at, i.updated_at
-FROM waf.waf_incidents i
-LEFT JOIN waf.waf_zones z ON z.id::text = i."zoneId"
+FROM waf_incidents i
+LEFT JOIN waf_zones z ON z.id::text = i."zoneId"
 WHERE NOT i.deleted AND i.status IS DISTINCT FROM 'resolved'
 ORDER BY i.created_at DESC;
 
 
 -- Scan findings still needing remediation, by severity
 SELECT f.severity, f."remediationStatus", count(*) AS findings, max(f."lastSeenAt") AS last_seen
-FROM waf.waf_scan_findings f
+FROM waf_scan_findings f
 WHERE NOT f.deleted AND f."remediationStatus" IN ('open', 'confirmed')
 GROUP BY f.severity, f."remediationStatus"
 ORDER BY findings DESC;
@@ -113,15 +113,15 @@ ORDER BY findings DESC;
 
 -- Scan jobs and their last run
 SELECT z.hostname, j."scanType", j.schedule, j.status, j."lastRunAt"
-FROM waf.waf_scan_jobs j
-LEFT JOIN waf.waf_zones z ON z.id::text = j."zoneId"
+FROM waf_scan_jobs j
+LEFT JOIN waf_zones z ON z.id::text = j."zoneId"
 WHERE NOT j.deleted
 ORDER BY j."lastRunAt" DESC NULLS LAST;
 
 -- Alert deliveries that failed
 SELECT p.name AS policy, n.channel, n."deliveryStatus", n."triggeredAt"
-FROM waf.waf_alert_notifications n
-LEFT JOIN waf.waf_alert_policies p ON p.id = n."alertPolicyId"
+FROM waf_alert_notifications n
+LEFT JOIN waf_alert_policies p ON p.id = n."alertPolicyId"
 WHERE NOT n.deleted AND n."deliveryStatus" IS DISTINCT FROM 'sent'
 ORDER BY n."triggeredAt" DESC NULLS LAST
 LIMIT 50;
@@ -162,7 +162,7 @@ SELECT c.relname AS table_name, s.n_live_tup AS live_rows, s.n_dead_tup AS dead_
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
 LEFT JOIN pg_stat_user_tables s ON s.relid = c.oid
-WHERE n.nspname = 'waf' AND c.relkind = 'r'
+WHERE n.nspname = 'public' AND c.relname LIKE 'waf\_%' AND c.relkind = 'r'
 ORDER BY pg_total_relation_size(c.oid) DESC;
 
 

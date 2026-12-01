@@ -21,7 +21,7 @@ func DomainEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.Domains,
 		Label:     "Domain",
-		TableName: reconciler.QualifiedTableNameIn(model.Domains, "waf"),
+		TableName: reconciler.TableNameFor(model.Domains),
 		Fields: []metadata.EntityField{
 			apexDomain,
 			// Auto-generated server-side (guardedbackend.resolveDomainID) when a zone's hostname

@@ -104,7 +104,7 @@ func accountAdminContext(tenantID, userID, account uuid.UUID) *permission.Reques
 
 func cleanBilling(t *testing.T, pool *pgxpool.Pool, tenant uuid.UUID) {
 	t.Cleanup(func() {
-		for _, table := range []string{"waf.waf_plan_change_requests", "waf.waf_subscriptions", "waf.waf_plans"} {
+		for _, table := range []string{"waf_plan_change_requests", "waf_subscriptions", "waf_plans"} {
 			pool.Exec(context.Background(), "DELETE FROM "+table)
 		}
 	})

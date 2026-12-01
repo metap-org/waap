@@ -37,6 +37,9 @@ turn on with `PLANS_ENFORCED=true`. `m-management/migrations` was squashed into 
 metap migration 0065), and `scope.All()` replaced `scope.ForTenant`. A tenant is only a routing key now: a request without one gets `app.Options.DefaultTenant`.
 It is still carried, on purpose, in tokens, the rule-set contract (`tenantId`) and a-api's read-token claim. Every older `OPERATOR_TENANT_ID`,
 `tenant_id`, `metadata.*`, `control.*`, "customer tenant" or multi-tenant description in this file and in `docs/` is history.
+**The `waf` schema is gone too:** every entity declares a bare `TableName` (`reconciler.TableNameFor(name)` → `waf_zones`), so its table lives in the
+connection's current schema (`public` here) beside metap's `meta_*`. `0001_init` was regenerated again (recreate older dev databases). Read every
+`waf.waf_*` table name in this file and in `docs/` as `waf_*`; entity names (`waf.zones`) and API paths are unchanged.
 
 **Update 2026-11-22: the management plane is ONE service, and the gateway is gone.** `m-zones`, `m-scanning`,
 `m-alerting`, `m-billing` and `m-analytics` are now domain packages of `m-management/` (`zones`, `scanning`, `alerting`,

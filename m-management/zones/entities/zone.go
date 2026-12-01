@@ -47,7 +47,7 @@ func ZoneEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.Zones,
 		Label:     "Zone",
-		TableName: reconciler.QualifiedTableNameIn(model.Zones, "waf"),
+		TableName: reconciler.TableNameFor(model.Zones),
 		Fields: []metadata.EntityField{
 			hostname,
 			metadata.NewField(model.FieldOriginAddress, "Origin Address", metadata.KindString).Require(),

@@ -24,7 +24,7 @@ func PlanEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.Plans,
 		Label:     "Plan",
-		TableName: reconciler.QualifiedTableNameIn(model.Plans, "waf"),
+		TableName: reconciler.TableNameFor(model.Plans),
 		Fields: []metadata.EntityField{
 			name,
 			metadata.NewField(model.FieldMaxZones, "Max zones (0 = unlimited)", metadata.KindNumber).Require(),
@@ -51,7 +51,7 @@ func SubscriptionEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.Subscriptions,
 		Label:     "Subscription",
-		TableName: reconciler.QualifiedTableNameIn(model.Subscriptions, "waf"),
+		TableName: reconciler.TableNameFor(model.Subscriptions),
 		Fields: []metadata.EntityField{
 			customer,
 			metadata.RefField(model.FieldPlanID, "Plan", model.Plans, "name").Require().Index(),
@@ -82,7 +82,7 @@ func PlanChangeRequestEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.PlanChanges,
 		Label:     "Plan change request",
-		TableName: reconciler.QualifiedTableNameIn(model.PlanChanges, "waf"),
+		TableName: reconciler.TableNameFor(model.PlanChanges),
 		Fields: []metadata.EntityField{
 			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Require().Index(),
 			// The account's name when it asked, so the operator's list reads without a lookup.

@@ -25,7 +25,7 @@ func ChangeRequestEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.ChangeRequests,
 		Label:     "Change Request",
-		TableName: reconciler.QualifiedTableNameIn(model.ChangeRequests, "waf"),
+		TableName: reconciler.TableNameFor(model.ChangeRequests),
 		Fields: []metadata.EntityField{
 			// Empty: a change to the global records, which only an admin may decide.
 			metadata.RefField(model.FieldZoneID, "Zone", model.Zones, "hostname").Index(),

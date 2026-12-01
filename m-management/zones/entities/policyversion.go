@@ -22,7 +22,7 @@ func PolicyVersionEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.PolicyVersions,
 		Label:     "Policy Version",
-		TableName: reconciler.QualifiedTableNameIn(model.PolicyVersions, "waf"),
+		TableName: reconciler.TableNameFor(model.PolicyVersions),
 		Fields: []metadata.EntityField{
 			metadata.RefField(model.FieldZoneID, "Zone", model.Zones, "hostname").Require().Index(),
 			// Copied from the zone when the record is created, so a role held inside an account can

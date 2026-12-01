@@ -1,12 +1,11 @@
 
 ```sql postgres://metap:metap@localhost:5433/metap
 
--- USE waf
-SET search_path TO waf, public; 
+-- waap's tables are waf_* in the current schema.
 
 SELECT table_name
 FROM information_schema.tables
-WHERE table_schema = 'waf'
+WHERE table_schema = 'public' AND table_name LIKE 'waf\_%'
 ORDER BY table_name;
 
 -- waf_accounts
@@ -26,13 +25,13 @@ ORDER BY table_name;
 -- waf_scan_jobs
 -- waf_subscriptions
 -- waf_zones
-SELECT * FROM waf.waf_alert_policies LIMIT 20;
+SELECT * FROM waf_alert_policies LIMIT 20;
 
-SELECT * FROM waf.waf_zones 
+SELECT * FROM waf_zones 
 WHERE deleted != true
 LIMIT 20;
 
-SELECT * FROM waf.waf_subscriptions;
-SELECT * FROM waf.waf_plan_change_requests;
-SELECT * FROM waf.waf_plans;
+SELECT * FROM waf_subscriptions;
+SELECT * FROM waf_plan_change_requests;
+SELECT * FROM waf_plans;
 ```

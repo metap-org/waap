@@ -78,7 +78,7 @@ func seedAdmin(t *testing.T, pool *pgxpool.Pool, tenantID, userID uuid.UUID) {
 func cleanupEntityRows(t *testing.T, pool *pgxpool.Pool, tenantID uuid.UUID) {
 	t.Cleanup(func() {
 		ctx := context.Background()
-		for _, table := range []string{"waf.waf_change_requests", "waf.waf_accounts", "waf.waf_policy_versions", "waf.waf_ip_access_lists", "waf.waf_firewall_rules", "waf.waf_ddos_policies", "waf.waf_zones", "waf.waf_domains"} {
+		for _, table := range []string{"waf_change_requests", "waf_accounts", "waf_policy_versions", "waf_ip_access_lists", "waf_firewall_rules", "waf_ddos_policies", "waf_zones", "waf_domains"} {
 			pool.Exec(ctx, "DELETE FROM "+table)
 		}
 	})
@@ -140,7 +140,7 @@ func TestGuardedZonesBackendCreateZoneAutoResolvesDomainID(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf.waf_domains WHERE data->>'apexDomain' = $1", apex)
+		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1", apex)
 	})
 
 	data := crud.JsonObject{
@@ -242,7 +242,7 @@ func TestSyncConfigStateAction(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf.waf_domains WHERE data->>'apexDomain' = $1", apex)
+		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1", apex)
 	})
 
 	domainID := mustCreateDomain(t, state, rc, apex)
@@ -312,7 +312,7 @@ func TestSuspendedZoneCanBeActivatedAgain(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf.waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
 	})
 
 	backend := guard.New(state.Crud)
@@ -391,7 +391,7 @@ func TestPolicyVersionsAndRollback(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf.waf_domains WHERE apex_domain = $1 OR data->>'apexDomain' = $1", apex)
+		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE apex_domain = $1 OR data->>'apexDomain' = $1", apex)
 	})
 
 	zone, err := backend.Create(ctx, "waf.zones", crud.JsonObject{
@@ -527,7 +527,7 @@ func TestPlanQuotasFollowWhatTheBillingDomainSays(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf.waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
 	})
 
 	// The plan lookup is whatever the billing domain says; the test swaps the answer. An empty
@@ -615,7 +615,7 @@ func TestConcurrentCreatesDoNotOvershootThePlan(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf.waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
 	})
 	const allowed, attempts = 2, 8
 	client := planLookupFunc(func(context.Context, uuid.UUID) (billing.Resolution, error) {
@@ -656,7 +656,7 @@ func TestPlanLimitLockDoesNotStarveASmallPool(t *testing.T) {
 	rc := adminContext(tenantID, userID)
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf.waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
 	defer cancel()
@@ -735,7 +735,7 @@ func TestExportTenantDataHoldsTheTenantsConfiguration(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf.waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
 	})
 
 	zone, err := backend.Create(ctx, "waf.zones", crud.JsonObject{"hostname": jsonMarshal(t, "a."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor")}, rc, nil)
@@ -775,7 +775,7 @@ func TestZoneFieldsAreNormalisedOnCreateAndUpdate(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf.waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
 	})
 	base := func(host string, extra crud.JsonObject) crud.JsonObject {
 		d := crud.JsonObject{"hostname": jsonMarshal(t, host), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor")}
@@ -826,7 +826,7 @@ func TestApplyPresetIsOneVersionAndIdempotent(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf.waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
 	})
 	zone, err := backend.Create(ctx, "waf.zones", crud.JsonObject{"hostname": jsonMarshal(t, "a."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor")}, rc, nil)
 	require.NoError(t, err)
@@ -879,7 +879,7 @@ func TestApplyPresetThatHitsAPlanLimitLeavesNothingBehind(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf.waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
 	})
 
 	zone, err := guard.New(state.Crud).Create(ctx, "waf.zones", crud.JsonObject{"hostname": jsonMarshal(t, "a."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor")}, rc, nil)
@@ -923,7 +923,7 @@ func TestConcurrentRuleChangesGetDistinctVersionNumbers(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf.waf_domains WHERE apex_domain = $1 OR data->>'apexDomain' = $1", apex)
+		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE apex_domain = $1 OR data->>'apexDomain' = $1", apex)
 	})
 	zone, err := backend.Create(ctx, "waf.zones", crud.JsonObject{
 		"hostname": jsonMarshal(t, "race."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor"),

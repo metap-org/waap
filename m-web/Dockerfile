@@ -3,7 +3,7 @@
 # be the metap-org ROOT (`../../../docker-compose.yml` builds this with `context: ../../`), not
 # this directory or even `m-web/` — this app's `package.json` depends on
 # `@metap/platform-ui`/`@metap/ui` via `link:../../platform-ui`/`link:../../design-system`,
-# plus `@metap/theme-enterprise` via `link:../../metap-themes/packages/enterprise`
+# plus `@metap/theme-waap` via `link:../../metap-themes/packages/waap`
 # (real pnpm symlinks to sibling repos, not published packages), so the sibling repos have to be
 # visible in the same build context at the same relative nesting they have on disk
 # (`design-system/`, `platform-ui/`, `metap-themes/`, `waap/m-web/`, all under
@@ -12,10 +12,10 @@
 # every sibling repo's `target/`/`node_modules/`/`.git` — read that file's own comment before
 # touching either.
 #
-# `@metap/theme-enterprise` is source-consumed (`main`/`exports` point straight at `src/`, no
+# `@metap/theme-waap` is source-consumed (`main`/`exports` point straight at `src/`, no
 # build step, no `dependencies` of its own) and pnpm resolves the `link:` symlink lazily — the
 # earlier `pnpm install --frozen-lockfile` for `web` succeeds even before this directory is
-# copied in, but `web`'s `pnpm build` (which actually imports `@metap/theme-enterprise/theme.css`)
+# copied in, but `web`'s `pnpm build` (which actually imports `@metap/theme-waap/theme.css`)
 # fails to resolve it if the copy below is missing (found live building this Dockerfile for the
 # first time, 2026-09-11 — this dependency was added 2026-09-03 but nothing had rebuilt the image
 # since).
@@ -48,7 +48,7 @@ WORKDIR /workspace
 # install to decide which postinstall scripts to allow; copying it later (with the rest of the
 # source) is too late and re-triggers [ERR_PNPM_IGNORED_BUILDS] (found live, 2026-09-01).
 COPY design-system/package.json design-system/pnpm-lock.yaml design-system/pnpm-workspace.yaml design-system/
-COPY platform-ui/package.json platform-ui/pnpm-lock.yaml platform-ui/
+COPY platform-ui/package.json platform-ui/pnpm-lock.yaml platform-ui/pnpm-workspace.yaml platform-ui/
 COPY waap/m-web/package.json waap/m-web/pnpm-lock.yaml waap/m-web/pnpm-workspace.yaml waap/m-web/
 
 RUN cd design-system && pnpm install --frozen-lockfile
@@ -57,7 +57,7 @@ RUN cd waap/m-web && pnpm install --frozen-lockfile
 
 COPY design-system/ design-system/
 COPY platform-ui/ platform-ui/
-COPY metap-themes/packages/enterprise/ metap-themes/packages/enterprise/
+COPY metap-themes/packages/waap/ metap-themes/packages/waap/
 COPY waap/m-web/ waap/m-web/
 
 RUN cd design-system && pnpm build

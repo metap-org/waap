@@ -1,6 +1,7 @@
-# The WAF Customer Portal backend + web (production-mode images). Uses the shared dev
-# Postgres/RabbitMQ that ../../metap/docker-compose.yml runs (`docker compose up -d postgres
-# rabbitmq` there, host ports 5433/5672), reached through host.docker.internal.
+# The whole product in production-mode images: portal backend + web, analytics, outbox publisher,
+# control plane and edge. Uses the shared dev Postgres/RabbitMQ/Redis that
+# ../../metap/docker-compose.yml runs (`docker compose up -d postgres rabbitmq dragonfly` there,
+# host ports 5433/5672/6379), reached through host.docker.internal.
 #
 # Before the first `docker compose up --build` (from this directory):
 #   1. keys:   (cd ../../metap && go run ./cmd/dev-tools gen-jwks-key ../waap/m-deploy/keys/jwks)
@@ -29,6 +30,7 @@ x-service-env: &service-env
 services:
   management-service:
     <<: *service
+    restart: unless-stopped
     build: { context: ../../, dockerfile: waap/m-deploy/Dockerfile, args: { SERVICE: m-management/cmd/management-service } }
     ports: ["3000:3000"]
     environment:
@@ -55,6 +57,7 @@ services:
 
   # --- Analytics plane (../../a-api) — separate plane, bundled here for local runs ---
   clickhouse:
+    restart: unless-stopped
     image: clickhouse/clickhouse-server:25.8
     environment:
       CLICKHOUSE_SKIP_USER_SETUP: "1"
@@ -70,6 +73,7 @@ services:
       retries: 30
 
   analytics-api:
+    restart: unless-stopped
     build: { context: ../../, dockerfile: waap/a-api/Dockerfile }
     ports: ["3030:3030"]
     environment:
@@ -89,6 +93,7 @@ services:
 
   # Production-mode web (pnpm build + nginx). For the Vite dev server use docker-compose.dev.yml.
   web:
+    restart: unless-stopped
     build: { context: ../../, dockerfile: waap/m-web/Dockerfile }
     ports: ["8081:80"]
     depends_on:
@@ -99,6 +104,67 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
+
+  # --- Change feed and the other two planes ---
+  # metap's outbox publisher: record changes reach RabbitMQ at once. Without it the edge only
+  # converges through config-distributor's periodic full resync.
+  outbox-publisher:
+    restart: unless-stopped
+    build:
+      context: ../../
+      dockerfile: waap/m-deploy/Dockerfile
+      args: { MODULE: metap, SERVICE: cmd/outbox-publisher }
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      <<: *service-env
+      TENANCY_MODE: single
+      JWKS_URL: http://management-service:3000/.well-known/jwks.json
+    depends_on:
+      management-service: { condition: service_healthy }
+
+  # Control plane. CONTROL_SERVICE_PASSWORD (.env) is the password of a real user that may read
+  # zones, DDoS policies, firewall rules and IP lists (README, "Chạy local").
+  config-distributor:
+    restart: unless-stopped
+    build:
+      context: ../../
+      dockerfile: waap/m-deploy/Dockerfile
+      args: { SERVICE: c-config-distributor/cmd/waf-config-distributor }
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports: ["4100:4100"]
+    environment:
+      ZONES_URL: http://management-service:3000
+      CONTROL_LOGIN_URL: http://management-service:3000/auth/login
+      CONTROL_SERVICE_EMAIL: ${CONTROL_SERVICE_EMAIL:-control-plane@waap.local}
+      CONTROL_SERVICE_PASSWORD: ${CONTROL_SERVICE_PASSWORD:-}
+      ANALYTICS_URL: http://analytics-api:3030
+      ANALYTICS_INGEST_TOKEN: ${ANALYTICS_INGEST_TOKEN:-}
+      REDIS_URL: redis://host.docker.internal:6379
+      AMQP_URL: amqp://metap:metap@host.docker.internal:5672/%2f
+      INGEST_TOKEN: ${INGEST_TOKEN:-}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4100/health"]
+    depends_on:
+      management-service: { condition: service_healthy }
+
+  # Edge plane: reads only Redis, sends telemetry only to the control plane.
+  edge:
+    restart: unless-stopped
+    build: { context: ../../, dockerfile: waap/e-edge/Dockerfile }
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports: ["8080:8080"]
+    environment:
+      LISTEN_ADDR: 0.0.0.0:8080
+      REDIS_URL: redis://host.docker.internal:6379
+      INGEST_URL: http://config-distributor:4100/ingest/events
+      INGEST_TOKEN: ${INGEST_TOKEN:-}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/__edge/health"]
 
 volumes:
   clickhouse:
