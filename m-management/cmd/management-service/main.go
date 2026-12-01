@@ -50,7 +50,7 @@ func options() app.Options {
 	return app.Options{
 		Name: "management-service",
 		// waap has no tenants: one database, one constant tenant id (model.SingleTenantID). Customers
-		// are accounts. The service never reads control.tenants.
+		// are accounts. The service never reads meta_tenants.
 		SingleDatabase: true,
 		// Nothing in the database names the tenant any more; a sign-in without one lands here.
 		DefaultTenant: uuid.MustParse(model.SingleTenantID),
