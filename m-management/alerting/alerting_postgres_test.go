@@ -66,10 +66,10 @@ func setupRegistry(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegistry 
 
 func seedAdmin(t *testing.T, pool *pgxpool.Pool, tenantID, userID uuid.UUID) {
 	ctx := context.Background()
-	_, err := pool.Exec(ctx, "INSERT INTO metadata.user_roles (user_id, role) VALUES ($1, 'admin')", userID)
+	_, err := pool.Exec(ctx, "INSERT INTO meta_user_roles (user_id, role) VALUES ($1, 'admin')", userID)
 	require.NoError(t, err)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM metadata.user_roles")
+		pool.Exec(context.Background(), "DELETE FROM meta_user_roles")
 	})
 }
 
