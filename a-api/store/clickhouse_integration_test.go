@@ -46,7 +46,6 @@ func ev(zone, action, ip string, at time.Time) events.Event {
 func TestClickHouseRoundTrip(t *testing.T) {
 	st := openTest(t)
 	ctx := context.Background()
-	tenantA, tenantB := uuid.New(), uuid.New()
 	base := time.Now().UTC().Truncate(time.Hour).Add(-48 * time.Hour)
 
 	var all []events.Event
@@ -58,15 +57,14 @@ func TestClickHouseRoundTrip(t *testing.T) {
 		all = append(all, ev("z1", action, "203.0.113.1", base.Add(time.Duration(i)*time.Hour+123*time.Millisecond)))
 	}
 	all = append(all, ev("z2", "challenged", "198.51.100.9", base.Add(26*time.Hour)))
-	require.NoError(t, st.Insert(ctx, tenantA, all))
-	require.NoError(t, st.Insert(ctx, tenantB, []events.Event{ev("z1", "blocked", "192.0.2.1", base)}))
+	require.NoError(t, st.Insert(ctx, all))
 
 	// Pagination, newest first, keyset cursor — 8 events of tenant A in pages of 3.
 	var seen []events.Event
 	q := events.ListQuery{Limit: 3}
 	for pages := 0; ; pages++ {
 		require.Less(t, pages, 5)
-		page, err := st.List(ctx, scope.ForTenant(tenantA.String()), q)
+		page, err := st.List(ctx, scope.All(), q)
 		require.NoError(t, err)
 		seen = append(seen, page.Records...)
 		if !page.HasMore {
@@ -74,24 +72,22 @@ func TestClickHouseRoundTrip(t *testing.T) {
 		}
 		q.Cursor = *page.NextCursor
 	}
-	require.Len(t, seen, 8, "tenant B's event never shows up")
+	require.Len(t, seen, 8, "every inserted event shows up")
 	for i := 1; i < len(seen); i++ {
 		require.False(t, seen[i].OccurredAt.After(seen[i-1].OccurredAt), "newest first")
 	}
 	require.Equal(t, 123*time.Millisecond, time.Duration(seen[len(seen)-1].OccurredAt.Nanosecond()), "millisecond precision survives")
 
 	since := base.Add(2 * time.Hour)
-	page, err := st.List(ctx, scope.ForTenant(tenantA.String()), events.ListQuery{Filters: map[string]string{"zoneId": "z1", "action": "blocked"}, Range: events.TimeRange{Since: &since}})
+	page, err := st.List(ctx, scope.All(), events.ListQuery{Filters: map[string]string{"zoneId": "z1", "action": "blocked"}, Range: events.TimeRange{Since: &since}})
 	require.NoError(t, err)
 	require.Len(t, page.Records, 3) // hours 2, 4, 5
 
-	got, err := st.Get(ctx, scope.ForTenant(tenantA.String()), all[0].ID)
+	got, err := st.Get(ctx, scope.All(), all[0].ID)
 	require.NoError(t, err)
 	require.Equal(t, all[0].ID, got.ID)
-	_, err = st.Get(ctx, scope.ForTenant(tenantB.String()), all[0].ID)
-	require.ErrorIs(t, err, ErrNotFound, "another tenant's id is not found, not forbidden")
 
-	rows, err := st.Aggregate(ctx, scope.ForTenant(tenantA.String()), events.AggregateQuery{GroupBy: "action"})
+	rows, err := st.Aggregate(ctx, scope.All(), events.AggregateQuery{GroupBy: "action"})
 	require.NoError(t, err)
 	require.Equal(t, []map[string]any{
 		{"group": "blocked", "count": 4.0},
@@ -99,13 +95,13 @@ func TestClickHouseRoundTrip(t *testing.T) {
 		{"group": "challenged", "count": 1.0},
 	}, rows)
 
-	rows, err = st.Aggregate(ctx, scope.ForTenant(tenantA.String()), events.AggregateQuery{Bucket: "day", TimeField: "occurredAt", Filters: map[string]string{"zoneId": "z1"}})
+	rows, err = st.Aggregate(ctx, scope.All(), events.AggregateQuery{Bucket: "day", TimeField: "occurredAt", Filters: map[string]string{"zoneId": "z1"}})
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
 	require.Equal(t, base.Truncate(24*time.Hour).Format(time.RFC3339), rows[0]["bucket"])
 	require.Equal(t, 7.0, rows[0]["count"])
 
-	rows, err = st.Aggregate(ctx, scope.ForTenant(tenantA.String()), events.AggregateQuery{Bucket: "week", Metrics: []string{"count", "count:triggeredByName"}})
+	rows, err = st.Aggregate(ctx, scope.All(), events.AggregateQuery{Bucket: "week", Metrics: []string{"count", "count:triggeredByName"}})
 	require.NoError(t, err)
 	require.NotEmpty(t, rows)
 	require.Contains(t, rows[0], "count_triggeredByName")
@@ -116,12 +112,11 @@ func TestClickHouseRoundTrip(t *testing.T) {
 func TestAScopeLimitedToAZoneSeesOnlyThatZone(t *testing.T) {
 	st := openTest(t)
 	ctx := context.Background()
-	tenant := uuid.New()
 	base := time.Now().UTC().Truncate(time.Hour).Add(-3 * time.Hour)
 	z1a, z1b, z2, z3 := ev("z1", "blocked", "203.0.113.1", base), ev("z1", "logged", "203.0.113.2", base.Add(time.Minute)),
 		ev("z2", "blocked", "198.51.100.9", base.Add(2*time.Minute)), ev("z3", "challenged", "192.0.2.7", base.Add(3*time.Minute))
-	require.NoError(t, st.Insert(ctx, tenant, []events.Event{z1a, z1b, z2, z3}))
-	whole := scope.ForTenant(tenant.String())
+	require.NoError(t, st.Insert(ctx, []events.Event{z1a, z1b, z2, z3}))
+	whole := scope.All()
 
 	page, err := st.List(ctx, whole.Limit("zone", "z1"), events.ListQuery{})
 	require.NoError(t, err)

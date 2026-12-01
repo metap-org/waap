@@ -51,6 +51,9 @@ func init() {
 type ReadTokens struct {
 	// Signer is management's own signing key (the single issuer). Nil mints nothing.
 	Signer *jwks.TokenSigner
+	// Tenant is the tenant claim the token carries. Analytics holds one tenant's data, so it is the
+	// deployment's constant (model.SingleTenantID); nothing in the scope names it.
+	Tenant uuid.UUID
 }
 
 func forbidden(msg string) error {
@@ -64,10 +67,7 @@ func (t *ReadTokens) ForScope(s scope.Scope) (string, error) {
 	if t == nil || t.Signer == nil {
 		return "", forbidden("Security events are not readable here.")
 	}
-	tenant, err := uuid.Parse(s.Tenant())
-	if err != nil {
-		return "", errors.New("analytics: the scope has no tenant")
-	}
+	tenant := t.Tenant
 	limits := s.Limits()
 	for dim := range limits {
 		if dim != "zone" {

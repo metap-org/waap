@@ -50,10 +50,10 @@ func TestPlanListIsTenantScopedAndParameterized(t *testing.T) {
 		Range:   TimeRange{Since: &since}, Limit: 1000,
 	})
 	require.NoError(t, err)
-	require.True(t, strings.HasPrefix(plan.SQL, "SELECT "+SelectColumns+" FROM db.security_events WHERE tenant_id = ? AND action = ? AND zone_id = ?"))
+	require.True(t, strings.HasPrefix(plan.SQL, "SELECT "+SelectColumns+" FROM db.security_events WHERE 1 = 1 AND action = ? AND zone_id = ?"))
 	require.Contains(t, plan.SQL, "ORDER BY occurred_at DESC, id DESC LIMIT 201")
 	require.NotContains(t, plan.SQL, "OR 1=1", "values never reach the SQL text")
-	require.Equal(t, []any{tenant, "blocked' OR 1=1 --", "z1", since.UnixMilli()}, plan.Args)
+	require.Equal(t, []any{"blocked' OR 1=1 --", "z1", since.UnixMilli()}, plan.Args)
 	require.Equal(t, MaxListLimit, plan.Limit)
 
 	_, err = PlanList("t", scoped, ListQuery{Filters: map[string]string{"tenant_id": "x"}})
@@ -66,7 +66,7 @@ func TestCursorRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, plan.SQL, "(occurred_at, id) > (fromUnixTimestamp64Milli(?, 'UTC'), toUUID(?))")
 	require.Contains(t, plan.SQL, "ORDER BY occurred_at ASC")
-	require.Equal(t, []any{tenant, now.UnixMilli(), e.ID.String()}, plan.Args)
+	require.Equal(t, []any{now.UnixMilli(), e.ID.String()}, plan.Args)
 
 	_, err = PlanList("t", scoped, ListQuery{Cursor: "garbage!"})
 	require.ErrorAs(t, err, new(*InvalidQueryError))
@@ -78,7 +78,7 @@ func TestPlanAggregate(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, "SELECT toDateTime(toStartOfDay(occurred_at), 'UTC') AS bucket, toFloat64(count()) AS m0 FROM t "+
-		"WHERE tenant_id = ? AND zone_id = ? AND occurred_at >= fromUnixTimestamp64Milli(?, 'UTC') GROUP BY bucket ORDER BY bucket ASC LIMIT 100", plan.SQL)
+		"WHERE 1 = 1 AND zone_id = ? AND occurred_at >= fromUnixTimestamp64Milli(?, 'UTC') GROUP BY bucket ORDER BY bucket ASC LIMIT 100", plan.SQL)
 	require.Equal(t, []string{"count"}, plan.Metrics)
 
 	plan, err = PlanAggregate("t", scoped, AggregateQuery{GroupBy: "sourceIp", Metrics: []string{"count", "count:triggeredByName"}, Limit: 10})
@@ -100,14 +100,14 @@ func TestPlanAggregate(t *testing.T) {
 	}
 }
 
-var scoped = scope.ForTenant(tenant.String())
+var scoped = scope.All()
 
 func TestEveryReadIsBoundedByItsScope(t *testing.T) {
-	// The tenant is always in the statement, first, whatever else is asked.
+	// The statement always starts from a condition, whatever else is asked.
 	stmt, err := PlanGet("t", scoped, uuid.MustParse("00000000-0000-0000-0000-000000000009"))
 	require.NoError(t, err)
-	require.Equal(t, "SELECT "+SelectColumns+" FROM t WHERE tenant_id = ? AND id = toUUID(?) LIMIT 1", stmt.SQL)
-	require.Equal(t, []any{tenant, "00000000-0000-0000-0000-000000000009"}, stmt.Args)
+	require.Equal(t, "SELECT "+SelectColumns+" FROM t WHERE 1 = 1 AND id = toUUID(?) LIMIT 1", stmt.SQL)
+	require.Equal(t, []any{"00000000-0000-0000-0000-000000000009"}, stmt.Args)
 
 	// The zero scope bounds nothing, so every read refuses it.
 	_, err = PlanList("t", scope.Scope{}, ListQuery{})
@@ -123,17 +123,17 @@ func TestAZoneLimitAddsAConditionToEveryKindOfRead(t *testing.T) {
 
 	list, err := PlanList("t", limited, ListQuery{Filters: map[string]string{"action": "blocked"}})
 	require.NoError(t, err)
-	require.Contains(t, list.SQL, "WHERE tenant_id = ? AND zone_id IN (?, ?) AND action = ?")
-	require.Equal(t, []any{tenant, "z1", "z2", "blocked"}, list.Args)
+	require.Contains(t, list.SQL, "WHERE 1 = 1 AND zone_id IN (?, ?) AND action = ?")
+	require.Equal(t, []any{"z1", "z2", "blocked"}, list.Args)
 	require.False(t, list.Empty)
 
 	agg, err := PlanAggregate("t", limited, AggregateQuery{GroupBy: "action"})
 	require.NoError(t, err)
-	require.Contains(t, agg.SQL, "WHERE tenant_id = ? AND zone_id IN (?, ?)")
+	require.Contains(t, agg.SQL, "WHERE 1 = 1 AND zone_id IN (?, ?)")
 
 	get, err := PlanGet("t", limited, uuid.New())
 	require.NoError(t, err)
-	require.Contains(t, get.SQL, "tenant_id = ? AND zone_id IN (?, ?) AND id = toUUID(?)")
+	require.Contains(t, get.SQL, "1 = 1 AND zone_id IN (?, ?) AND id = toUUID(?)")
 }
 
 func TestAZoneLimitIsNotAnInjectionPoint(t *testing.T) {

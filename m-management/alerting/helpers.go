@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/google/uuid"
+	"github.com/metap-org/waap/model"
 	"time"
 
 	"github.com/metap-org/metap/pkg/crud"
@@ -19,7 +21,7 @@ import (
 // recentEvents reads events since cutoff (newest first, at most eventScanLimit). An Analytics
 // error keeps its own status (401 stays 401, 503 stays 503) instead of turning into a generic 500.
 func recentEvents(ctx context.Context, cfg Config, state *web.State, rc *permission.RequestContext, filters map[string]string, cutoff time.Time) ([]crud.RecordDto, error) {
-	tokens := &analytics.ReadTokens{Signer: state.TokenSigner}
+	tokens := &analytics.ReadTokens{Signer: state.TokenSigner, Tenant: uuid.MustParse(model.SingleTenantID)}
 	token, err := tokens.AllZones(rc)
 	if err != nil {
 		return nil, err

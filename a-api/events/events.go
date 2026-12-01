@@ -177,20 +177,16 @@ type where struct {
 // A scope limited on any other dimension is refused (scope.Plan), never ignored.
 var scopeColumns = map[string]string{"zone": "zone_id"}
 
-// newWhere starts a statement's conditions from the scope every read must carry: the tenant, then
-// each limited dimension. empty is true when the scope matches nothing. The scope is mandatory: the
+// newWhere starts a statement's conditions from the scope every read must carry: each limited
+// dimension (the database is the tenant's own, so there is no tenant condition). empty is true when the scope matches nothing. The scope is mandatory: the
 // zero Scope is refused, so no read can forget to bound itself.
 func newWhere(s scope.Scope) (w *where, empty bool, err error) {
-	plan, err := s.Plan("tenant_id", scopeColumns)
+	plan, err := s.Plan(scopeColumns)
 	if err != nil {
 		return nil, false, invalid("%s", err.Error())
 	}
-	tenant, err := uuid.Parse(s.Tenant())
-	if err != nil {
-		return nil, false, invalid("the scope's tenant is not a uuid")
-	}
-	w = &where{parts: []string{"tenant_id = ?"}, args: []any{tenant}}
-	for _, clause := range plan.Clauses[1:] {
+	w = &where{parts: []string{"1 = 1"}}
+	for _, clause := range plan.Clauses {
 		cond, args := clause.SQL("?")
 		w.add(cond, args...)
 	}
