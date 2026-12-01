@@ -26,7 +26,7 @@ func ScanJobEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.ScanJobs,
 		Label:     "Scan Job",
-		TableName: reconciler.QualifiedTableNameIn(model.ScanJobs, "waf"),
+		TableName: reconciler.TableNameFor(model.ScanJobs),
 		Fields: []metadata.EntityField{
 			metadata.NewField(model.FieldZoneID, "Zone", metadata.KindString).Require().Index().RefersTo(model.Zones),
 			metadata.EnumField(model.FieldScanType, "Scan Type", "quickScan", "fullScan", "apiScan").Require().Index(),

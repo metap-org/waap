@@ -24,7 +24,7 @@ func IncidentEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.Incidents,
 		Label:     "Incident",
-		TableName: reconciler.QualifiedTableNameIn(model.Incidents, "waf"),
+		TableName: reconciler.TableNameFor(model.Incidents),
 		Fields: []metadata.EntityField{
 			metadata.NewField(model.FieldZoneID, "Zone", metadata.KindString).Require().Index().RefersTo(model.Zones),
 			metadata.NewField(model.FieldTitle, "Title", metadata.KindString).Require().Sort(),

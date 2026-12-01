@@ -21,7 +21,7 @@ func FalsePositiveEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.FalsePositives,
 		Label:     "False positive report",
-		TableName: reconciler.QualifiedTableNameIn(model.FalsePositives, "waf"),
+		TableName: reconciler.TableNameFor(model.FalsePositives),
 		Fields: []metadata.EntityField{
 			metadata.NewField(model.FieldZoneID, "Zone", metadata.KindString).Require().Index().RefersTo(model.Zones),
 			metadata.NewField(model.FieldRequestID, "Request ID", metadata.KindString).Index(),

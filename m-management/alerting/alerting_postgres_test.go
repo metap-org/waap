@@ -76,7 +76,7 @@ func seedAdmin(t *testing.T, pool *pgxpool.Pool, tenantID, userID uuid.UUID) {
 func cleanupEntityRows(t *testing.T, pool *pgxpool.Pool, tenantID uuid.UUID) {
 	t.Cleanup(func() {
 		ctx := context.Background()
-		for _, table := range []string{"waf.waf_alert_notifications", "waf.waf_alert_policies", "waf.waf_incidents", "waf.waf_false_positive_reports"} {
+		for _, table := range []string{"waf_alert_notifications", "waf_alert_policies", "waf_incidents", "waf_false_positive_reports"} {
 			pool.Exec(ctx, "DELETE FROM "+table)
 		}
 	})

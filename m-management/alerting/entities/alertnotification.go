@@ -15,7 +15,7 @@ func AlertNotificationEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.AlertNotifications,
 		Label:     "Alert Notification",
-		TableName: reconciler.QualifiedTableNameIn(model.AlertNotifications, "waf"),
+		TableName: reconciler.TableNameFor(model.AlertNotifications),
 		Fields: []metadata.EntityField{
 			metadata.RefField(model.FieldAlertPolicyID, "Alert Policy", model.AlertPolicies, "name").Require().Index(),
 			metadata.NewField(model.FieldTriggeredAt, "Triggered At", metadata.KindDatetime).Require().Index().Sort(),

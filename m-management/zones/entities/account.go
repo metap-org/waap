@@ -26,7 +26,7 @@ func AccountEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.Accounts,
 		Label:     "Account",
-		TableName: reconciler.QualifiedTableNameIn(model.Accounts, "waf"),
+		TableName: reconciler.TableNameFor(model.Accounts),
 		Fields: []metadata.EntityField{
 			name,
 			slug,

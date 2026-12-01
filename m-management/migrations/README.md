@@ -1,6 +1,6 @@
 # Migration bảng entity của management-service
 
-File ở đây tạo và sửa bảng `waf.*`. Chúng được nhúng vào binary. Service không tự chạy chúng.
+File ở đây tạo và sửa bảng `waf_*`. Chúng được nhúng vào binary. Service không tự chạy chúng.
 
 Chạy từ gốc repo `waap`:
 
@@ -11,7 +11,7 @@ go run ./m-management/cmd/management-service migrate down --to <version>       #
 ```
 
 - Review cả `.up.sql` và `.down.sql`, commit cùng `schema.snapshot.json`. **Không sửa** file đã áp dụng ở đâu đó.
-- Đổi tên field: thêm `--rename waf.<bảng>:<cũ>=<mới>`, nếu không sẽ thành thêm cột mới.
+- Đổi tên field: thêm `--rename waf_<bảng>:<cũ>=<mới>`, nếu không sẽ thành thêm cột mới.
 - CI (`TestTheMigrationsCoverTheEntities`) fail nếu đổi entity mà chưa sinh migration.
 
 Hướng dẫn đầy đủ: `../../../metap-docs/docs/migrations.md`.

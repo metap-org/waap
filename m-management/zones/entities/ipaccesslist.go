@@ -21,7 +21,7 @@ func IPAccessListEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.IPAccessLists,
 		Label:     "IP Access List",
-		TableName: reconciler.QualifiedTableNameIn(model.IPAccessLists, "waf"),
+		TableName: reconciler.TableNameFor(model.IPAccessLists),
 		Fields: []metadata.EntityField{
 			zoneID,
 			// Copied from the zone when the record is created, so a role held inside an account can

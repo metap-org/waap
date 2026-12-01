@@ -139,6 +139,8 @@ $M down --yes             # rollback 1 migration (mất dữ liệu của cột/
 (cd a-api && go run ./cmd/analytics-api migrate status)   # ClickHouse
 ```
 
+**Bảng nghiệp vụ không còn schema `waf`:** chúng là `public.waf_*`, nên DB dựng khi còn schema `waf` cũng phải dựng lại.
+
 **DB dev dựng từ trước ngày 2026-12-01 phải dựng lại** (roadmap 128 P3): `0001_init` của waap và
 `a-api/migrations/0001_security_events` bị sửa tại chỗ (bỏ `tenant_id`), nên `migrate up` hay `baseline`
 không đưa DB cũ về đúng schema.
@@ -179,7 +181,11 @@ docker compose build
 docker compose run --rm management-service migrate up      # lần đầu và mỗi lần có migration mới
 docker compose up -d clickhouse management-service
 docker compose run --rm analytics-api migrate up
-docker compose up -d                                       # management-service + analytics-api + web (nginx, :8081)
+docker compose up -d                                       # toàn bộ: management-service, analytics-api, web (nginx, :8081),
+#                                                            outbox-publisher, config-distributor (:4100), edge (:8080)
+# Cần Redis: (cd ../../metap && docker compose up -d dragonfly). config-distributor cần CONTROL_SERVICE_PASSWORD
+# trong .env, là mật khẩu của một user có role chỉ đọc waf.zones, waf.ddos_policies, waf.firewall_rules,
+# waf.ip_access_lists (tạo bằng BOOTSTRAP_FILE của waf-bootstrap: khai roles, grants, users). Thiếu thì nó khởi động lại liên tục.
 
 # 2b. Hoặc dev loop: `go run` từ source mount vào container + Vite dev server (:5173)
 #     Container nào mount mã nguồn đều chạy bằng user của bạn, không phải root, nên file chúng ghi ra

@@ -26,7 +26,7 @@ func FirewallRuleEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.FirewallRules,
 		Label:     "Firewall Rule",
-		TableName: reconciler.QualifiedTableNameIn(model.FirewallRules, "waf"),
+		TableName: reconciler.TableNameFor(model.FirewallRules),
 		Fields: []metadata.EntityField{
 			zoneID,
 			// Copied from the zone when the record is created, so a role held inside an account can

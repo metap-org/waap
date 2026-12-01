@@ -15,7 +15,7 @@ func AlertPolicyEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.AlertPolicies,
 		Label:     "Alert Policy",
-		TableName: reconciler.QualifiedTableNameIn(model.AlertPolicies, "waf"),
+		TableName: reconciler.TableNameFor(model.AlertPolicies),
 		Fields: []metadata.EntityField{
 			metadata.NewField(model.FieldName, "Name", metadata.KindString).Require().Sort(),
 			metadata.NewField(model.FieldThresholdCount, "Threshold Count", metadata.KindNumber).Require(),

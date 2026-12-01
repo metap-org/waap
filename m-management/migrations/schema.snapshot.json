@@ -1,8 +1,8 @@
 {
   "format": 1,
   "tables": {
-    "waf.waf_accounts": {
-      "Table": "waf.waf_accounts",
+    "waf_accounts": {
+      "Table": "waf_accounts",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -129,8 +129,8 @@
       "ForeignKeys": {},
       "Uniques": {}
     },
-    "waf.waf_alert_notifications": {
-      "Table": "waf.waf_alert_notifications",
+    "waf_alert_notifications": {
+      "Table": "waf_alert_notifications",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -265,7 +265,7 @@
       "ForeignKeys": {
         "fk_waf_alert_notifications_alertPolicyId": {
           "Column": "alertPolicyId",
-          "RefTable": "waf.waf_alert_policies",
+          "RefTable": "waf_alert_policies",
           "RefColumn": "id",
           "OnDelete": 0,
           "Validated": true
@@ -273,8 +273,8 @@
       },
       "Uniques": {}
     },
-    "waf.waf_alert_policies": {
-      "Table": "waf.waf_alert_policies",
+    "waf_alert_policies": {
+      "Table": "waf_alert_policies",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -410,8 +410,8 @@
       "ForeignKeys": {},
       "Uniques": {}
     },
-    "waf.waf_change_requests": {
-      "Table": "waf.waf_change_requests",
+    "waf_change_requests": {
+      "Table": "waf_change_requests",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -648,7 +648,7 @@
       "ForeignKeys": {
         "fk_waf_change_requests_zoneId": {
           "Column": "zoneId",
-          "RefTable": "waf.waf_zones",
+          "RefTable": "waf_zones",
           "RefColumn": "id",
           "OnDelete": 0,
           "Validated": true
@@ -656,8 +656,8 @@
       },
       "Uniques": {}
     },
-    "waf.waf_ddos_policies": {
-      "Table": "waf.waf_ddos_policies",
+    "waf_ddos_policies": {
+      "Table": "waf_ddos_policies",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -854,7 +854,7 @@
       "ForeignKeys": {
         "fk_waf_ddos_policies_zoneId": {
           "Column": "zoneId",
-          "RefTable": "waf.waf_zones",
+          "RefTable": "waf_zones",
           "RefColumn": "id",
           "OnDelete": 0,
           "Validated": true
@@ -862,8 +862,8 @@
       },
       "Uniques": {}
     },
-    "waf.waf_domains": {
-      "Table": "waf.waf_domains",
+    "waf_domains": {
+      "Table": "waf_domains",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -1005,8 +1005,8 @@
       "ForeignKeys": {},
       "Uniques": {}
     },
-    "waf.waf_false_positive_reports": {
-      "Table": "waf.waf_false_positive_reports",
+    "waf_false_positive_reports": {
+      "Table": "waf_false_positive_reports",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -1173,8 +1173,8 @@
       "ForeignKeys": {},
       "Uniques": {}
     },
-    "waf.waf_firewall_rules": {
-      "Table": "waf.waf_firewall_rules",
+    "waf_firewall_rules": {
+      "Table": "waf_firewall_rules",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -1393,7 +1393,7 @@
       "ForeignKeys": {
         "fk_waf_firewall_rules_zoneId": {
           "Column": "zoneId",
-          "RefTable": "waf.waf_zones",
+          "RefTable": "waf_zones",
           "RefColumn": "id",
           "OnDelete": 0,
           "Validated": true
@@ -1401,8 +1401,8 @@
       },
       "Uniques": {}
     },
-    "waf.waf_incidents": {
-      "Table": "waf.waf_incidents",
+    "waf_incidents": {
+      "Table": "waf_incidents",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -1559,8 +1559,8 @@
       "ForeignKeys": {},
       "Uniques": {}
     },
-    "waf.waf_ip_access_lists": {
-      "Table": "waf.waf_ip_access_lists",
+    "waf_ip_access_lists": {
+      "Table": "waf_ip_access_lists",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -1740,7 +1740,7 @@
       "ForeignKeys": {
         "fk_waf_ip_access_lists_zoneId": {
           "Column": "zoneId",
-          "RefTable": "waf.waf_zones",
+          "RefTable": "waf_zones",
           "RefColumn": "id",
           "OnDelete": 0,
           "Validated": true
@@ -1748,8 +1748,8 @@
       },
       "Uniques": {}
     },
-    "waf.waf_plan_change_requests": {
-      "Table": "waf.waf_plan_change_requests",
+    "waf_plan_change_requests": {
+      "Table": "waf_plan_change_requests",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -1900,7 +1900,7 @@
       "ForeignKeys": {
         "fk_waf_plan_change_requests_requestedPlanId": {
           "Column": "requestedPlanId",
-          "RefTable": "waf.waf_plans",
+          "RefTable": "waf_plans",
           "RefColumn": "id",
           "OnDelete": 0,
           "Validated": true
@@ -1908,8 +1908,8 @@
       },
       "Uniques": {}
     },
-    "waf.waf_plans": {
-      "Table": "waf.waf_plans",
+    "waf_plans": {
+      "Table": "waf_plans",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -2052,8 +2052,8 @@
       "ForeignKeys": {},
       "Uniques": {}
     },
-    "waf.waf_policy_versions": {
-      "Table": "waf.waf_policy_versions",
+    "waf_policy_versions": {
+      "Table": "waf_policy_versions",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -2243,7 +2243,7 @@
       "ForeignKeys": {
         "fk_waf_policy_versions_zoneId": {
           "Column": "zoneId",
-          "RefTable": "waf.waf_zones",
+          "RefTable": "waf_zones",
           "RefColumn": "id",
           "OnDelete": 0,
           "Validated": true
@@ -2251,8 +2251,8 @@
       },
       "Uniques": {}
     },
-    "waf.waf_scan_findings": {
-      "Table": "waf.waf_scan_findings",
+    "waf_scan_findings": {
+      "Table": "waf_scan_findings",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -2440,7 +2440,7 @@
       "ForeignKeys": {
         "fk_waf_scan_findings_scanJobId": {
           "Column": "scanJobId",
-          "RefTable": "waf.waf_scan_jobs",
+          "RefTable": "waf_scan_jobs",
           "RefColumn": "id",
           "OnDelete": 0,
           "Validated": true
@@ -2448,8 +2448,8 @@
       },
       "Uniques": {}
     },
-    "waf.waf_scan_jobs": {
-      "Table": "waf.waf_scan_jobs",
+    "waf_scan_jobs": {
+      "Table": "waf_scan_jobs",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -2584,8 +2584,8 @@
       "ForeignKeys": {},
       "Uniques": {}
     },
-    "waf.waf_subscriptions": {
-      "Table": "waf.waf_subscriptions",
+    "waf_subscriptions": {
+      "Table": "waf_subscriptions",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -2713,7 +2713,7 @@
       "ForeignKeys": {
         "fk_waf_subscriptions_planId": {
           "Column": "planId",
-          "RefTable": "waf.waf_plans",
+          "RefTable": "waf_plans",
           "RefColumn": "id",
           "OnDelete": 0,
           "Validated": true
@@ -2721,8 +2721,8 @@
       },
       "Uniques": {}
     },
-    "waf.waf_zones": {
-      "Table": "waf.waf_zones",
+    "waf_zones": {
+      "Table": "waf_zones",
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
@@ -2996,14 +2996,14 @@
       "ForeignKeys": {
         "fk_waf_zones_accountId": {
           "Column": "accountId",
-          "RefTable": "waf.waf_accounts",
+          "RefTable": "waf_accounts",
           "RefColumn": "id",
           "OnDelete": 0,
           "Validated": true
         },
         "fk_waf_zones_domainId": {
           "Column": "domainId",
-          "RefTable": "waf.waf_domains",
+          "RefTable": "waf_domains",
           "RefColumn": "id",
           "OnDelete": 0,
           "Validated": true

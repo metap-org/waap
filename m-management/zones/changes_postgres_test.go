@@ -53,7 +53,7 @@ func newChangeFixture(t *testing.T) *changeFixture {
 	require.NoError(t, zones.RegisterActions(zones.Config{}, nil)(state, f.actions))
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf.waf_domains WHERE apex_domain = $1", apex)
+		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE apex_domain = $1", apex)
 	})
 	var err error
 	f.zone, err = f.backend.Create(f.ctx, "waf.zones", crud.JsonObject{

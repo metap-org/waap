@@ -13,8 +13,11 @@ COPY waap/go.mod waap/go.sum waap/
 RUN cd waap && go mod download
 COPY metap/ metap/
 COPY waap/ waap/
+# MODULE is the repo the package lives in: waap (default), or metap for the platform's own binaries
+# (cmd/outbox-publisher).
+ARG MODULE=waap
 ARG SERVICE
-RUN test -n "$SERVICE" && cd waap && go build -trimpath -o /out/app ./${SERVICE}
+RUN test -n "$SERVICE" && cd ${MODULE} && go build -trimpath -o /out/app ./${SERVICE}
 
 FROM alpine:3
 COPY --from=build /out/app /usr/local/bin/app

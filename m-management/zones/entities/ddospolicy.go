@@ -18,7 +18,7 @@ func DdosPolicyEntity() metadata.EntityDefinition {
 	return metadata.EntityDefinition{
 		Name:      model.DdosPolicies,
 		Label:     "DDoS Policy",
-		TableName: reconciler.QualifiedTableNameIn(model.DdosPolicies, "waf"),
+		TableName: reconciler.TableNameFor(model.DdosPolicies),
 		Fields: []metadata.EntityField{
 			metadata.RefField(model.FieldZoneID, "Zone", model.Zones, "hostname").Require().Index(),
 			// Copied from the zone when the record is created, so a role held inside an account can
