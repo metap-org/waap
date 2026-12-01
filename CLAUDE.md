@@ -32,8 +32,11 @@ Customers are **accounts** (`waf.accounts`): `waf.subscriptions` and `waf.plan_c
 the quota guard counts zones per account and rules per zone, `planUsage`/`requestPlanChange`/`myPlanRequests` take an optional `accountId`. The **operator** is the
 system-wide `admin` role (an `admin` held inside one account is that account's admin only); `OPERATOR_TENANT_ID` and the `listTenants` action are gone, plan limits
 turn on with `PLANS_ENFORCED=true`. `m-management/migrations` was squashed into one regenerated `0001_init` (the dev DB is disposable: drop it and `migrate up`).
-Still carrying a tenant id as a value, by design until roadmap 128 P3: tokens, `tenant_id` columns, the rule-set contract (`tenantId`), a-api. Every older
-`OPERATOR_TENANT_ID`, "customer tenant" or multi-tenant description in this file and in `docs/` is history.
+**P3 and the `Scope` part of P4 followed (2026-12-01):** no table has a `tenant_id` column (entity tables, platform tables, ClickHouse `security_events`; both
+`0001` migrations were edited in place, so older dev databases are recreated), platform tables are `public.meta_<name>` (no `metadata`/`control` schema,
+metap migration 0065), and `scope.All()` replaced `scope.ForTenant`. A tenant is only a routing key now: a request without one gets `app.Options.DefaultTenant`.
+It is still carried, on purpose, in tokens, the rule-set contract (`tenantId`) and a-api's read-token claim. Every older `OPERATOR_TENANT_ID`,
+`tenant_id`, `metadata.*`, `control.*`, "customer tenant" or multi-tenant description in this file and in `docs/` is history.
 
 **Update 2026-11-22: the management plane is ONE service, and the gateway is gone.** `m-zones`, `m-scanning`,
 `m-alerting`, `m-billing` and `m-analytics` are now domain packages of `m-management/` (`zones`, `scanning`, `alerting`,
@@ -203,7 +206,7 @@ Timestamps, headers, media types and log keys come from metap's `pkg/kit/standar
 `docs/management/02-domain-model.md` has full field-level detail. Summary of the entity graph:
 
 ```
-Tenant (reused from metap control.tenants)
+Account (waf.accounts; waap has no tenants)
   └─ Zone (protected site/domain; status: pending→active→paused→(active); terminal: suspended)
        ├─ DdosPolicy (0..1 active at a time)
        ├─ FirewallRule (0..N — shared rule engine for WAF custom rules/rate-limit/IP-geo firewall;
@@ -213,7 +216,7 @@ Tenant (reused from metap control.tenants)
        ├─ SecurityEvent (0..N — high volume, written by edge-plane)
        └─ Incident (0..N — correlates SecurityEvents; status: open→acknowledged→mitigating→resolved,
             a metap-workflow EntityWorkflow)
-AlertPolicy (Tenant-scoped, watches N zones)
+AlertPolicy (global, watches N zones)
   └─ AlertNotification (delivery log, sent/failed)
 ```
 
@@ -567,8 +570,8 @@ Shield, Attack Surface Management, L3/L4 DDoS.
 ## Personas / RBAC
 
 Reuses `metap`'s existing RBAC matrix + ABAC condition builder — no new permission engine, just new
-action sets for these entities. Roles: Platform Admin (all tenants), Tenant Admin (full control
-within tenant), Security Analyst/SOC (handles Incidents/SecurityEvents, edits rules, can't delete
+action sets for these entities. Roles: the operator (system-wide `admin`), an account's admin (`admin`
+held inside that account), Security Analyst/SOC (handles Incidents/SecurityEvents, edits rules, can't delete
 Zone), Developer (owns ScanFinding remediation only, no DdosPolicy/FirewallRule access), Viewer
 (read-only Analytics/Incident).
 

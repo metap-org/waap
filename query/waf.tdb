@@ -9,17 +9,23 @@ FROM information_schema.tables
 WHERE table_schema = 'waf'
 ORDER BY table_name;
 
+-- waf_accounts
 -- waf_alert_notifications
--- waf_alert_policies     
--- waf_ddos_policies      
--- waf_domains            
--- waf_firewall_rules     
--- waf_incidents          
--- waf_ip_access_lists    
--- waf_scan_findings      
--- waf_scan_jobs          
--- waf_security_events    
--- waf_zones              
+-- waf_alert_policies
+-- waf_change_requests
+-- waf_ddos_policies
+-- waf_domains
+-- waf_false_positive_reports
+-- waf_firewall_rules
+-- waf_incidents
+-- waf_ip_access_lists
+-- waf_plan_change_requests
+-- waf_plans
+-- waf_policy_versions
+-- waf_scan_findings
+-- waf_scan_jobs
+-- waf_subscriptions
+-- waf_zones
 SELECT * FROM waf.waf_alert_policies LIMIT 20;
 
 SELECT * FROM waf.waf_zones 
