@@ -139,9 +139,16 @@ $M down --yes             # rollback 1 migration (mất dữ liệu của cột/
 (cd a-api && go run ./cmd/analytics-api migrate status)   # ClickHouse
 ```
 
-**DB đã có từ trước ngày 2026-11-28** (bảng do service tự tạo lúc boot), làm một lần trước khi chạy bản mới:
-`db-migrate up` (ở `../metap`) → `$M baseline` → `$M baseline --yes` → `$M status`; ClickHouse:
-`analytics-api migrate up`.
+**DB dev dựng từ trước ngày 2026-12-01 phải dựng lại** (roadmap 128 P3): `0001_init` của waap và
+`a-api/migrations/0001_security_events` bị sửa tại chỗ (bỏ `tenant_id`), nên `migrate up` hay `baseline`
+không đưa DB cũ về đúng schema.
+
+- Postgres: drop database rồi chạy lại các bước ở "Chạy local" bên dưới. Xoá toàn bộ dữ liệu dev. Container
+  Postgres này dùng chung với `../../metap`, nên kiểm tra trước trong database còn dữ liệu của app khác không.
+- ClickHouse: `DROP DATABASE <ANALYTICS_DATABASE>` (chứa cả `security_events` lẫn sổ `schema_migrations`; mất
+  event dev), rồi `analytics-api migrate up`.
+- Cần giữ dữ liệu của một DB nhiều tenant: tách trước theo
+  `../../metap-docs/docs/guides/03-tach-db-nhieu-tenant.md`; migration `0064` của metap fail khi dữ liệu trùng.
 
 ## Chạy local (Go, cập nhật 2026-11-08)
 
