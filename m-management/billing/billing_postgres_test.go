@@ -79,7 +79,7 @@ func setupRegistry(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegistry 
 	registry := metadata.NewMetadataRegistry()
 	for _, def := range []metadata.EntityDefinition{entities.PlanEntity(), entities.SubscriptionEntity()} {
 		require.NoError(t, registry.Register(def))
-		_, err := reconciler.ReconcileWithScope(context.Background(), pool, tenancy.PlatformTenantID, def, nil, reconciler.ScopeAllTenants)
+		_, err := reconciler.ReconcileWithScope(context.Background(), pool, uuid.Nil, def, nil, reconciler.ScopeAllTenants)
 		require.NoError(t, err, "reconcile %s", def.Name)
 	}
 	return registry
@@ -248,7 +248,7 @@ func setupRegistryAll(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegist
 	registry := metadata.NewMetadataRegistry()
 	for _, def := range []metadata.EntityDefinition{entities.PlanEntity(), entities.SubscriptionEntity(), entities.PlanChangeRequestEntity()} {
 		require.NoError(t, registry.Register(def))
-		_, err := reconciler.ReconcileWithScope(context.Background(), pool, tenancy.PlatformTenantID, def, nil, reconciler.ScopeAllTenants)
+		_, err := reconciler.ReconcileWithScope(context.Background(), pool, uuid.Nil, def, nil, reconciler.ScopeAllTenants)
 		require.NoError(t, err, "reconcile %s", def.Name)
 	}
 	return registry

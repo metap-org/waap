@@ -3,8 +3,8 @@
 // span entities owned by several services; the one-shot binary blank-imports them all so the
 // wildcards expand against the whole product.
 //
-// Tenant Admin is the built-in "admin" role (bypasses every policy); Platform Admin is not a
-// per-tenant role (dev-tools bootstrap-platform-admin). Neither is declared here. Field-level
+// Tenant Admin is the built-in "admin" role (bypasses every policy); the operator is the
+// system-wide "admin" (waap has no tenants). Neither is declared here. Field-level
 // permission stays at metap's allow-by-default.
 package bootstrap
 
