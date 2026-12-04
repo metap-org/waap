@@ -58,7 +58,7 @@ func setupRegistry(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegistry 
 		entities.AlertPolicyEntity(), entities.AlertNotificationEntity(), entities.IncidentEntity(), entities.FalsePositiveEntity(),
 	} {
 		require.NoError(t, registry.Register(def), "register %s", def.Name)
-		_, err := reconciler.ReconcileWithScope(ctx, pool, tenancy.PlatformTenantID, def, nil, reconciler.ScopeAllTenants)
+		_, err := reconciler.ReconcileWithScope(ctx, pool, uuid.Nil, def, nil, reconciler.ScopeAllTenants)
 		require.NoError(t, err, "reconcile %s", def.Name)
 	}
 	return registry
