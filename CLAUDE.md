@@ -127,20 +127,14 @@ Zone), Developer (owns ScanFinding remediation only, no DdosPolicy/FirewallRule 
   in `a-api/migrations/`. A database that lacks anything stops the boot. An entity change without its migration fails
   `TestTheMigrationsCoverTheEntities`. Every statement below about services reconciling or migrating at boot is history.
 
-- **Entity values are native typed columns, no `data jsonb` (2026-11-14, `../metap-docs/docs/roadmap/106-native-entity-columns-no-data-jsonb.md`).**
-  All 9 management-plane entities plus `waf.security_events` compile under it unchanged (checked). An existing
-  table that still has the `data` column is **refused at service boot** (`reconciler.ErrLegacyDataColumn`) until it is
-  migrated, so move every table before deploying the new `metap`: snapshot the DB, then per entity
-  `dev-tools migrate-to-native-columns <tenantId> <entity.json> <table> --all-tenants` (these tables are shared by
-  tenants, `Schema` strategy; `<tenantId>` is only the progress-ledger key, use the platform sentinel), check the report,
-  then re-run with `--drop-data`. Read-back differences to expect in tests/portal: `datetime` as `+00:00` not `Z`, `money`
-  with 4 decimals. Not yet run against the real dev DB (no copy available in the session that built this).
+- **Entity values are native typed columns, no `data jsonb`** (`../metap-docs/docs/roadmap/106-native-entity-columns-no-data-jsonb.md`). A table that still
+  has the legacy `data` column is refused (`reconciler.ErrLegacyDataColumn`); a database from before that change is moved with `dev-tools
+  migrate-to-native-columns` (snapshot first). Read-back differences to expect: `datetime` as `+00:00` not `Z`, `money` with 4 decimals.
 - **Merge PR: luôn dùng squash merge** (chủ dự án, 2026-11-13), không dùng merge commit hay rebase merge, để `master` mỗi PR chỉ còn 1 commit. Chỉ merge khi người dùng nói "merge" và CI xanh hết. Một nhánh làm việc đã squash vào `master` thì dựng lại từ `master`; nếu không push ghi đè được thì gộp nhánh cũ bằng `merge -s ours` (PR sẽ hiện nhiều commit nhưng squash gộp lại).
 - **HTTP baseline (2026-11-14, audit P0):** every listener uses `metap`'s `pkg/kit/httpx` — `Serve`/`ServeContext` (server timeouts), `DecodeJSON`/`DecodeJSONBody` (bounded body, 413), `WriteJSON`/`WriteError` (the one `{"error":{code,message}}` shape), `Recover`, `SecretEqual` (constant-time shared secret), `BearerToken` — never a local `writeJSON`, a hand-rolled `ConstantTimeCompare`, or `json.NewDecoder(r.Body)` on its own. The edge buffers request bodies up to `MAX_REQUEST_BODY_BYTES` (default 10 MiB, 413 beyond) and gives the origin 30s to send headers. `devtools/` is left alone (separate modules, no `metap` dependency).
-- Three independent Cargo workspaces, one per plane — never one workspace spanning them, since a
-  shared workspace would mean a portal change rebuilds and redeploys the edge. `cargo
-  build/test/clippy --workspace` from the repo root (m-* and c-* services), `e-edge/` or `a-api/`
-  separately; `pnpm dev`/`tsc -b`/`oxlint` from `m-web`.
+- Three Go module groups, one per deploy cycle: the `m-*`/`c-*` services (root module), `e-edge` and `a-api`. Never one module spanning them: a
+  shared module would mean a portal change rebuilds and redeploys the edge. `go build ./...`, `go vet ./...`, `go test ./...` from the root, from
+  `e-edge/` or from `a-api/`; `pnpm dev`/`tsc -b`/`oxlint` from `m-web`.
 - `e-edge/` and `a-api/` may import **only `github.com/metap-org/metap/pkg/kit/*`** from `metap` —
   standard-library-only utilities (`kit/env`, `kit/shutdown`, `kit/httpx`) with no
   metadata/CRUD/permission/DB knowledge, enforced by depguard (`e-edge/.golangci.yml`, `a-api/.golangci.yml`, run
@@ -163,40 +157,6 @@ Zone), Developer (owns ScanFinding remediation only, no DdosPolicy/FirewallRule 
   is unreachable): `go test -tags integration ./...` from the repo root, with
   `docker compose up -d postgres` running in `../metap` (testkit defaults to its
   `localhost:5433`; override with `METAP_TEST_DATABASE_URL`). Plain `go test ./...` is unit-only.
-- **Phases 70/71 (2026-09-03) and 72 (2026-09-04) landed unverified on purpose, then got a
-  dedicated build/test/verify pass the same day (2026-09-04).** `cargo build`/`clippy --all-targets
-  -- -D warnings`/`test --workspace` are clean across all 3 Rust workspaces (`management-plane`,
-  `control-plane`, `edge-plane`); `management-plane/web` passes `tsc -b`/`oxlint`/`prettier --check`/a
-  real `vite build`. That pass found and fixed real bugs — 48 TypeScript errors (every `toast()`
-  call site used a shape the design system doesn't have), a clippy error, 6 dead-code warnings —
-  and added 80 unit tests for the previously-untested pure logic (`aggregate` SQL planning,
-  `compile.rs`'s zone/rule compilation, `evaluate.rs`'s mitigation decision, the rate limiter, the
-  clearance cookie).
-- **A second pass the same day (2026-09-04) ran the 3 `management-plane` services' own e2e tests against
-  a real Postgres for the first time.** Docker Hub image pulls are blocked in this environment by
-  an org network policy (403 at the proxy's CONNECT layer, confirmed via `/__agentproxy/status` —
-  not retried/bypassed, per that proxy's own instructions), so a native (apt-installed, non-Docker)
-  Postgres/RabbitMQ stood in for `docker compose up -d postgres rabbitmq`, matched to that file's
-  own `metap`/`metap` credential convention. `zones-service`/`scanning-service`/`alerting-service`'s
-  `http_server.rs` `#[ignore]` e2e test (`cargo test -p <service> --test http_server -- --ignored`)
-  found and fixed a real bug in all 3: the test minted a JWT and called `POST /api/test.tasks`
-  without ever seeding a `user_roles` row for that user, so `PermissionService::check_action`'s
-  deny-by-default entity-level check (no matching policy → forbidden) correctly rejected it —
-  `201` expected, `403` actual. `metap-http`'s own canonical `http_server.rs` (the template this
-  was copied from) seeds `INSERT INTO user_roles (..., 'admin')` before minting its token; this
-  repo's copy had dropped that line. Fixed identically in all 3 (seed + matching teardown); all 3
-  now pass against live Postgres. `metap` core's own `cargo test --workspace -- --ignored` (run
-  the same session, same native Postgres/RabbitMQ) is green across dozens of test files — strong
-  evidence the platform primitives Phase 70-72 build on are sound beyond unit-test level. **The gap
-  this paragraph used to name — no live-infra e2e proof for `control-plane`/`edge-plane`, no
-  end-to-end proof a portal rule change reaches the edge — was closed 2026-09-27**
-  (`../metap-docs/docs/roadmap/98-control-edge-live-e2e-proof.md`), see that phase doc and the
-  top-of-file summary above for what it found and fixed along the way (2 real, previously-unnoticed
-  build/runtime breaks in this exact pipeline, not just the missing proof itself).
-  Full detail on all 3 passes (what shipped unverified, what the first verify pass then found, and
-  what this live-Postgres pass found) is in the "Xác minh" / "Đã verify" sections of
-  `../metap-docs/docs/roadmap/70-aggregate-api.md`, `71-waf-admin-portal.md`, and
-  `72-control-edge-planes.md`.
 - **Every declared action says who may run it** (2026-11-28): `Requires` (an entity permission),
   `Roles`, or `AnyMember` on purpose; `metap` refuses an action that says none. `Requires: "read"` is
   for actions whose writes go through records (permission is checked there); anything that reaches
@@ -215,38 +175,12 @@ Zone), Developer (owns ScanFinding remediation only, no DdosPolicy/FirewallRule 
   Apex grouping uses the Public Suffix List (`zones/rules/apexdomain.go`); the HTTP-file proof is
   read from the apex only. `e-edge` believes `CLIENT_IP_HEADER` only from `TRUSTED_PROXIES`.
   Session cookies are `Secure` unless `COOKIE_SECURE=false` (dev config only).
-- Docs are the spec. If an implementation choice isn't settled in `docs/management/`, don't invent
-  one silently — it's likely one of the explicitly-flagged open questions above.
-- **Current state (2026-11-08): single JWKS issuer.** `zones-service` is the only service holding a
-  signing key (`JWKS_KEYS_DIR` → `metap`'s `jwks.LoadKeyDir`: `<kid>.key` files + `signing-kid`);
-  it signs every token (EdDSA, `kid` header) and publishes `/.well-known/jwks.json`.
-  `scanning-service` and `alerting-service` verify via `JWKS_URL` and hold
-  no private key — their `/auth/login` answers `501 not_token_issuer` (checked before the
-  password), so every login (portal, control-plane) goes to `:3000` (the api-gateway routes
-  `/auth/` there). Cross-service calls forward the caller's own token
-  (`RequestContext.ForwardedBearerToken`, set by `metap`'s HTTP auth) —
-  `GuardedZonesBackend` no longer mints a token, and refuses a zone delete (503) when there is no
-  caller token to forward. Rotation is live, no restart (issuer re-reads the key dir; verifiers
-  refetch on an unknown kid and on a timer) — verified end to end on the compose stack: publish,
-  promote, retire, with an old-key token rejected by all 3 services after retirement. RSA
-  (`AUTH_JWT_PUBLIC_KEY_PATH`) is only a cutover fallback for kid-less tokens; the compose files no
-  longer set it. Keys live in `m-deploy/keys/` (gitignored, and excluded from the image build
-  by `m-deploy/Dockerfile.dockerignore`) and are mounted at runtime. Recipe and rotation steps:
-  `m-deploy/README.md` "Token: một issuer duy nhất".
-- **(History) Auth moved from a shared static RSA keypair to `metap-jwks` (Ed25519, 2026-09-04).** The 3
-  `management-plane` services + `graphql-gateway` used to share 1 `dev-jwt-private.pem` file (copied
-  into every container) for both mint and verify. They now default to a `metap-jwks` trust root
-  instead — `zones-service` publishes `/.well-known/jwks.json`, every service (including
-  `zones-service` itself) verifies via `JWKS_URL`, and `graphql-gateway` verifies the same way
-  (no private key file needed there at all now). This was additive/opt-in work in `metap` core
-  (`metap-http::AppState.token_verifier`/`token_signer`, `metap-jwks::{TokenVerifier,
-  TokenSigner}`, `dev-tools gen-jwks-key`) — `metap-demo-crm`/`metap-demo-jira`/`metap-lowcode`
-  are unaffected, verified by building them unchanged. **Scope deliberately stopped short of a
-  single-issuer topology**: all 3 services still hold the same private key locally (mint
-  themselves), matching the old RSA topology's blast radius — only rotation got safer (`JwksKeyStore`'s
-  3-step add/promote/retire), not the "1 process holds the only private key" property JWKS
-  otherwise enables. See `m-deploy/README.md`'s GraphQL gateway section for the auth-flow
-  detail and the 3 services' own `.env.example` for the exact env vars
-  (`JWKS_PRIVATE_KEY_PATH`/`JWKS_KID_PATH`/`JWKS_URL`). RSA (`AUTH_JWT_PUBLIC_KEY_PATH`/
-  `AUTH_JWT_PRIVATE_KEY_PATH`, `dev-tools gen-keys`) still works as an explicit fallback if the
-  JWKS env vars are unset.
+- Docs are the spec. If an implementation choice is not settled in `docs/management/`, do not invent one silently: it is likely an
+  explicitly flagged open question there.
+- **Tokens: one JWKS issuer.** `management-service` is the only process holding a signing key (`JWKS_KEYS_DIR` -> `metap`'s `jwks.LoadKeyDir`:
+  `<kid>.key` files + `signing-kid`); it signs every token (EdDSA, `kid` header) and publishes `/.well-known/jwks.json`. Every other service
+  (and `analytics-api`) verifies through `JWKS_URL` and holds no private key; a non-issuer answers `/auth/login` with `501 not_token_issuer`.
+  Calls between services forward the caller's own token (`RequestContext.ForwardedBearerToken`); never mint one on a caller's behalf. Rotation
+  is live, no restart (the issuer re-reads the key dir; verifiers refetch on an unknown kid and on a timer). RSA (`AUTH_JWT_PUBLIC_KEY_PATH`)
+  is only a cutover fallback for kid-less tokens. Keys live in `m-deploy/keys/` (gitignored, excluded from the image build) and are mounted at
+  runtime; recipe and rotation steps: `m-deploy/README.md`, "Token: một issuer duy nhất".
