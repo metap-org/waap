@@ -98,8 +98,11 @@ Cập nhật 2026-12-06: không còn "một chuỗi decorator ôm mọi thứ". 
 - Phát: `events.Emit(ctx, tx, events.Event{Topic:"billing.plan.changed",...})` trong **cùng
   transaction** với ghi dữ liệu (outbox). Topic dạng `service.thực_thể.sự_kiện`, payload là struct
   có tag json và có version.
-- Nhận: consumer đăng ký subscribe RabbitMQ theo một mẫu duy nhất (hiện có ở
-  `c-config-distributor/subscribe`), luôn kèm resync định kỳ làm đảm bảo hội tụ.
+- Nhận (cập nhật 2026-12-06): consumer có cùng khuôn với HTTP, mẫu ở `c-config-distributor/subscribe`:
+  `routes.go` (queue, mẫu routing key, bộ lọc entity) → `handler.go` (đọc `eventbus.Message`, gọi service)
+  → service. Handler **không** ack/nack: trả `error` và `eventbus.Handle` quyết định: `nil` = ack (kể cả
+  message không thuộc về mình), `eventbus.Permanent(err)` = bỏ, lỗi khác = requeue. Tín hiệu có thể mất thì
+  luôn kèm resync định kỳ làm đảm bảo hội tụ. Handler phải idempotent (`Message.ID` ổn định qua các lần giao lại).
 - Cấm: publish thẳng RabbitMQ; phát event ngoài transaction ghi.
 
 ### 2.9 Gọi ra ngoài (HTTP, DNS, mail)
