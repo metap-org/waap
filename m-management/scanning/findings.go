@@ -36,7 +36,7 @@ type findingsBody struct {
 // created before the job is completed, so a portal user who sees "completed" always sees the
 // findings that go with it.
 func SubmitFindings(w http.ResponseWriter, r *http.Request, state *web.State) {
-	rc := web.RC(r) // the route's gate resolved the caller (MountRoutes)
+	rc := web.RC(r) // the route's gate resolved the caller (Routes)
 	records := state.Crud
 	jobID, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {

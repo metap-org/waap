@@ -36,7 +36,7 @@ gRPC, `OPERATOR_TENANT_ID`, `tenant_id`, `metadata.*`/`control.*` or `waf.waf_*`
 - **Telemetry lives in a-api, not management.** The edge batches to control, control batches into `analytics-api` (ClickHouse, 30-day
   TTL). Management reads it with a short-lived read token it signs (audience `waap-analytics`, 60 s, claims `zoneAccess` and `zones`) and
   serves `waf.security_events` as a read-only read model (`m-analytics.Backend` as an `app.Options.ExternalEntities` entry).
-- **Dev stand-ins** (DNS, SMTP) are the sibling `mockhub` repo (`../../../mockhub` from `m-deploy/`) run on the host (`m-deploy/README.md`); none live here.
+- **Dev stand-ins** (DNS, SMTP) are the sibling `mockhub` repo (`../../mockhub` from `m-deploy/`) run on the host (`m-deploy/README.md`); none live here.
 
 ## Repo structure: 4 planes, 4 deploy cycles
 
@@ -60,7 +60,7 @@ management (zone, DDoS policy or firewall rule changed in the portal)
   -> edge reads Redis directly (many edge nodes share one key)
 ```
 
-**Declared actions** (`RegisterActions` in each domain): `verifyDns`/`testOrigin`/`syncConfigState` (waf.zones), `verifyDns`
+**Declared actions** (each routed in its domain's `routes.go`, same URL `POST /api/{entity}[/{id}]/actions/{action}`): `verifyDns`/`testOrigin`/`syncConfigState` (waf.zones), `verifyDns`
 (waf.domains), `run` (waf.scan_jobs), `test`/`evaluate` (waf.alert_policies), `correlate` (waf.incidents), `enableUnderAttack`/
 `disableUnderAttack`, change-request actions. Each declares `Requires`, `Roles` or `AnyMember`.
 

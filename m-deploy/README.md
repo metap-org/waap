@@ -74,7 +74,10 @@ env của container. Đổi cổng SMTP cho một môi trường: đặt `SMTP_P
 Giới hạn hiện tại: `e-edge` và `a-api` chỉ được import `metap/pkg/kit/*` (stdlib-only) nên chưa đọc
 được file YAML, vẫn chỉ đọc env.
 
-## Trạng thái
+## Trạng thái (lịch sử, 2026-08/09, thời bản Rust)
+
+Mục này và mục `SettingsPage` bên dưới giữ để tra cứu; tên service, đường dẫn và việc "còn thiếu" trong đó
+không còn đúng. Hiện trạng: `../CLAUDE.md` ("Current state").
 
 Backend (Rust, scaffold từ `metap`'s `templates/metap-app`) đã chạy được — **cả 9 entity của
 pillar 1-4 đã đăng ký, build sạch, test qua API thật** (2026-08-30):
@@ -139,6 +142,11 @@ $M down --yes             # rollback 1 migration (mất dữ liệu của cột/
 (cd a-api && go run ./cmd/analytics-api migrate status)   # ClickHouse
 ```
 
+**Migration `0066`–`0069` của metap (2026-12-03/04)** xoá các bảng low-code và fleet-queue, `meta_signups`,
+`meta_tenants`/`meta_tenant_hostnames` và `meta_platform_configs`. Kéo code mới về trên một DB đang chạy thì
+backup (`pg_dump -Fc`) rồi `docker compose build` và `docker compose run --rm management-service migrate up`.
+Rate limit và trần thời gian phiên cho cả process giờ đọc từ biến môi trường lúc khởi động.
+
 **Bảng nghiệp vụ không còn schema `waf`:** chúng là `public.waf_*`, nên DB dựng khi còn schema `waf` cũng phải dựng lại.
 
 **DB dev dựng từ trước ngày 2026-12-01 phải dựng lại** (roadmap 128 P3): `0001_init` của waap và
@@ -159,7 +167,7 @@ Module Go là module gốc của repo (`../go.mod`, `github.com/metap-org/waap`)
 
 ```bash
 # 0. Hạ tầng dùng chung (từ ../../metap)
-(cd ../../metap && docker compose up -d postgres rabbitmq)
+(cd ../../metap && docker compose up -d postgres rabbitmq dragonfly)
 export DATABASE_URL=postgres://metap:metap@localhost:5433/metap
 
 # 1. DB + key + user — chỉ 1 lần cho 1 DB mới (dev-tools nằm ở ../../metap).
@@ -214,11 +222,11 @@ PORT=3000 JWKS_KEYS_DIR=m-deploy/keys/jwks ANALYTICS_URL=http://localhost:3030 \
 và phục vụ chúng cho portal thành entity chỉ-đọc `waf.security_events` (`app.Options.ExternalEntities`). Chạy 2c
 trên host thì đặt `ANALYTICS_URL=http://localhost:3030` cho management-service.
 
-**DNS và email khi dev** (2026-11-27): dùng `mockhub` (`../../../mockhub`), chạy trên host, thay cho
+**DNS và email khi dev** (2026-11-27): dùng `mockhub` (`../../mockhub`), chạy trên host, thay cho
 `dns-mock` và `mail-mock` đã gỡ. `docker-compose.dev.yml` đã trỏ sẵn vào nó (`config/management.dev.yaml`):
 
 ```bash
-cd ../../../mockhub
+cd ../../mockhub
 MOCKHUB__DNS__PORT=15353 MOCKHUB__DNS__SEED_FILE=config/seed.example.json cargo run --release -p mockhub-server
 # DNS :15353 (udp+tcp), SMTP :2525, REST + DoH :8053. Seed có sẵn *.edge.waf.local (EDGE_CNAME_TARGET).
 ```
@@ -255,13 +263,13 @@ Chuyển từ cặp RSA dùng chung cũ sang JWKS mà không đăng xuất ai: g
 `AUTH_JWT_PUBLIC_KEY_PATH` trên mọi service trong 1 vòng TTL session — token RSA
 cũ (không có `kid`) vẫn verify được — rồi bỏ biến đó đi.
 
-Login portal bằng user tạo ở `provision-tenant`. Tài khoản đó là `admin` của tenant (deny-by-default
-không áp lên admin); user khác trong tenant cần policy trước khi làm được gì.
+Login portal bằng user tạo bằng `dev-tools create-user` + `seed-admin` (xem "Chạy local"). Tài khoản đó là
+`admin` system-wide, tức operator (deny-by-default không áp lên admin); user khác cần policy trước khi làm được gì.
 
 Test: `go test ./...` (unit, không cần hạ tầng) và `go test -tags integration ./...` (cần Postgres
 ở `localhost:5433`, mỗi test 1 DB riêng do `metap`'s `pkg/testkit` tạo).
 
-### Frontend (`web/`) chạy trên host
+### Frontend (`m-web/`) chạy trên host
 
 ```bash
 cd m-web
@@ -279,7 +287,7 @@ thẳng `GET /admin/config` và `PUT/DELETE /admin/config/{key}` (`m-web/src/pag
 
 - `Dockerfile` (thư mục này) là recipe Go dùng chung cho mọi binary — `--build-arg
   SERVICE=m-management/cmd/management-service` (hoặc `c-config-distributor/cmd/waf-config-distributor`); image runtime là
-  `alpine:3` + 1 binary tĩnh (~75MB). `web/Dockerfile` build production frontend (nginx).
+  `alpine:3` + 1 binary tĩnh (~75MB). `../m-web/Dockerfile` build production frontend (nginx).
 - **Mọi build dùng `context: ../../` (root `metap-org`)**: `go.mod` có `replace
   github.com/metap-org/metap => ../metap`, nên `metap/` phải nằm trong context (vẫn lấy code
   chưa commit ở `../../metap`, không phải 1 ref đã push); `web/` cần `design-system/`,

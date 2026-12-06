@@ -13,6 +13,7 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/auth/jwks"
 	"github.com/metap-org/metap/pkg/permission/policypg"
 	"github.com/metap-org/metap/pkg/secrets"
@@ -160,14 +161,15 @@ func TestRunScanJobWithNoScannerConfiguredJustQueues(t *testing.T) {
 	require.NoError(t, err)
 	jobID := jobResult.ID
 
-	actions := crud.NewActionRegistry()
-	require.NoError(t, scanning.RegisterActions(scanning.Config{})(state, actions))
-	run := func() (crud.JsonObject, error) {
-		return actions.Invoke(ctx, crud.ActionCall{Entity: "waf.scan_jobs", Name: "run", ID: jobID, RC: rc})
-	}
+	scans := scanning.Service{Records: state.Crud, Sink: action.NewSink(state.Router), Cfg: scanning.Config{}}
+	run := func() (any, error) { return scans.Run(ctx, rc, jobID) }
 
-	data, err := run()
+	out, err := run()
 	require.NoError(t, err)
+	raw, err := json.Marshal(out)
+	require.NoError(t, err)
+	var data map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(raw, &data))
 	require.Equal(t, json.RawMessage("false"), data["dispatched"], "expected dispatched=false with no scanner configured, got %+v", data)
 	var job map[string]any
 	require.NoError(t, json.Unmarshal(data["job"], &job))
@@ -208,7 +210,7 @@ func TestSubmitFindingsCompletesTheJobAndCreatesFindings(t *testing.T) {
 	require.NoError(t, err)
 
 	r := router.New()
-	scanning.MountRoutes(r, state)
+	scanning.Routes(scanning.Config{})(r, state)
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	server := &http.Server{Handler: r}
@@ -285,7 +287,7 @@ func TestSubmitFindingsIsAllOrNothing(t *testing.T) {
 	require.NoError(t, err)
 
 	r := router.New()
-	scanning.MountRoutes(r, state)
+	scanning.Routes(scanning.Config{})(r, state)
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	server := &http.Server{Handler: r}

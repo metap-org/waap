@@ -42,9 +42,9 @@ và **không** tự dựng router.
 | Điểm cắm của metap | Việc nó làm | Ứng dụng cắm gì | Ở đâu (zones) |
 |---|---|---|---|
 | `SubmitEntity` (trong `init()`) | Khai báo entity: metap tạo bảng, route CRUD, kiểm quyền, workflow | Định nghĩa entity | `entities/*.go` |
-| `Options.WrapBackend` | Bọc backend ghi dữ liệu | Chuỗi guard | `zones/guard/` (`backend.go` = chuỗi, mỗi guard một file) |
-| `Options.Actions` | Phục vụ `POST /api/{entity}/actions/{tên}` | Handler từng action | `zones/actions.go` (nối dây) → `netcheck/`, `presets/`, `policy/`, `versions/` (logic) |
-| `Options.Routes` | Route ngoài entity | Chỉ route cho dịch vụ gọi (`/internal/*`, health) | `actions.go` (`MountRoutes`) |
+| `Options.WrapBackend` | Bọc backend ghi dữ liệu | Chỉ chặn ghi `waf.change_requests` và chuyển ghi của entity có service riêng về service | `zones/guard/backend.go`, `zones/config.go` (`GuardedWith`) |
+| `Options.Actions` | Registry action chung của metap | Không dùng: mọi action đã có route riêng | — |
+| `Options.Routes` | Mọi endpoint của domain | `routes.go` mỗi domain: bản ghi (`web.RecordRoutes`), action (`web.CanRunAction`), `/internal/*` | `zones/zone/routes.go`, `scanning/routes.go`, ... |
 | `bootstrap.Submit` | Cấp quyền cho role | Danh sách grant theo persona | `m-bootstrap/personas.go` |
 | `Options.ExternalEntities` | Entity mà dữ liệu ở hệ khác | (chỉ alerting dùng, cho analytics) | `m-management/alerting/cmd/...` |
 
@@ -85,8 +85,9 @@ scan job/incident bằng chính backend. Dependency một chiều: `zones → bi
 Bên trong `zones/`, mỗi thư mục là một lớp, import một chiều từ trên xuống:
 
 ```
-zones/                 nối dây: Config, RegisterActions, Guarded        (chỉ gọi xuống)
-├── guard/             chuỗi decorator của RecordBackend, mỗi guard một file
+zones/                 nối dây: Config, GuardedWith, routes cho policy_versions  (chỉ gọi xuống)
+├── zone/ rule/ domain/ account/ changes/   routes → handler → service của từng entity
+├── guard/             kiểm tra dùng chung (quota, change control, ownership) + decorator mỏng
 ├── presets/           áp bộ rule mẫu (ghi qua guard)
 ├── policy/            validate, export, usage, syncConfigState
 ├── netcheck/          mọi thứ gọi ra mạng: DNS, origin, hostname, SSRF

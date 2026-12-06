@@ -1,4 +1,4 @@
-package guard
+package zone
 
 import (
 	"context"
@@ -15,14 +15,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Unit tests for Backend's create/update guards against metap's generated
-// crudmock.RecordBackend — no database, no sibling service. The real end-to-end behavior (real CrudService,
-// reconciled tables, signed JWT) stays in ../zones_postgres_test.go.
+// Unit tests of the zone service against metap's generated crudmock.RecordBackend: no database. The
+// end-to-end behavior stays in ../zones_postgres_test.go.
 
-func newGuarded(t *testing.T) (*Backend, *crudmock.RecordBackend) {
+func newZones(t *testing.T) (crud.RecordBackend, *crudmock.RecordBackend) {
 	t.Helper()
 	inner := crudmock.NewRecordBackend(t)
-	return New(inner), inner
+	return NewService(Deps{Records: inner}).Backend(), inner
 }
 
 func testRC() *permission.RequestContext {
@@ -41,7 +40,7 @@ func obj(t *testing.T, pairs map[string]any) crud.JsonObject {
 }
 
 func TestCreateZoneReusesTheExistingDomainForItsApex(t *testing.T) {
-	g, inner := newGuarded(t)
+	g, inner := newZones(t)
 	rc := testRC()
 	expectDefaultAccount(inner, rc)
 	domainID := uuid.New()
@@ -57,17 +56,13 @@ func TestCreateZoneReusesTheExistingDomainForItsApex(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// A zone always lands in an account; these tests are about something else, so the tenant already
-// has its default one.
 func expectDefaultAccount(inner *crudmock.RecordBackend, rc *permission.RequestContext) {
 	inner.EXPECT().List(mock.Anything, "waf.accounts", mock.Anything, rc).
 		Return(crud.ListResult{Data: []crud.RecordDto{{ID: uuid.New()}}}, nil)
 }
 
-// A zone added under a domain that is already verified starts verified: the verify action only
-// cascades onto zones that exist when it runs, so without this the new zone could never activate.
 func TestCreateZoneUnderAVerifiedDomainStartsVerified(t *testing.T) {
-	g, inner := newGuarded(t)
+	g, inner := newZones(t)
 	rc := testRC()
 	expectDefaultAccount(inner, rc)
 	domainID := uuid.New()
@@ -84,7 +79,7 @@ func TestCreateZoneUnderAVerifiedDomainStartsVerified(t *testing.T) {
 }
 
 func TestCreateZoneUnderAnUnverifiedDomainDoesNotMarkItVerified(t *testing.T) {
-	g, inner := newGuarded(t)
+	g, inner := newZones(t)
 	rc := testRC()
 	expectDefaultAccount(inner, rc)
 
@@ -101,7 +96,7 @@ func TestCreateZoneUnderAnUnverifiedDomainDoesNotMarkItVerified(t *testing.T) {
 }
 
 func TestCreateZoneCreatesAnUnverifiedDomainWhenNoneExists(t *testing.T) {
-	g, inner := newGuarded(t)
+	g, inner := newZones(t)
 	rc := testRC()
 	expectDefaultAccount(inner, rc)
 	newDomainID := uuid.New()
@@ -119,7 +114,7 @@ func TestCreateZoneCreatesAnUnverifiedDomainWhenNoneExists(t *testing.T) {
 }
 
 func TestCreateZoneSurfacesADomainLookupFailureAsIs(t *testing.T) {
-	g, inner := newGuarded(t)
+	g, inner := newZones(t)
 	rc := testRC()
 	inner.EXPECT().List(mock.Anything, "waf.domains", mock.Anything, rc).
 		Return(crud.ListResult{}, crud.NewServiceError(403, "forbidden"))
@@ -132,7 +127,7 @@ func TestCreateZoneSurfacesADomainLookupFailureAsIs(t *testing.T) {
 }
 
 func TestCreateZoneWithoutHostnameIsLeftToTheRealValidation(t *testing.T) {
-	g, inner := newGuarded(t)
+	g, inner := newZones(t)
 	rc := testRC()
 	data := obj(t, map[string]any{"name": "no hostname"})
 	inner.EXPECT().Create(mock.Anything, "waf.zones", data, rc, (*string)(nil)).
@@ -144,80 +139,9 @@ func TestCreateZoneWithoutHostnameIsLeftToTheRealValidation(t *testing.T) {
 	assert.Equal(t, []string{"required"}, se.FieldErrors["hostname"])
 }
 
-func TestInvalidFirewallMatchConditionIsRejectedBeforeReachingCrud(t *testing.T) {
-	g, _ := newGuarded(t) // no expectations: inner must not be called
-	data := obj(t, map[string]any{"matchCondition": map[string]any{"nonsense": true}})
-
-	for name, call := range map[string]func() (crud.RecordDto, error){
-		"create": func() (crud.RecordDto, error) {
-			return g.Create(context.Background(), "waf.firewall_rules", data, testRC(), nil)
-		},
-		"update": func() (crud.RecordDto, error) {
-			return g.Update(context.Background(), "waf.firewall_rules", uuid.New(), 1, data, testRC(), nil)
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			_, err := call()
-			se, ok := crud.AsServiceError(err)
-			require.True(t, ok, "got %v", err)
-			assert.EqualValues(t, 422, se.Status)
-			assert.Contains(t, se.FieldErrors, "matchCondition")
-		})
-	}
-}
-
-func TestInvalidIPAccessListValueIsRejectedBeforeReachingCrud(t *testing.T) {
-	g, _ := newGuarded(t)
-	data := obj(t, map[string]any{"value": "999.1.1.1/40"})
-
-	_, err := g.Create(context.Background(), "waf.ip_access_lists", data, testRC(), nil)
-	se, ok := crud.AsServiceError(err)
-	require.True(t, ok, "got %v", err)
-	assert.EqualValues(t, 422, se.Status)
-	assert.Equal(t, []string{"not a valid IP address or CIDR"}, se.FieldErrors["value"])
-
-	_, err = g.Update(context.Background(), "waf.ip_access_lists", uuid.New(), 1, data, testRC(), nil)
-	se, ok = crud.AsServiceError(err)
-	require.True(t, ok, "got %v", err)
-	assert.EqualValues(t, 422, se.Status)
-}
-
-func TestValidIPAccessListValuePassesThroughUnchanged(t *testing.T) {
-	g, inner := newGuarded(t)
-	rc := testRC()
-	data := obj(t, map[string]any{"value": "10.0.0.0/8"})
-	// A record with no zone is global, so change control looks at every account.
-	inner.EXPECT().List(mock.Anything, "waf.accounts", mock.Anything, mock.Anything).Return(crud.ListResult{}, nil)
-	inner.EXPECT().Create(mock.Anything, "waf.ip_access_lists", data, rc, (*string)(nil)).
-		Return(crud.RecordDto{ID: uuid.New()}, nil)
-
-	_, err := g.Create(context.Background(), "waf.ip_access_lists", data, rc, nil)
-	require.NoError(t, err)
-}
-
-func TestUnguardedEntitiesPassStraightThrough(t *testing.T) {
-	g, inner := newGuarded(t)
-	rc := testRC()
-	data := obj(t, map[string]any{"threshold": 100})
-	id := uuid.New()
-	// No zone in the data, so change control looks at every account.
-	inner.EXPECT().List(mock.Anything, "waf.accounts", mock.Anything, mock.Anything).Return(crud.ListResult{}, nil)
-	inner.EXPECT().Create(mock.Anything, "waf.ddos_policies", data, rc, (*string)(nil)).
-		Return(crud.RecordDto{ID: id}, nil)
-	inner.EXPECT().Update(mock.Anything, "waf.zones", id, int32(3), data, rc, (*string)(nil)).
-		Return(crud.RecordDto{ID: id}, nil)
-
-	_, err := g.Create(context.Background(), "waf.ddos_policies", data, rc, nil)
-	require.NoError(t, err)
-	_, err = g.Update(context.Background(), "waf.zones", id, 3, data, rc, nil)
-	require.NoError(t, err)
-}
-
-// A zone that scan jobs or incidents still point at cannot be deleted, and the answer names what
-// blocks it. Both entities are read through the same backend as the caller.
 func TestDeleteZoneIsBlockedByWhatStillReferencesIt(t *testing.T) {
 	for _, blocking := range []string{"waf.scan_jobs", "waf.incidents"} {
-		g, inner := newGuarded(t) // inner.Delete must not be reached
+		g, inner := newZones(t) // inner.Delete must not be reached
 		rc := testRC()
 		for _, entity := range []string{"waf.scan_jobs", "waf.incidents"} {
 			result := crud.ListResult{}
@@ -236,9 +160,8 @@ func TestDeleteZoneIsBlockedByWhatStillReferencesIt(t *testing.T) {
 	}
 }
 
-// With nothing pointing at it, the zone is deleted.
 func TestDeleteZoneGoesThroughWhenNothingReferencesIt(t *testing.T) {
-	g, inner := newGuarded(t)
+	g, inner := newZones(t)
 	rc := testRC()
 	id := uuid.New()
 	inner.EXPECT().List(mock.Anything, mock.Anything, mock.Anything, rc).Return(crud.ListResult{}, nil)
@@ -246,53 +169,4 @@ func TestDeleteZoneGoesThroughWhenNothingReferencesIt(t *testing.T) {
 
 	_, err := g.Delete(context.Background(), "waf.zones", id, 1, rc, nil)
 	require.NoError(t, err)
-}
-
-// The account of a rule is its zone's, never the client's: an accountId in the request is dropped
-// when the zone cannot be read or has none, and replaced by the zone's when it has one (audit 08 #7).
-func TestRuleAccountIsTheZonesNotTheClients(t *testing.T) {
-	rc := testRC()
-	zoneID := uuid.New()
-	zoneAccount := uuid.New()
-	forged := uuid.New()
-	rule := func() crud.JsonObject {
-		return obj(t, map[string]any{"zoneId": zoneID.String(), "accountId": forged.String(), "action": "block"})
-	}
-
-	t.Run("zone not readable", func(t *testing.T) {
-		inner := crudmock.NewRecordBackend(t)
-		g := &accountGuard{passthrough{inner}}
-		inner.EXPECT().Get(mock.Anything, "waf.zones", zoneID, rc).Return(crud.GetResult{}, assert.AnError)
-		inner.EXPECT().Create(mock.Anything, "waf.firewall_rules", mock.MatchedBy(func(data crud.JsonObject) bool {
-			_, has := data["accountId"]
-			return !has
-		}), rc, (*string)(nil)).Return(crud.RecordDto{ID: uuid.New()}, nil)
-		_, err := g.Create(context.Background(), "waf.firewall_rules", rule(), rc, nil)
-		require.NoError(t, err)
-	})
-
-	t.Run("zone with no account", func(t *testing.T) {
-		inner := crudmock.NewRecordBackend(t)
-		g := &accountGuard{passthrough{inner}}
-		inner.EXPECT().Get(mock.Anything, "waf.zones", zoneID, rc).
-			Return(crud.GetResult{Record: crud.RecordDto{Data: crud.JsonObject{}}}, nil)
-		inner.EXPECT().Create(mock.Anything, "waf.firewall_rules", mock.MatchedBy(func(data crud.JsonObject) bool {
-			_, has := data["accountId"]
-			return !has
-		}), rc, (*string)(nil)).Return(crud.RecordDto{ID: uuid.New()}, nil)
-		_, err := g.Create(context.Background(), "waf.firewall_rules", rule(), rc, nil)
-		require.NoError(t, err)
-	})
-
-	t.Run("zone with an account", func(t *testing.T) {
-		inner := crudmock.NewRecordBackend(t)
-		g := &accountGuard{passthrough{inner}}
-		inner.EXPECT().Get(mock.Anything, "waf.zones", zoneID, rc).
-			Return(crud.GetResult{Record: crud.RecordDto{Data: obj(t, map[string]any{"accountId": zoneAccount.String()})}}, nil)
-		inner.EXPECT().Create(mock.Anything, "waf.firewall_rules", mock.MatchedBy(func(data crud.JsonObject) bool {
-			return string(data["accountId"]) == `"`+zoneAccount.String()+`"`
-		}), rc, (*string)(nil)).Return(crud.RecordDto{ID: uuid.New()}, nil)
-		_, err := g.Create(context.Background(), "waf.firewall_rules", rule(), rc, nil)
-		require.NoError(t, err)
-	})
 }
