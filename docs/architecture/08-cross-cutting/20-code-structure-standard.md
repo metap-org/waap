@@ -36,17 +36,18 @@ Mỗi mục: **cách chuẩn** (điểm mở có sẵn của metap), **cấm**.
 - Cấm: tạo bảng/migration tay cho entity; field trùng tên cột hệ thống.
 
 ### 2.2 Router / endpoint
-- Mọi thao tác do người dùng gọi: **action khai báo** trên entity (`EntityDefinition.Actions`) +
-  `RegisterActions`, phục vụ ở `POST /api/{entity}[/{id}]/actions/{action}`. CRUD do metap lo.
-- Route tự viết (`Options.Routes`/`MountRoutes`) **chỉ** cho người gọi không phải người dùng:
-  `/internal/*` giữa service, webhook, ingest, health. Không gắn quyền entity vào đó (xem 2.8).
-- Cấm: route REST song song cho một action đã khai báo; tự dựng `chi.NewRouter`/`ServeMux`.
+- Cập nhật 2026-12-06: mỗi domain có `routes.go` liệt kê **mọi** endpoint của nó (`Options.Routes`):
+  bản ghi chuẩn qua `web.RecordRoutes`, action khai báo ở đúng URL cũ
+  `POST /api/{entity}[/{id}]/actions/{action}` bằng `web.CanRunAction`. Action vẫn phải khai báo trên
+  entity (`EntityDefinition.Actions`) để metadata/portal biết; không còn `RegisterActions`.
+- Route `/internal/*` (scanner callback, ingest) cũng nằm ở đó, không gắn quyền entity (xem 2.8).
+- Cấm: hai đường cho cùng một action; tự dựng `chi.NewRouter`/`ServeMux` (dùng `kit/httpx/router`).
 
 ### 2.3 Handler
-- Một chữ ký: `crud.ActionHandler func(ctx, crud.ActionCall) (crud.JsonObject, error)`.
-  Handler mỏng: đọc `call.Input`, gọi **hàm nghiệp vụ**, trả `crud.ToObject(kết quả)`.
-- Hàm nghiệp vụ là hàm thường `(ctx, backend, rc, tham số) (kết quả, error)`, test được không cần
-  HTTP. Handler không chứa `if` nghiệp vụ.
+- Cập nhật 2026-12-06: handler là `func(w, r)` chỉ làm HTTP: `web.RecordID`, `web.DecodeActionInput`
+  (strict, `{"input":{...}}`), gọi **service**, trả bằng `web.Respond`. Không chứa `if` nghiệp vụ.
+- Service là kiểu thường với phương thức `(ctx, rc, tham số) (kết quả, error)`, test được không cần
+  HTTP; bước nhiều phần dùng `action.NewUnit` (`Step`, `AuditEntry`, `Close`).
 - Lỗi: `crud.ServiceError` + mã trong `kit/errcode` hoặc `model`; lỗi khác là 500. Cấm viết
   `{"error":...}` bằng tay.
 - Cấm: handler dựng `GuardedZonesBackend`, client, đọc env mỗi lần gọi (đưa vào dây nối ở `cmd`).
@@ -59,11 +60,25 @@ Mỗi mục: **cách chuẩn** (điểm mở có sẵn của metap), **cấm**.
 - Dữ liệu của service khác: `recordclient` (REST, chuyển tiếp token người gọi).
 - Cấm: SQL/`pgx` trực tiếp trong service sản phẩm; đọc bảng của service khác.
 
-### 2.5 Ràng buộc, kiểm tra, side-effect khi ghi (guard)
-- Một điểm mở: `Options.WrapBackend` (decorator của `RecordBackend`). Chỉ **một** chuỗi decorator
-  cho mỗi service, mỗi decorator một việc (validate, quota, version, account), ghép ở `cmd`.
-- Cấm: guard nằm rải trong handler; một "backend khổng lồ" gom mọi thứ như `GuardedZonesBackend`
-  hiện tại.
+### 2.5 Ràng buộc, kiểm tra, side-effect khi ghi
+Cập nhật 2026-12-06: không còn "một chuỗi decorator ôm mọi thứ". Một lần ghi đi theo đường
+`routes.go` → `handler.go` → `service.go` → record service của metap; kiểm tra nằm ở **service**, đánh số theo thứ tự chạy.
+- **Service là nơi có ràng buộc.** Ví dụ tạo rule (`zones/rule`): 1. quota (`guard.Quota.Within`) →
+  2. validate (`rule/validate.go`) → 3. change control → 4. ghi → 5. ghi version. Đọc từ trên xuống là
+  biết thứ tự; không có bước nào ẩn trong một lớp bọc.
+- **Kiểm tra dùng chung ở `zones/guard`** là hàm/kiểu thường, service gọi tường minh: `Quota`/`Locker`,
+  `ChangeControl`, `Publishing`/`IsPublishing`, `CheckTrafficSettings`, `RefuseOwnershipClaims`,
+  `ApproverCounter`. Không thêm kiểm tra vào đây nếu chỉ một service dùng: để trong service đó.
+- **Decorator `Options.WrapBackend` chỉ còn hai việc:** (1) từ chối client ghi `waf.change_requests`
+  (chỉ action của nó được ghi); (2) chuyển ghi của các entity có service riêng (zones, domains, accounts,
+  rule) về đúng service qua `Backend()`/`WithEntity`, để preset, change request và test ghi qua
+  backend đã bọc vẫn đi cùng logic với route. Thêm entity mới có service riêng: viết service + `Backend()`,
+  đăng ký trong `zones.GuardedWith`; **không** thêm một decorator mới.
+- **Phân quyền ở route**, không ở service: `routes.go` gắn middleware theo từng động từ
+  (`web.CanRead/CanCreate/…`, `web.CanRunAction` cho action). `TestRoutesHaveAnAccessRule` và
+  `routes_test.go` chặn route thiếu quy tắc truy cập, nhưng **không** bắt được việc gắn sai nhóm quyền: xem lại bằng mắt khi thêm route.
+- Cấm: kiểm tra nghiệp vụ trong handler; một backend khổng lồ gom mọi thứ; quên đăng ký service vào
+  `GuardedWith` (ghi qua REST sẽ bỏ qua logic).
 
 ### 2.6 Phân quyền
 - Quyền cấp bằng grant khai báo: `bootstrap.Submit` (role persona) + policy ABAC
@@ -105,6 +120,8 @@ Mỗi mục: **cách chuẩn** (điểm mở có sẵn của metap), **cấm**.
   `app.Main`. Không logic.
 
 ## 3. Hiện trạng lệch chuẩn (bằng chứng trong code)
+
+> Lịch sử, đến 2026-11. Từ 2026-12-06 các điểm #1-#4 và #11 đã được thay bằng routes → handler → service (xem 2.2, 2.3, 2.5); bảng và mục "Đã làm" dưới đây giữ nguyên để biết vì sao.
 
 | # | Hiện trạng | Mục chuẩn |
 |---|---|---|
@@ -185,15 +202,18 @@ Kèm một service mẫu nhỏ làm chuẩn để sao chép.
 
 ## 6. Cấu trúc thư mục một service sản phẩm (nhẹ, bám nền tảng)
 
+Cập nhật 2026-12-06, theo `m-management/` (mỗi domain một package, hoặc một thư mục con cho mỗi entity có service riêng như `zones/zone`, `zones/rule`):
+
 ```
-m-<service>/
-  cmd/<service>/main.go   chỉ dây nối: Config → app.Options
-  entities/               khai báo entity (đã có)
-  actions.go              RegisterActions: bảng (entity, action, handler mỏng)
-  <usecase>.go            hàm nghiệp vụ thuần, mỗi use case một file (versions, quota, onboarding)
-  guards/                 mỗi decorator RecordBackend một file
-  clients/                client tới service khác, dùng client chuẩn ở 2.9
-  config.go               struct Config, đọc env một lần
+m-management/<domain>/
+  entities/               khai báo entity (không logic)
+  routes.go               mọi endpoint của domain: web.RecordRoutes + route action, quyền gắn theo từng route
+  handler.go              chỉ HTTP: đọc request, gọi service, web.Respond
+  service.go              nghiệp vụ, các bước đánh số; test được không cần HTTP
+  <usecase>.go            logic dài tách riêng (run.go, evaluate.go, verify.go ...)
+  config.go               struct Config, đọc env một lần ở cmd/
+  guard/ (zones)          kiểm tra dùng chung nhiều service (quota, change control, ownership)
+cmd/management-service/main.go   chỉ dây nối: Config → app.Options (Routes, WrapBackend, ExternalEntities)
 ```
 
 Chỉ tách thành thư mục con khi một service vượt khoảng 15 file hoặc có hai nhóm use case độc lập.

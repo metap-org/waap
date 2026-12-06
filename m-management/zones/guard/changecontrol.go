@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/crud"
@@ -21,9 +20,6 @@ import (
 
 // ---- change control ----------------------------------------------------------------------------
 
-// MaxEmergencyRuleLife is how long a rule created without a change request may live (BR-6).
-const MaxEmergencyRuleLife = 72 * time.Hour
-
 type publishingKey struct{}
 
 // Publishing marks the context a change request applies its operations under, so they pass change
@@ -32,7 +28,8 @@ func Publishing(ctx context.Context) context.Context {
 	return context.WithValue(ctx, publishingKey{}, true)
 }
 
-func isPublishing(ctx context.Context) bool { v, _ := ctx.Value(publishingKey{}).(bool); return v }
+// IsPublishing says whether ctx was marked by Publishing.
+func IsPublishing(ctx context.Context) bool { v, _ := ctx.Value(publishingKey{}).(bool); return v }
 
 // ChangeControl is how a change reaches the zone: its account's setting. uuid.Nil asks about the
 // global records, which reach every zone: the strictest setting of any open account. It is off
@@ -99,8 +96,8 @@ func offWhenMissing(err error) (string, error) {
 // policy of a zone whose account has change control on, except the emergency channel: creating a
 // temporary rule that only restricts, and removing a temporary one.
 // Global records are under control as soon as any open account is. The zone settings that change
-// what the edge does (ZoneTrafficSettings) are under control too; pausing a zone is not, being part of
-// the emergency channel (BR-6). Rollback is checked by its action, which does not write through here.
+// what the edge does (ZoneTrafficSettings) are under control too, checked by the zone service
+// (CheckTrafficSettings); pausing a zone is not, being part of the emergency channel (BR-6). Rollback is checked by its action, which does not write through here.
 //
 // Not covered: switching change control off, deleting a zone, and moving a zone to another account
 // (all need rights only an admin has, and are audited).
@@ -124,12 +121,13 @@ func changedSettings(current, data crud.JsonObject) []string {
 	return out
 }
 
-// requireForZone gates an update of a zone's traffic settings.
-func (g *changeControlGuard) requireForZone(ctx context.Context, id uuid.UUID, data crud.JsonObject, rc *permission.RequestContext) error {
-	if isPublishing(ctx) || !slices.ContainsFunc(ZoneTrafficSettings, func(f string) bool { _, ok := data[f]; return ok }) {
+// CheckTrafficSettings refuses a direct change of a zone's traffic settings while its account has
+// change control on. A change request being published passes (Publishing).
+func CheckTrafficSettings(ctx context.Context, records crud.RecordBackend, id uuid.UUID, data crud.JsonObject, rc *permission.RequestContext) error {
+	if IsPublishing(ctx) || !slices.ContainsFunc(ZoneTrafficSettings, func(f string) bool { _, ok := data[f]; return ok }) {
 		return nil
 	}
-	got, err := g.inner.Get(ctx, model.Zones, id, rc)
+	got, err := records.Get(ctx, model.Zones, id, rc)
 	if err != nil {
 		return err
 	}
@@ -137,7 +135,7 @@ func (g *changeControlGuard) requireForZone(ctx context.Context, id uuid.UUID, d
 	if len(changed) == 0 {
 		return nil
 	}
-	mode, err := ChangeControl(ctx, g.inner, id, rc)
+	mode, err := ChangeControl(ctx, records, id, rc)
 	if err != nil || mode == model.ChangeControlOff {
 		return err
 	}
@@ -149,49 +147,12 @@ func (g *changeControlGuard) Create(ctx context.Context, entity string, data cru
 	if entity == model.ChangeRequests {
 		return crud.RecordDto{}, errChangeRequestReadOnly()
 	}
-	if versions.IsVersioned(entity) && !isPublishing(ctx) {
-		zoneID := versions.ZoneOfRule(data)
-		var emergency exemption
-		if isEmergencyRule(entity, data, time.Now()) {
-			emergency = func() (bool, error) {
-				renews, err := renewsTemporaryRule(ctx, g.inner, zoneID, entity, data, rc)
-				return !renews, err
-			}
-		}
-		if err := g.require(ctx, zoneID, rc, emergency); err != nil {
-			return crud.RecordDto{}, err
-		}
-	}
 	return g.inner.Create(ctx, entity, data, rc, reason)
 }
 
 func (g *changeControlGuard) Update(ctx context.Context, entity string, id uuid.UUID, expectedVersion int32, data crud.JsonObject, rc *permission.RequestContext, reason *string) (crud.RecordDto, error) {
 	if entity == model.ChangeRequests {
 		return crud.RecordDto{}, errChangeRequestReadOnly()
-	}
-	if entity == model.Zones {
-		if err := g.requireForZone(ctx, id, data, rc); err != nil {
-			return crud.RecordDto{}, err
-		}
-	}
-	if versions.IsVersioned(entity) && !isPublishing(ctx) {
-		got, err := g.inner.Get(ctx, entity, id, rc)
-		if err != nil {
-			return crud.RecordDto{}, err
-		}
-		// Both ends: the zone the rule is in, and the one the update would move it to. Extending a
-		// temporary rule is not an emergency (BR-6), so no update is.
-		from := versions.ZoneOfRule(got.Record.Data)
-		if err := g.require(ctx, from, rc, nil); err != nil {
-			return crud.RecordDto{}, err
-		}
-		if _, moves := data[model.FieldZoneID]; moves {
-			if to := versions.ZoneOfRule(data); to != from {
-				if err := g.require(ctx, to, rc, nil); err != nil {
-					return crud.RecordDto{}, err
-				}
-			}
-		}
 	}
 	return g.inner.Update(ctx, entity, id, expectedVersion, data, rc, reason)
 }
@@ -200,12 +161,6 @@ func (g *changeControlGuard) Transition(ctx context.Context, entity string, id u
 	if entity == model.ChangeRequests {
 		return crud.RecordDto{}, errChangeRequestReadOnly()
 	}
-	// A transition can carry field values too.
-	if entity == model.Zones {
-		if err := g.requireForZone(ctx, id, data, rc); err != nil {
-			return crud.RecordDto{}, err
-		}
-	}
 	return g.inner.Transition(ctx, entity, id, action, expectedVersion, data, rc, reason)
 }
 
@@ -213,60 +168,7 @@ func (g *changeControlGuard) Delete(ctx context.Context, entity string, id uuid.
 	if entity == model.ChangeRequests {
 		return crud.RecordDto{}, errChangeRequestReadOnly()
 	}
-	if versions.IsVersioned(entity) && !isPublishing(ctx) {
-		got, err := g.inner.Get(ctx, entity, id, rc)
-		if err != nil {
-			return crud.RecordDto{}, err
-		}
-		expires, _ := jx.AsString(got.Record.Data[model.FieldExpiresAt])
-		var lifting exemption
-		if expires != "" {
-			lifting = func() (bool, error) { return true, nil }
-		}
-		if err := g.require(ctx, versions.ZoneOfRule(got.Record.Data), rc, lifting); err != nil {
-			return crud.RecordDto{}, err
-		}
-	}
 	return g.inner.Delete(ctx, entity, id, expectedVersion, rc, reason)
-}
-
-// exemption says whether a write may skip the change request; asked only when control is on.
-type exemption func() (bool, error)
-
-func (g *changeControlGuard) require(ctx context.Context, zoneID uuid.UUID, rc *permission.RequestContext, exempt exemption) error {
-	mode, err := ChangeControl(ctx, g.inner, zoneID, rc)
-	if err != nil || mode == model.ChangeControlOff {
-		return err
-	}
-	if exempt != nil {
-		if ok, err := exempt(); err != nil || ok {
-			return err
-		}
-	}
-	why := "This zone's account requires a change request for this change."
-	if zoneID == uuid.Nil {
-		why = "An account has change control on, so a global rule needs a change request."
-	}
-	return crud.NewServiceErrorMsg(http.StatusConflict, model.ErrChangeRequestRequired,
-		why+" Only a temporary rule that blocks, challenges or logs (at most 72 hours, and not one the zone had in the last 72) can be added directly.")
-}
-
-// isEmergencyRule: a new rule that expires within MaxEmergencyRuleLife and cannot let more through.
-func isEmergencyRule(entity string, data crud.JsonObject, now time.Time) bool {
-	raw, _ := jx.AsString(data[model.FieldExpiresAt])
-	expires, err := time.Parse(time.RFC3339, raw)
-	if err != nil || !expires.After(now) || expires.After(now.Add(MaxEmergencyRuleLife)) {
-		return false
-	}
-	switch entity {
-	case model.FirewallRules:
-		action, _ := jx.AsString(data[model.FieldAction])
-		return action == "block" || action == "challenge" || action == "log"
-	case model.IPAccessLists:
-		typ, _ := jx.AsString(data[model.FieldType])
-		return typ == "blacklist"
-	}
-	return false
 }
 
 func errChangeRequestReadOnly() error {

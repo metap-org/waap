@@ -14,7 +14,7 @@ import (
 // unless it was registered through an access gate. This is that inventory for this service's routes.
 func TestRoutesHaveAnAccessRule(t *testing.T) {
 	r := router.New()
-	scanning.MountRoutes(r, &web.State{})
+	scanning.Routes(scanning.Config{})(r, &web.State{})
 	assert.NotEmpty(t, r.Routes())
 	assert.Empty(t, web.RoutesWithoutOneAccessRule(r))
 }

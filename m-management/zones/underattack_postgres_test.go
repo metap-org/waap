@@ -8,8 +8,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/permission"
+	"github.com/metap-org/waap/m-management/zones/zone"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -35,19 +37,23 @@ func (f *changeFixture) activate() {
 
 func (f *changeFixture) underAttack(name string, rc *permission.RequestContext, input any) (*time.Time, error) {
 	f.t.Helper()
-	in := crud.JsonObject{}
+	var in struct {
+		Hours int `json:"hours"`
+	}
 	if input != nil {
 		require.NoError(f.t, json.Unmarshal(jsonMarshal(f.t, input), &in))
 	}
-	res, err := f.actions.Invoke(f.ctx, crud.ActionCall{Entity: "waf.zones", Name: name, ID: f.zone.ID, RC: rc, Input: in})
-	if err != nil {
-		return nil, err
+	service := zone.NewService(zone.Deps{
+		Records: f.state.Crud, Editors: zone.RuleEditors{Permissions: f.state.Permissions}, Sink: action.NewSink(f.state.Router),
+	})
+	var view zone.UnderAttackView
+	var err error
+	if name == "enableUnderAttack" {
+		view, err = service.EnableUnderAttack(f.ctx, rc, f.zone.ID, in.Hours)
+	} else {
+		view, err = service.DisableUnderAttack(f.ctx, rc, f.zone.ID)
 	}
-	var out struct {
-		Until *time.Time `json:"underAttackUntil"`
-	}
-	require.NoError(f.t, json.Unmarshal(jsonMarshal(f.t, res), &out))
-	return out.Until, nil
+	return view.Until, err
 }
 
 // storedUntil is the end time as a client, the compiler included, reads it back.

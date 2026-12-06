@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission/policypg"
 	"github.com/metap-org/metap/pkg/secrets"
 	"net/http"
@@ -115,19 +116,34 @@ func jsonMarshal(t *testing.T, v any) json.RawMessage {
 	return b
 }
 
-// invoke runs a declared action through the action registry, as the portal's
-// POST /api/{entity}/actions/{action} does, and returns its result as plain JSON values.
+// invoke runs an alerting action through the service, as its route does, and returns its result as plain JSON values.
 func invoke(t *testing.T, state *web.State, analyticsURL string, call crud.ActionCall) map[string]any {
 	t.Helper()
-	actions := crud.NewActionRegistry()
-	require.NoError(t, alerting.RegisterActions(alerting.Config{AnalyticsURL: analyticsURL, AllowPrivateTargets: true})(state, actions))
-	out, err := actions.Invoke(context.Background(), call)
+	svc := alertingService(state, alerting.Config{AnalyticsURL: analyticsURL, AllowPrivateTargets: true})
+	var out any
+	var err error
+	switch call.Name {
+	case "correlate":
+		var in alerting.CorrelateInput
+		raw, merr := json.Marshal(call.Input)
+		require.NoError(t, merr)
+		require.NoError(t, json.Unmarshal(raw, &in))
+		out, err = svc.Correlate(context.Background(), call.RC, in)
+	case "evaluate":
+		out, err = svc.Evaluate(context.Background(), call.RC)
+	default:
+		t.Fatalf("unknown action %q", call.Name)
+	}
 	require.NoError(t, err)
 	raw, err := json.Marshal(out)
 	require.NoError(t, err)
 	var data map[string]any
 	require.NoError(t, json.Unmarshal(raw, &data))
 	return data
+}
+
+func alertingService(state *web.State, cfg alerting.Config) alerting.Service {
+	return alerting.Service{Records: state.Crud, Sink: action.NewSink(state.Router), Cfg: cfg, State: state}
 }
 
 func doPost(t *testing.T, url, token string, body []byte) *http.Response {
@@ -357,11 +373,9 @@ func TestTestAlertPolicySendsAndRecordsANotification(t *testing.T) {
 	require.NoError(t, err)
 	policyID := policyResult.ID
 
-	actions := crud.NewActionRegistry()
-	require.NoError(t, alerting.RegisterActions(alerting.Config{AllowPrivateTargets: true})(state, actions))
-	data, err := actions.Invoke(ctx, crud.ActionCall{Entity: "waf.alert_policies", Name: "test", ID: policyID, RC: rc})
+	data, err := alertingService(state, alerting.Config{AllowPrivateTargets: true}).Test(ctx, rc, policyID)
 	require.NoError(t, err)
-	require.Equal(t, json.RawMessage("true"), data["delivered"], "expected delivered=true, got %+v", data)
+	require.Equal(t, true, data["delivered"], "expected delivered=true, got %+v", data)
 
 	notifications, err := state.Crud.List(ctx, "waf.alert_notifications", listAllInput(), rc)
 	require.NoError(t, err, "expected exactly 1 notification row, got %v / %+v", err, notifications)

@@ -13,7 +13,7 @@ import (
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/kit/errcode"
-	"github.com/metap-org/metap/pkg/web"
+	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/model"
 )
 
@@ -51,7 +51,8 @@ func occurredAtOrFallback(event crud.RecordDto) time.Time {
 	return event.CreatedAt.UTC()
 }
 
-type correlateBody struct {
+// CorrelateInput is the input of waf.incidents.correlate; every field is optional.
+type CorrelateInput struct {
 	WindowMinutes *int64  `json:"windowMinutes"`
 	Threshold     *int    `json:"threshold"`
 	ZoneID        *string `json:"zoneId"`
@@ -71,7 +72,7 @@ type zoneIPKey struct {
 	sourceIP string
 }
 
-// correlateIncidents is the action waf.incidents.correlate — groups recent events by
+// Correlate is the action waf.incidents.correlate — groups recent events by
 // (zoneId, sourceIp) and opens one Incident per group above the threshold.
 //
 // Deduplication is by "is there already an open incident for this zone with this source IP in
@@ -79,8 +80,8 @@ type zoneIPKey struct {
 // doesn't copy them), so the title carries the key. Crude but stable, and it keeps a re-run
 // idempotent — which matters because this is scheduled, so it WILL run again over the same
 // events.
-func correlateIncidents(ctx context.Context, a *action.Ctx, cfg Config, state *web.State, body correlateBody) (correlation, error) {
-	rc := a.RC
+func (s Service) Correlate(ctx context.Context, rc *permission.RequestContext, body CorrelateInput) (correlation, error) {
+	cfg, state := s.Cfg, s.State
 	windowMinutes := int64(defaultWindowMinutes)
 	if body.WindowMinutes != nil {
 		windowMinutes = *body.WindowMinutes
@@ -130,12 +131,16 @@ func correlateIncidents(ctx context.Context, a *action.Ctx, cfg Config, state *w
 	skipped := 0
 	// Reading the open incidents and opening the new ones is one step: a sweep that fails part-way
 	// opens none, instead of some of them (the events themselves were read above, outside it).
-	if err := a.Step(ctx, "open incidents", func(ctx context.Context) error {
+	unit, err := action.NewUnit(s.Sink, rc)
+	if err != nil {
+		return correlation{}, err
+	}
+	if err := unit.Step(ctx, "open incidents", func(ctx context.Context) error {
 		for key, count := range groups {
 			if count < threshold {
 				continue
 			}
-			existing, err := listRecords(ctx, a.Records, model.Incidents,
+			existing, err := listRecords(ctx, s.Records, model.Incidents,
 				[][2]string{{model.FieldZoneID, key.zoneID}, {model.FieldStatus, model.IncidentOpen}}, recordScanLimit, rc)
 			if err != nil {
 				return err
@@ -158,7 +163,7 @@ func correlateIncidents(ctx context.Context, a *action.Ctx, cfg Config, state *w
 				model.FieldSeverity:   jsonStr(severityFor(count)),
 				model.FieldEventCount: json.RawMessage(fmt.Sprintf("%d", count)),
 			}
-			result, err := a.Records.Create(ctx, model.Incidents, data, rc, nil)
+			result, err := s.Records.Create(ctx, model.Incidents, data, rc, nil)
 			if err != nil {
 				return err
 			}
@@ -169,5 +174,5 @@ func correlateIncidents(ctx context.Context, a *action.Ctx, cfg Config, state *w
 		return correlation{}, err
 	}
 
-	return correlation{ScannedEvents: len(events), CreatedIncidents: created, SkippedExisting: skipped, WindowMinutes: windowMinutes, Threshold: threshold}, nil
+	return correlation{ScannedEvents: len(events), CreatedIncidents: created, SkippedExisting: skipped, WindowMinutes: windowMinutes, Threshold: threshold}, unit.Close(ctx)
 }

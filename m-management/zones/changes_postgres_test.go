@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/auth/identity"
 	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/permission"
@@ -19,6 +20,7 @@ import (
 	"github.com/metap-org/waap/m-management/zones"
 	"github.com/metap-org/waap/m-management/zones/changes"
 	"github.com/metap-org/waap/m-management/zones/guard"
+	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -27,7 +29,6 @@ type changeFixture struct {
 	t       *testing.T
 	ctx     context.Context
 	backend *guard.Backend
-	actions *crud.ActionRegistry
 	state   *web.State
 	pool    *pgxpool.Pool
 	// admin and second are two tenant admins; viewer holds a role with no rights on the policy.
@@ -46,11 +47,10 @@ func newChangeFixture(t *testing.T) *changeFixture {
 	state, _ := newTestState(t, pool, registry)
 
 	f := &changeFixture{
-		t: t, state: state, pool: pool, ctx: context.Background(), backend: zones.Guarded(state.Crud, nil, state.Router), actions: crud.NewActionRegistry(),
+		t: t, state: state, pool: pool, ctx: context.Background(), backend: zones.Guarded(state.Crud, nil, state.Router),
 		admin: adminContext(tenantID, userID), second: adminContext(tenantID, secondID),
 		viewer: &permission.RequestContext{TenantID: tenantID.String(), UserID: uuid.NewString(), Roles: []string{"viewer"}, HasRoles: true},
 	}
-	require.NoError(t, zones.RegisterActions(zones.Config{}, nil)(state, f.actions))
 	apex := freshApex(t)
 	t.Cleanup(func() {
 		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE apex_domain = $1", apex)
@@ -72,18 +72,53 @@ func (f *changeFixture) control(mode string) {
 	require.NoError(f.t, err)
 }
 
+// changeService is the change request service the way routes.go builds it, over the fixture's backend.
+func (f *changeFixture) changeService() changes.Service {
+	return changes.Service{
+		Records: f.state.Crud, Policy: f.backend, Permissions: f.state.Permissions,
+		Locks: f.state.Router, Sink: action.NewSink(f.state.Router),
+	}
+}
+
+// invoke calls the change action name as rc, with input as the client would send it.
 func (f *changeFixture) invoke(entity, name string, id uuid.UUID, rc *permission.RequestContext, input any) (changes.Outcome, error) {
 	f.t.Helper()
-	in := crud.JsonObject{}
+	raw := []byte("{}")
 	if input != nil {
-		require.NoError(f.t, json.Unmarshal(jsonMarshal(f.t, input), &in))
+		raw = jsonMarshal(f.t, input)
 	}
-	var out changes.Outcome
-	res, err := f.actions.Invoke(f.ctx, crud.ActionCall{Entity: entity, Name: name, ID: id, RC: rc, Input: in})
-	if err == nil {
-		require.NoError(f.t, json.Unmarshal(jsonMarshal(f.t, res), &out))
+	into := func(dst any) { f.t.Helper(); require.NoError(f.t, json.Unmarshal(raw, dst)) }
+	svc := f.changeService()
+	switch name {
+	case model.ActionCreateChange:
+		var in changes.ProposeInput
+		into(&in)
+		return svc.Propose(f.ctx, rc, id, in)
+	case model.ActionCreateGlobalChange:
+		var in changes.ProposeInput
+		into(&in)
+		return svc.ProposeGlobal(f.ctx, rc, in)
+	case model.ActionReviseChange:
+		var in changes.ReviseInput
+		into(&in)
+		return svc.Revise(f.ctx, rc, id, in)
+	case model.ActionSubmitChange:
+		return svc.Submit(f.ctx, rc, id)
+	case model.ActionApproveChange:
+		var in changes.DecideInput
+		into(&in)
+		return svc.Approve(f.ctx, rc, id, in)
+	case model.ActionRejectChange:
+		var in changes.DecideInput
+		into(&in)
+		status, err := svc.Reject(f.ctx, rc, id, in)
+		return changes.Outcome{ID: status.ID, Status: status.Status}, err
+	case model.ActionCancelChange:
+		status, err := svc.Cancel(f.ctx, rc, id)
+		return changes.Outcome{ID: status.ID, Status: status.Status}, err
 	}
-	return out, err
+	f.t.Fatalf("no change action %s on %s", name, entity)
+	return changes.Outcome{}, nil
 }
 
 func (f *changeFixture) propose(rc *permission.RequestContext, ops ...map[string]any) (changes.Outcome, error) {
@@ -347,7 +382,7 @@ func TestConcurrentApprovalsPublishOne(t *testing.T) {
 	errs := make(chan error, len(ids))
 	for _, id := range ids {
 		go func() {
-			_, err := f.actions.Invoke(f.ctx, crud.ActionCall{Entity: "waf.change_requests", Name: "approve", ID: id, RC: f.second, Input: crud.JsonObject{}})
+			_, err := f.changeService().Approve(f.ctx, f.second, id, changes.DecideInput{})
 			errs <- err
 		}()
 	}
@@ -561,7 +596,7 @@ func TestUnderChangeControlRollbackOnlyReturnsToApprovedStates(t *testing.T) {
 			var n int
 			require.NoError(t, json.Unmarshal(v.Data["number"], &n))
 			if n == number {
-				_, err := f.actions.Invoke(f.ctx, crud.ActionCall{Entity: "waf.policy_versions", Name: "rollback", ID: v.ID, RC: f.admin, Input: crud.JsonObject{}})
+				_, err := zones.Rollbacks{Records: f.state.Crud, Sink: action.NewSink(f.state.Router)}.Rollback(f.ctx, f.admin, v.ID)
 				return err
 			}
 		}
@@ -614,7 +649,7 @@ func TestTheEmergencyChannelDoesNotRenew(t *testing.T) {
 func TestFourEyesNeedsTwoPeopleWhoCanApprove(t *testing.T) {
 	f := newChangeFixture(t)
 	tenant := uuid.MustParse(f.admin.TenantID)
-	f.backend.WithApprovers(zones.Approvers(f.state))
+	f.backend = zones.GuardedWith(f.state.Crud, nil, f.state.Router, zones.Approvers(f.state))
 	member := func(roles ...string) uuid.UUID {
 		m, _, err := identity.AddMember(f.ctx, f.pool, identity.NewMember{TenantID: tenant, Email: uuid.NewString() + "@example.test", Password: "A-long-test-password-1"})
 		require.NoError(t, err)

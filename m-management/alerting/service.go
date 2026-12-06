@@ -1,0 +1,39 @@
+// Layer: APP · service. The alerting domain's operations beyond a record's own CRUD.
+
+// The alerting domain's operations beyond generic CRUD.
+//
+// Two of the things the product spec lists as needing real code live here, and both for the
+// same reason: they are decisions over a SET of records, not a read or write of one record, so
+// no metadata-driven CRUD route can generate them.
+//
+//   - the action waf.incidents.correlate (correlate.go): turns recent SecurityEvents into Incidents
+//     using the static v1 rule: same zoneId + same sourceIp inside a 15-minute window, threshold
+//     events or more. Static, not per-tenant configurable.
+//   - the action waf.alert_policies.evaluate (evaluate.go): the AlertPolicy side: "N events in M
+//     minutes on the same zone" (counted per zone, never summed across zones), producing an
+//     AlertNotification per firing.
+//
+// SecurityEvents live in the Analytics plane (ClickHouse), not here: both sweeps read them through
+// its query API with a system-wide read token signed for the run (ANALYTICS_URL), with the time
+// window pushed into the query. Retention is ClickHouse's table TTL.
+//
+// Both are actions rather than background loops so a schedule can drive them while a portal
+// user/operator can also trigger one on demand.
+package alerting
+
+import (
+	"github.com/metap-org/metap/pkg/action"
+	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/web"
+)
+
+// Service runs the alerting actions.
+type Service struct {
+	// Records is the service's own backend: these actions read and write records as the system's own
+	// bookkeeping, checked against the caller's permissions by the record service.
+	Records crud.RecordBackend
+	Sink    action.Sink
+	Cfg     Config
+	// State is what signing the analytics read token needs.
+	State *web.State
+}

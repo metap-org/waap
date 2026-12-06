@@ -29,6 +29,12 @@ import (
 	"github.com/metap-org/waap/m-management/migrations"
 	"github.com/metap-org/waap/m-management/scanning"
 	"github.com/metap-org/waap/m-management/zones"
+	"github.com/metap-org/waap/m-management/zones/account"
+	"github.com/metap-org/waap/m-management/zones/changes"
+	"github.com/metap-org/waap/m-management/zones/domain"
+	"github.com/metap-org/waap/m-management/zones/guard"
+	"github.com/metap-org/waap/m-management/zones/rule"
+	"github.com/metap-org/waap/m-management/zones/zone"
 
 	// Declared entities register themselves in init(); app.Main reconciles them, referenced first.
 	_ "github.com/metap-org/waap/m-management/alerting/entities"
@@ -58,26 +64,27 @@ func options() app.Options {
 		// the service never creates or alters them when it starts.
 		Migrations:    migrations.FS,
 		MigrationsDir: "m-management/migrations",
-		// Every write to the REST record routes goes through the zones guard chain (it steps aside
-		// for entities it has no rule for). Plan limits are asked of the billing domain, in-process.
+		// Every write to the REST record routes goes through zones.Guarded: waf.zones by its service
+		// (zones/zone), the rest through the guard chain. Plan limits are asked of the billing domain, in-process.
 		WrapBackend: func(state *web.State) (crud.RecordBackend, error) {
-			return zones.Guarded(state.Crud, billingCfg.PlanSource(state.Crud), state.Router).WithApprovers(zones.Approvers(state)), nil
+			return zones.GuardedWith(state.Crud, billingCfg.PlanSource(state.Crud), state.Router, zones.Approvers(state)), nil
 		},
-		Actions: func(state *web.State, reg *crud.ActionRegistry) error {
-			for _, register := range []func(*web.State, *crud.ActionRegistry) error{
-				zones.RegisterActions(zonesCfg, billingCfg.PlanSource(state.Crud)),
-				scanning.RegisterActions(scanningCfg),
-				alerting.RegisterActions(alertingCfg),
-				billing.RegisterActions(billingCfg),
-			} {
-				if err := register(state, reg); err != nil {
-					return err
-				}
-			}
-			return nil
+		// Every entity's records are routed here, domain by domain (each package's routes.go), and the scanner's
+		// callback, and every declared action. What metap still serves from its generic /api/{entity} routes:
+		// a record's audit events, workflow events and attachments.
+		Routes: func(r *web.Router, state *web.State) {
+			plans := func(s *web.State) billing.PlanLookup { return billingCfg.PlanSource(s.Crud) }
+			guarded := func(s *web.State) *guard.Backend { return zones.Guarded(s.Crud, plans(s), s.Router) }
+			zone.Routes(zonesCfg, plans, guarded)(r, state)
+			rule.Routes(plans)(r, state)
+			domain.Routes(zonesCfg)(r, state)
+			account.Routes(zones.Approvers)(r, state)
+			changes.Routes(func(s *web.State) crud.RecordBackend { return guarded(s) })(r, state)
+			zones.Routes(r, state)
+			scanning.Routes(scanningCfg)(r, state)
+			alerting.Routes(alertingCfg)(r, state)
+			billing.Routes(billingCfg)(r, state)
 		},
-		// Only the scanner's callback is a route of its own; everything else is an entity or an action.
-		Routes: scanning.MountRoutes,
 		// waf.security_events: a read model over the Analytics plane (ClickHouse), served here with
 		// a read token signed for the scope the caller may read through, so the portal lists and aggregates it like any entity.
 		ExternalEntities: []app.ExternalEntity{{

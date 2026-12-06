@@ -7,6 +7,8 @@ package zones_test
 import (
 	"context"
 	"encoding/json"
+	"github.com/metap-org/metap/pkg/action"
+	"github.com/metap-org/waap/m-management/zones/domain"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -52,12 +54,11 @@ func TestVerifyingADomainLeavesOtherDomainsZonesUnverified(t *testing.T) {
 	mine, notMine := freshApex(t), freshApex(t)
 	under, other := zone("a."+mine), zone("a."+notMine)
 
-	domain, err := state.Crud.Get(ctx, model.Domains, uuid.MustParse(text(under, model.FieldDomainID)), rc)
+	owned, err := state.Crud.Get(ctx, model.Domains, uuid.MustParse(text(under, model.FieldDomainID)), rc)
 	require.NoError(t, err)
-	actions := crud.NewActionRegistry()
-	cfg := zones.Config{DoHURL: txtResolver(t, "_waf-verify."+mine, text(domain.Record, model.FieldVerificationToken))}
-	require.NoError(t, zones.RegisterActions(cfg, nil)(state, actions))
-	_, err = actions.Invoke(ctx, crud.ActionCall{Entity: model.Domains, Name: model.ActionVerifyDNS, ID: domain.Record.ID, Input: crud.JsonObject{}, RC: rc})
+	cfg := zones.Config{DoHURL: txtResolver(t, "_waf-verify."+mine, text(owned.Record, model.FieldVerificationToken))}
+	verifier := domain.NewService(domain.Deps{Records: state.Crud, Net: cfg, Sink: action.NewSink(state.Router)})
+	_, err = verifier.Verify(ctx, rc, owned.Record.ID, domain.VerifyInput{})
 	require.NoError(t, err)
 
 	status := func(id uuid.UUID) string {

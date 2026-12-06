@@ -21,12 +21,24 @@ import (
 
 // ---- plan limits -------------------------------------------------------------------------------
 
-// quotaGuard refuses a create that would take the account past its plan (checkQuota, below).
-// With no plan client nothing is enforced.
-type quotaGuard struct {
-	passthrough
-	plans billing.PlanLookup
-	locks Locker
+// Quota refuses a create that would take the account past its plan. With no plan lookup nothing is
+// enforced.
+type Quota struct {
+	Records crud.RecordBackend
+	Plans   billing.PlanLookup
+	// Locks serialises count-then-create; nil means in this process only.
+	Locks Locker
+}
+
+// Within runs write if the plan allows what data adds to entity, holding the lock of the count it
+// was judged by until write returns.
+func (q Quota) Within(ctx context.Context, entity string, data crud.JsonObject, rc *permission.RequestContext, write func(ctx context.Context) error) error {
+	return q.locked(ctx, quotaScope(entity, data, rc), rc, func(ctx context.Context) error {
+		if err := q.checkQuota(ctx, entity, data, rc); err != nil {
+			return err
+		}
+		return write(ctx)
+	})
 }
 
 // Locker runs fn while holding a lock named key for tenant, so two callers with the same key run one
@@ -57,15 +69,15 @@ var quotaLocks Locker = &processLocks{}
 // locked runs fn holding the lock of the quota scope the create counts against: without it N
 // concurrent creates all read the same count and overshoot the limit by N-1. It is a plain call
 // when nothing is enforced or the entity has no quota.
-func (g *quotaGuard) locked(ctx context.Context, scope string, rc *permission.RequestContext, fn func(ctx context.Context) error) error {
-	if g.plans == nil || scope == "" {
+func (q Quota) locked(ctx context.Context, scope string, rc *permission.RequestContext, fn func(ctx context.Context) error) error {
+	if q.Plans == nil || scope == "" {
 		return fn(ctx)
 	}
 	tenant, err := uuid.Parse(rc.TenantID)
 	if err != nil {
 		return err
 	}
-	locks := g.locks
+	locks := q.Locks
 	if locks == nil {
 		locks = quotaLocks
 	}
@@ -85,55 +97,16 @@ func quotaScope(entity string, data crud.JsonObject, rc *permission.RequestConte
 	return ""
 }
 
-func (g *quotaGuard) Create(ctx context.Context, entity string, data crud.JsonObject, rc *permission.RequestContext, reason *string) (crud.RecordDto, error) {
-	var created crud.RecordDto
-	err := g.locked(ctx, quotaScope(entity, data, rc), rc, func(ctx context.Context) error {
-		if err := g.checkQuota(ctx, entity, data, rc); err != nil {
-			return err
-		}
-		var err error
-		created, err = g.inner.Create(ctx, entity, data, rc, reason)
-		return err
-	})
-	return created, err
-}
-
-// Update closes the one way around the per-zone rule limit: moving a rule to another zone is not a
-// create, but it adds a rule to that zone.
-func (g *quotaGuard) Update(ctx context.Context, entity string, id uuid.UUID, expectedVersion int32, data crud.JsonObject, rc *permission.RequestContext, reason *string) (crud.RecordDto, error) {
-	if entity == model.FirewallRules {
-		if to := versions.ZoneOfRule(data); to != uuid.Nil {
-			current, err := g.inner.Get(ctx, entity, id, rc)
-			if err != nil {
-				return crud.RecordDto{}, err
-			}
-			if versions.ZoneOfRule(current.Record.Data) != to {
-				var updated crud.RecordDto
-				err := g.locked(ctx, quotaScope(entity, data, rc), rc, func(ctx context.Context) error {
-					if err := g.checkQuota(ctx, entity, data, rc); err != nil {
-						return err
-					}
-					var err error
-					updated, err = g.inner.Update(ctx, entity, id, expectedVersion, data, rc, reason)
-					return err
-				})
-				return updated, err
-			}
-		}
-	}
-	return g.inner.Update(ctx, entity, id, expectedVersion, data, rc, reason)
-}
-
 // accountOf is the account a create counts against: for a zone the account named in data, else the
 // default account (uuid.Nil while it does not exist yet, which resolves to the default plan); for a
 // rule the account of the zone it is created for.
-func (b *quotaGuard) accountOf(ctx context.Context, entity string, data crud.JsonObject, rc *permission.RequestContext) uuid.UUID {
+func (q Quota) accountOf(ctx context.Context, entity string, data crud.JsonObject, rc *permission.RequestContext) uuid.UUID {
 	if entity == model.FirewallRules {
 		zone := versions.ZoneOfRule(data)
 		if zone == uuid.Nil {
 			return uuid.Nil
 		}
-		got, err := b.inner.Get(ctx, model.Zones, zone, rc)
+		got, err := q.Records.Get(ctx, model.Zones, zone, rc)
 		if err != nil {
 			return uuid.Nil
 		}
@@ -145,7 +118,7 @@ func (b *quotaGuard) accountOf(ctx context.Context, entity string, data crud.Jso
 		id, _ := uuid.Parse(raw)
 		return id
 	}
-	existing, err := b.inner.List(ctx, model.Accounts, query.ListInput{Limit: jx.ExistenceLimit, Filters: [][2]string{{model.FieldSlug, model.DefaultAccountSlug}}}, rc)
+	existing, err := q.Records.List(ctx, model.Accounts, query.ListInput{Limit: jx.ExistenceLimit, Filters: [][2]string{{model.FieldSlug, model.DefaultAccountSlug}}}, rc)
 	if err != nil || len(existing.Data) == 0 {
 		return uuid.Nil
 	}
@@ -154,12 +127,12 @@ func (b *quotaGuard) accountOf(ctx context.Context, entity string, data crud.Jso
 
 // checkQuota refuses a create that would take the account past its plan. Zones are counted within
 // the account, firewall rules within the zone they are created for.
-func (b *quotaGuard) checkQuota(ctx context.Context, entity string, data crud.JsonObject, rc *permission.RequestContext) error {
-	if b.plans == nil || (entity != model.Zones && entity != model.FirewallRules) {
+func (q Quota) checkQuota(ctx context.Context, entity string, data crud.JsonObject, rc *permission.RequestContext) error {
+	if q.Plans == nil || (entity != model.Zones && entity != model.FirewallRules) {
 		return nil
 	}
-	account := b.accountOf(ctx, entity, data, rc)
-	res, err := b.plans.Resolve(ctx, account)
+	account := q.accountOf(ctx, entity, data, rc)
+	res, err := q.Plans.Resolve(ctx, account)
 	if err != nil {
 		// Fail open on purpose (pinned by TestPlanQuotasFollowWhatTheBillingDomainSays): a billing
 		// hiccup must not block onboarding. Logged at error level so it is seen and alerted on.
@@ -190,7 +163,7 @@ func (b *quotaGuard) checkQuota(ctx context.Context, entity string, data crud.Js
 	if limit == billing.Unlimited {
 		return nil
 	}
-	used, err := jx.Count(ctx, b.inner, entity, filters, rc)
+	used, err := jx.Count(ctx, q.Records, entity, filters, rc)
 	if err != nil {
 		return err
 	}

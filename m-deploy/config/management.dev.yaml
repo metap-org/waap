@@ -12,7 +12,7 @@ analytics_url: http://analytics-api:3030
 # Dev only: origins and test hostnames live on localhost or on a mock. Production leaves this
 # unset, so the origin probe and the ownership-file fetch never contact a private address.
 allow_private_targets: true
-# DNS checks (domain-ownership TXT, routing CNAME) and email go to mockhub (../../../mockhub), run on
+# DNS checks (domain-ownership TXT, routing CNAME) and email go to mockhub (../../mockhub), run on
 # the host: DoH and its REST API on :8053 (add records there), SMTP on :2525 (read mail with
 # GET http://localhost:8053/v1/mail/messages/latest?to=...). See m-deploy/README.md.
 doh_resolver_url: http://host.docker.internal:8053/resolve

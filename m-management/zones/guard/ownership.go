@@ -1,4 +1,4 @@
-// Layer: APP · guard. Keeps the proof of domain ownership out of a client's hands.
+// Layer: APP · shared checks. Keeps the proof of domain ownership out of a client's hands.
 
 package guard
 
@@ -18,16 +18,8 @@ import (
 	"github.com/metap-org/waap/model"
 )
 
-// ---- ownership ---------------------------------------------------------------------------------
-
-// ownershipGuard keeps what activating a zone rests on out of a client's hands: hasConfig (computed
-// from the zone's rules) and the proof of ownership. It refuses a write that would make a domain or a
-// zone count as verified, or carry a proof over to a name nobody proved. The only way to "verified" is the verifyDns action, which
-// writes through the unguarded service; domainGuard, below this one, copies a proved domain's status
-// onto a new zone.
-//
-// What a client may send is the value already stored (a form saves the record back as it read it).
-type ownershipGuard struct{ passthrough }
+// The checks below are what the domain service (../domain) and the zone service (../zone) apply to
+// what a client may send: the value already stored (a form saves the record back as it read it).
 
 const (
 	msgOnlyVerification = "is set by domain verification only"
@@ -37,43 +29,28 @@ const (
 	msgUnderAttack      = "is set by the Under Attack mode actions only"
 )
 
-func (g *ownershipGuard) Create(ctx context.Context, entity string, data crud.JsonObject, rc *permission.RequestContext, reason *string) (crud.RecordDto, error) {
-	if entity != model.Domains && entity != model.Zones {
-		return g.inner.Create(ctx, entity, data, rc, reason)
-	}
+// RefuseOwnershipClaims judges a new domain or zone: it starts unproved. It returns the data to
+// write: for a domain with the server's own token, for a zone without a status.
+func RefuseOwnershipClaims(entity string, data crud.JsonObject) (crud.JsonObject, error) {
 	if raw, ok := data[model.FieldVerificationStatus]; ok && !unverified(raw) {
-		return crud.RecordDto{}, refuse(map[string][]string{model.FieldVerificationStatus: {msgOnlyVerification}})
+		return nil, refuse(map[string][]string{model.FieldVerificationStatus: {msgOnlyVerification}})
 	}
 	if raw, ok := data[model.FieldHasConfig]; ok && entity == model.Zones && !falsy(raw) {
-		return crud.RecordDto{}, refuse(map[string][]string{model.FieldHasConfig: {msgComputed}})
+		return nil, refuse(map[string][]string{model.FieldHasConfig: {msgComputed}})
 	}
 	if raw, ok := data[model.FieldUnderAttackUntil]; ok && entity == model.Zones && string(bytes.TrimSpace(raw)) != "null" {
-		return crud.RecordDto{}, refuse(map[string][]string{model.FieldUnderAttackUntil: {msgUnderAttack}})
+		return nil, refuse(map[string][]string{model.FieldUnderAttackUntil: {msgUnderAttack}})
 	}
 	data = jx.Clone(data)
 	if entity == model.Domains {
 		// The server picks the token: one chosen by the client could name a TXT value that is
 		// already published under _waf-verify.
-		data[model.FieldVerificationToken] = jx.String(newVerificationToken())
+		data[model.FieldVerificationToken] = jx.String(NewVerificationToken())
 		data[model.FieldVerificationStatus] = jx.String(model.VerificationUnverified)
 	} else {
 		delete(data, model.FieldVerificationStatus)
 	}
-	return g.inner.Create(ctx, entity, data, rc, reason)
-}
-
-func (g *ownershipGuard) Update(ctx context.Context, entity string, id uuid.UUID, expectedVersion int32, data crud.JsonObject, rc *permission.RequestContext, reason *string) (crud.RecordDto, error) {
-	if err := g.check(ctx, entity, id, data, rc); err != nil {
-		return crud.RecordDto{}, err
-	}
-	return g.inner.Update(ctx, entity, id, expectedVersion, data, rc, reason)
-}
-
-func (g *ownershipGuard) Transition(ctx context.Context, entity string, id uuid.UUID, action string, expectedVersion int32, data crud.JsonObject, rc *permission.RequestContext, reason *string) (crud.RecordDto, error) {
-	if err := g.check(ctx, entity, id, data, rc); err != nil {
-		return crud.RecordDto{}, err
-	}
-	return g.inner.Transition(ctx, entity, id, action, expectedVersion, data, rc, reason)
+	return data, nil
 }
 
 // protectedFields are the fields of each entity a change to which this guard judges.
@@ -82,9 +59,9 @@ var protectedFields = map[string][]string{
 	model.Zones:   {model.FieldVerificationStatus, model.FieldDomainID, model.FieldHostname, model.FieldHasConfig, model.FieldUnderAttackUntil},
 }
 
-// check judges a change to an existing record. The record is read only when data names a protected
+// CheckOwnership judges a change to an existing domain or zone. The record is read only when data names a protected
 // field, as the caller, so a record the caller may not read cannot be changed here either.
-func (g *ownershipGuard) check(ctx context.Context, entity string, id uuid.UUID, data crud.JsonObject, rc *permission.RequestContext) error {
+func CheckOwnership(ctx context.Context, records crud.RecordBackend, entity string, id uuid.UUID, data crud.JsonObject, rc *permission.RequestContext) error {
 	var named []string
 	for _, field := range protectedFields[entity] {
 		if _, ok := data[field]; ok {
@@ -94,7 +71,7 @@ func (g *ownershipGuard) check(ctx context.Context, entity string, id uuid.UUID,
 	if len(named) == 0 {
 		return nil
 	}
-	current, err := g.inner.Get(ctx, entity, id, rc)
+	current, err := records.Get(ctx, entity, id, rc)
 	if err != nil {
 		return err
 	}
@@ -141,7 +118,8 @@ func refuse(fieldErrors map[string][]string) error {
 	return crud.NewServiceErrorFields(422, errcode.ValidationFailed, fieldErrors)
 }
 
-func newVerificationToken() string { return fmt.Sprintf("waf-verify-%s", uuid.New()) }
+// NewVerificationToken is a fresh value for a domain's proof of ownership.
+func NewVerificationToken() string { return fmt.Sprintf("waf-verify-%s", uuid.New()) }
 
 // unverified reports whether a status a client sent on create claims nothing.
 func unverified(raw json.RawMessage) bool {

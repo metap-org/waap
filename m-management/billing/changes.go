@@ -20,12 +20,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/kit/errcode"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
-	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/model"
 )
 
@@ -347,50 +345,4 @@ func appliedWord(immediate bool) string {
 func jsonStr(s string) json.RawMessage {
 	b, _ := json.Marshal(s)
 	return b
-}
-
-type requestPlanIn struct {
-	// AccountID names the account; empty means the only one the caller administers, else the default.
-	AccountID string `json:"accountId"`
-	PlanID    string `json:"planId"`
-	Note      string `json:"note"`
-}
-
-// RequestPlan is the action waf.plan_change_requests.requestPlan: an account asks for a plan.
-func RequestPlan(cfg Config, _ *web.State) action.Action {
-	return action.Entity(model.PlanChanges, model.ActionRequestPlan,
-		func(ctx context.Context, a *action.Ctx, in requestPlanIn) (crud.JsonObject, error) {
-			return cfg.PlanSource(a.Records).RequestPlanChange(ctx, a.RC, in.AccountID, in.PlanID, in.Note)
-		})
-}
-
-type myRequestsIn struct {
-	AccountID string `json:"accountId"`
-}
-
-// MyPlanRequests is the action waf.plan_change_requests.myPlanRequests: an account's own requests.
-func MyPlanRequests(cfg Config, _ *web.State) action.Action {
-	return action.Entity(model.PlanChanges, model.ActionMyPlanRequests,
-		func(ctx context.Context, a *action.Ctx, in myRequestsIn) (map[string]any, error) {
-			list, err := cfg.PlanSource(a.Records).MyPlanRequests(ctx, a.RC, in.AccountID)
-			if err != nil {
-				return nil, err
-			}
-			return map[string]any{"requests": list}, nil
-		})
-}
-
-type decidePlanIn struct {
-	Approve bool   `json:"approve"`
-	Note    string `json:"note"`
-}
-
-// DecidePlan is the action waf.plan_change_requests.decidePlan: the operator approves or rejects.
-// It is declared on one record but reads that record itself, under the request's own lock, so it is
-// written as an entity action: the framework does not read the record first.
-func DecidePlan(cfg Config, _ *web.State) action.Action {
-	return action.Entity(model.PlanChanges, model.ActionDecidePlan,
-		func(ctx context.Context, a *action.Ctx, in decidePlanIn) (map[string]any, error) {
-			return cfg.PlanSource(a.Records).DecidePlanChange(ctx, a.RC, a.ID, in.Approve, in.Note, time.Now())
-		})
 }
