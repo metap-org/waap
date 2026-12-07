@@ -92,8 +92,12 @@ func (s *Service) TestOrigin(
 	return answer, nil
 }
 
-// ProbeOrigin tries an origin before any zone exists for it.
-func (s *Service) ProbeOrigin(ctx context.Context, in ProbeOriginInput) map[string]any {
+// ProbeOrigin tries an origin that is not saved yet (the Add zone form).
+func (s *Service) ProbeOrigin(
+	ctx context.Context,
+	_ *permission.RequestContext,
+	in ProbeOriginInput,
+) (map[string]any, error) {
 	spec := netcheck.OriginSpec{
 		Address:    in.OriginAddress,
 		Protocol:   in.OriginProtocol,
@@ -103,92 +107,98 @@ func (s *Service) ProbeOrigin(ctx context.Context, in ProbeOriginInput) map[stri
 	if spec.HostHeader == "" {
 		spec.HostHeader = in.Hostname
 	}
-	return s.net.ProbeOrigin(ctx, spec)
+	return s.net.ProbeOrigin(ctx, spec), nil
 }
 
-// ProbeOriginInput is what the Add zone form sends.
+// ProbeOriginInput is an origin as typed into the form.
 type ProbeOriginInput struct {
 	OriginAddress    string `json:"originAddress"`
 	OriginProtocol   string `json:"originProtocol"`
 	OriginPort       int    `json:"originPort"`
 	OriginHostHeader string `json:"originHostHeader"`
-	// Hostname is the host header to send when no originHostHeader is given.
+	// Hostname is the zone's name, used as the host header when none is given.
+	Hostname string `json:"hostname"`
+}
+
+// HostnameInput is a hostname as typed.
+type HostnameInput struct {
 	Hostname string `json:"hostname"`
 }
 
 // ResolveHostname says what a typed hostname resolves to now.
 func (s *Service) ResolveHostname(
 	ctx context.Context,
-	hostname string,
+	_ *permission.RequestContext,
+	in HostnameInput,
 ) (netcheck.HostnameView, error) {
-	return s.net.ResolveHostname(ctx, hostname)
+	return s.net.ResolveHostname(ctx, in.Hostname)
 }
 
-// ValidatePolicy checks the zone's rules, policies and lists for mistakes. It changes nothing.
+// ValidatePolicy lints the zone's policy.
 func (s *Service) ValidatePolicy(
 	ctx context.Context,
 	who *permission.RequestContext,
 	id uuid.UUID,
-) (any, error) {
+) (policy.ValidationReport, error) {
 	if _, err := s.store.zone(
 		ctx,
 		who,
 		id,
 	); err != nil { // the zone exists and the caller may read it
-		return nil, err
+		return policy.ValidationReport{}, err
 	}
-	return policy.Validate(ctx, s.store.records, id, who)
+	return s.reports.Validate(ctx, id, who)
 }
 
-// SyncConfigState recomputes hasConfig from the zone's records.
+// SyncConfigState recomputes whether the zone has any policy.
 func (s *Service) SyncConfigState(
 	ctx context.Context,
 	who *permission.RequestContext,
 	id uuid.UUID,
 ) (map[string]any, error) {
-	// The zone must exist and be readable: the sweep lists by zone id and would say "no config"
-	// about a zone that is not there.
 	if _, err := s.store.zone(ctx, who, id); err != nil {
 		return nil, err
 	}
-	return policy.SyncConfigState(ctx, s.store.records, who, id)
+	return s.reports.SyncConfigState(ctx, id, who)
 }
 
-// ExportData is everything configured, as one document.
+// ExportData is the customer's policy as one document.
 func (s *Service) ExportData(
 	ctx context.Context,
 	who *permission.RequestContext,
 ) (policy.ExportDocument, error) {
-	return policy.Export(ctx, s.store.records, who)
+	return s.reports.Export(ctx, who)
 }
 
-// PlanUsage is the account's plan, its limits and how much is used.
+// PlanUsage is what the account uses of its plan.
 func (s *Service) PlanUsage(
 	ctx context.Context,
 	who *permission.RequestContext,
 	in policy.UsageIn,
 ) (policy.UsageView, error) {
-	return policy.Usage(ctx, s.store.records, s.plans, who, in)
+	return s.reports.Usage(ctx, who, in)
 }
 
-// ApplyPreset gives the zone a preset's protections. They are written through the guarded backend
-// (validation, plan limits, the zone's account, versions), as a person's own edits are, and all in
-// one step: the zone gets the whole preset and its single policy version, or nothing.
+// PresetInput names a preset.
+type PresetInput struct {
+	Preset string `json:"preset"`
+}
+
+// ApplyPreset gives the zone a preset's protections as one unit of work.
 func (s *Service) ApplyPreset(
 	ctx context.Context,
 	who *permission.RequestContext,
 	id uuid.UUID,
-	preset string,
+	in PresetInput,
 ) (presets.Result, error) {
 	unit, err := action.NewUnit(s.sink, who)
 	if err != nil {
 		return presets.Result{}, err
 	}
-	// presets.Apply reads the zone as the caller, so a zone that is missing or unreadable is its error.
 	var out presets.Result
 	err = unit.Step(ctx, "apply", func(ctx context.Context) error {
 		var err error
-		out, err = presets.Apply(ctx, s.guarded(), id, preset, who)
+		out, err = s.presets.Apply(ctx, id, in.Preset, who)
 		return err
 	})
 	if err != nil {

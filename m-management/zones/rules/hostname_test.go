@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -39,4 +40,13 @@ func TestNormalizeHostnameRefusesWhatCannotBeASite(t *testing.T) {
 func TestApexOfAWildcardIsItsDomain(t *testing.T) {
 	assert.Equal(t, "example.com", ApexDomain("*.example.com"))
 	assert.Equal(t, "example.com", ApexDomain("a.b.example.com"))
+}
+
+func TestNormalizeHostnameLimits(t *testing.T) {
+	for _, bad := range []string{strings.Repeat("a.", 130) + "com", "shop.example.com:", "bücher.example"} {
+		_, err := NormalizeHostname(bad)
+		assert.Error(t, err, bad)
+	}
+	got, err := NormalizeHostname("shop.example.com:8x")
+	assert.Error(t, err, got)
 }

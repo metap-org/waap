@@ -1,4 +1,4 @@
-// Layer: APP · declared-action logic. metap serves POST /api/{entity}[/{id}]/actions/{action} and calls the handler registered in actions.go.
+// Layer: APP · service.
 
 // Package billing is the WAAP service's plans and subscriptions (UC-70, UC-74): the
 // operator defines plans, gives each account a subscription, and every other domain asks

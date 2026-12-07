@@ -1,4 +1,4 @@
-// Layer: APP · declared-action logic. metap serves POST /api/{entity}[/{id}]/actions/{action} and calls the handler registered in actions.go.
+// Layer: APP · service.
 
 // Changing plan (UC-71, UC-73). An account cannot edit its own subscription, so its admin asks: a
 // plan change request on the account. The operator (the system-wide admin) decides. Approving an upgrade

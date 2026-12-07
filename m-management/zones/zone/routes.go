@@ -7,11 +7,12 @@
 package zone
 
 import (
-	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/m-management/zones/netcheck"
+	"github.com/metap-org/waap/m-management/zones/policy"
+	"github.com/metap-org/waap/m-management/zones/presets"
 	"github.com/metap-org/waap/model"
 )
 
@@ -24,56 +25,72 @@ func Routes(
 	guarded func(*web.State) *guard.Backend,
 ) web.Mount {
 	return func(r *web.Router, state *web.State) {
-		h := &handler{zones: NewService(Deps{
-			Records: state.Crud,
-			Plans:   plans(state),
-			Locks:   state.Router,
+		records, lookup := state.BaseRecords(), plans(state)
+		Mount(r, state, NewService(Deps{
+			Records: records,
+			Guards: guard.ZoneChecks{
+				Records: records,
+				Plans:   lookup,
+				Locks:   state.Locks(),
+			},
 			Editors: RuleEditors{Permissions: state.Permissions},
-			Sink:    action.NewSink(state.Router),
+			Sink:    state.Sink(),
 			Net:     cfg,
-			Guarded: func() *guard.Backend { return guarded(state) },
-		})}
-
-		authed := web.Authenticated(r, state) // everything below needs a signed-in caller
-		read := authed.Group(web.CanRead(state, model.Zones))
-		create := authed.Group(web.CanCreate(state, model.Zones))
-		update := authed.Group(web.CanUpdate(state, model.Zones))
-		remove := authed.Group(web.CanDelete(state, model.Zones))
-		transition := authed.Group(web.CanTransition(state, model.Zones))
-		may := func(name string) *web.Router { return authed.Group(web.CanRunAction(state, model.Zones, name)) }
-
-		// Records.
-		read.Get("/api/waf.zones", web.ListRecords(state, model.Zones))
-		read.Get("/api/waf.zones/{id}", web.GetRecord(state, model.Zones))
-		read.Post("/api/waf.zones/aggregate", web.AggregateRecords(state, model.Zones))
-		create.Post("/api/waf.zones", h.create)
-		update.Patch("/api/waf.zones/{id}", h.update)
-		remove.Delete("/api/waf.zones/{id}", h.delete)
-		transition.Post("/api/waf.zones/{id}/transitions/{action}", h.transition)
-
-		// Actions on one zone.
-		may(model.ActionVerifyDNS).Post("/api/waf.zones/{id}/actions/verifyDns", h.verifyDNS)
-		may(model.ActionTestOrigin).Post("/api/waf.zones/{id}/actions/testOrigin", h.testOrigin)
-		may(
-			model.ActionValidatePolicy,
-		).Post("/api/waf.zones/{id}/actions/validatePolicy", h.validatePolicy)
-		may(
-			model.ActionSyncConfigState,
-		).Post("/api/waf.zones/{id}/actions/syncConfigState", h.syncConfigState)
-		may(model.ActionApplyPreset).Post("/api/waf.zones/{id}/actions/applyPreset", h.applyPreset)
-		may(
-			model.ActionEnableUnderAttack,
-		).Post("/api/waf.zones/{id}/actions/enableUnderAttack", h.enableUnderAttack)
-		may(
-			model.ActionDisableUnderAttack,
-		).Post("/api/waf.zones/{id}/actions/disableUnderAttack", h.disableUnderAttack)
-
-		// Actions on no zone in particular.
-		may(model.ActionExportData).Post("/api/waf.zones/actions/exportData", h.exportData)
-		may(
-			model.ActionResolveHostname,
-		).Post("/api/waf.zones/actions/resolveHostname", h.resolveHostname)
-		may(model.ActionProbeOrigin).Post("/api/waf.zones/actions/probeOrigin", h.probeOrigin)
-		may(model.ActionPlanUsage).Post("/api/waf.zones/actions/planUsage", h.planUsage)
+			Reports: policy.Reports{
+				Records: records,
+				Plans:   lookup,
+			},
+			Presets: presets.Applier{
+				State:   state,
+				Guarded: guarded,
+			},
+		}))
 	}
+}
+
+// mount is the API. Record writes go to the record backend REST serves, which main guards with this
+// package's Service (zones.GuardedWith).
+// Mount routes the endpoints over api; Routes is Mount with the real service.
+func Mount(r *web.Router, state *web.State, zones API) {
+	authed := web.Authenticated(r, state) // everything below needs a signed-in caller
+	may := func(name string) *web.Router { return authed.Group(web.CanRunAction(state, model.Zones, name)) }
+
+	web.RecordRoutes(authed, state, model.Zones)
+
+	// Actions on one zone.
+	may(
+		model.ActionVerifyDNS,
+	).Post("/api/waf.zones/{id}/actions/verifyDns", web.Record(zones.VerifyDNS))
+	may(
+		model.ActionTestOrigin,
+	).Post("/api/waf.zones/{id}/actions/testOrigin", web.Record(zones.TestOrigin))
+	may(
+		model.ActionValidatePolicy,
+	).Post("/api/waf.zones/{id}/actions/validatePolicy", web.Record(zones.ValidatePolicy))
+	may(
+		model.ActionSyncConfigState,
+	).Post("/api/waf.zones/{id}/actions/syncConfigState", web.Record(zones.SyncConfigState))
+	may(
+		model.ActionApplyPreset,
+	).Post("/api/waf.zones/{id}/actions/applyPreset", web.RecordWith(zones.ApplyPreset))
+	may(
+		model.ActionEnableUnderAttack,
+	).Post("/api/waf.zones/{id}/actions/enableUnderAttack", web.RecordWith(zones.EnableUnderAttack))
+	may(
+		model.ActionDisableUnderAttack,
+	).Post("/api/waf.zones/{id}/actions/disableUnderAttack", web.Record(zones.DisableUnderAttack))
+
+	// Actions on zones as a whole.
+	may(
+		model.ActionExportData,
+	).Post("/api/waf.zones/actions/exportData", web.Collection(zones.ExportData))
+	may(
+		model.ActionResolveHostname,
+	).Post("/api/waf.zones/actions/resolveHostname", web.CollectionWith(zones.ResolveHostname))
+	may(
+		model.ActionProbeOrigin,
+	).Post("/api/waf.zones/actions/probeOrigin", web.CollectionWith(zones.ProbeOrigin))
+	may(
+		model.ActionPlanUsage,
+	).Post("/api/waf.zones/actions/planUsage", web.CollectionWith(zones.PlanUsage))
 }

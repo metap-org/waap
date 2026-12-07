@@ -13,7 +13,6 @@ import (
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
-	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/m-management/zones/internal/jx"
 	"github.com/metap-org/waap/model"
 )
@@ -25,10 +24,11 @@ const minFourEyesApprovers = 2
 type Service struct {
 	records action.Backend
 	// approvers counts who could approve under four-eyes; nil skips that check.
-	approvers guard.ApproverCounter
+	approvers Approvers
 }
 
-func NewService(records action.Backend, approvers guard.ApproverCounter) *Service {
+// NewService writes through records; approvers nil skips the four-eyes check.
+func NewService(records action.Backend, approvers Approvers) *Service {
 	return &Service{
 		records:   records,
 		approvers: approvers,
@@ -93,17 +93,6 @@ func (s *Service) Transition(
 		}
 	}
 	return s.records.Transition(ctx, model.Accounts, id, name, version, data, who, reason)
-}
-
-// Delete removes an account.
-func (s *Service) Delete(
-	ctx context.Context,
-	who *permission.RequestContext,
-	id uuid.UUID,
-	version int32,
-	reason *string,
-) (action.Record, error) {
-	return s.records.Delete(ctx, model.Accounts, id, version, who, reason)
 }
 
 func asksFourEyes(data action.Object) bool {

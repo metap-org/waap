@@ -30,9 +30,11 @@ import (
 	"github.com/metap-org/waap/m-management/scanning"
 	"github.com/metap-org/waap/m-management/zones"
 	"github.com/metap-org/waap/m-management/zones/account"
+	"github.com/metap-org/waap/m-management/zones/approvers"
 	"github.com/metap-org/waap/m-management/zones/changes"
 	"github.com/metap-org/waap/m-management/zones/domain"
 	"github.com/metap-org/waap/m-management/zones/guard"
+	"github.com/metap-org/waap/m-management/zones/rollback"
 	"github.com/metap-org/waap/m-management/zones/rule"
 	"github.com/metap-org/waap/m-management/zones/zone"
 
@@ -68,24 +70,24 @@ func options() app.Options {
 		// (zones/zone), the rest through the guard chain. Plan limits are asked of the billing domain, in-process.
 		WrapBackend: func(state *web.State) (action.Backend, error) {
 			return zones.GuardedWith(
-				state.Crud,
-				billingCfg.PlanSource(state.Crud),
-				state.Router,
-				zones.Approvers(state),
+				state.BaseRecords(),
+				billingCfg.PlanSource(state.BaseRecords()),
+				state.Locks(),
+				approvers.From(state),
 			), nil
 		},
 		// Every entity's records are routed here, domain by domain (each package's routes.go), and the scanner's
 		// callback, and every declared action. What metap still serves from its generic /api/{entity} routes:
 		// a record's audit events, workflow events and attachments.
 		Routes: func(r *web.Router, state *web.State) {
-			plans := func(s *web.State) billing.PlanLookup { return billingCfg.PlanSource(s.Crud) }
+			plans := func(s *web.State) billing.PlanLookup { return billingCfg.PlanSource(s.BaseRecords()) }
 			guarded := func(s *web.State) *guard.Backend { return zones.Guarded(s.Crud, plans(s), s.Router) }
 			zone.Routes(zonesCfg, plans, guarded)(r, state)
-			rule.Routes(plans)(r, state)
+			rule.Routes(r, state)
 			domain.Routes(zonesCfg)(r, state)
-			account.Routes(zones.Approvers)(r, state)
+			account.Routes(r, state)
 			changes.Routes(func(s *web.State) action.Backend { return guarded(s) })(r, state)
-			zones.Routes(r, state)
+			rollback.Routes(r, state)
 			scanning.Routes(scanningCfg)(r, state)
 			alerting.Routes(alertingCfg)(r, state)
 			billing.Routes(billingCfg)(r, state)

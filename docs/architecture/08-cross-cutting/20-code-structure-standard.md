@@ -43,15 +43,18 @@ Mỗi mục: **cách chuẩn** (điểm mở có sẵn của metap), **cấm**.
 - Route `/internal/*` (scanner callback, ingest) cũng nằm ở đó, không gắn quyền entity (xem 2.8).
 - Cấm: hai đường cho cùng một action; tự dựng `chi.NewRouter`/`ServeMux` (dùng `kit/httpx/router`).
 
-### 2.3 Handler
-- Cập nhật 2026-12-07: viết API chỉ cần **hai** package của metap. `web` cho `routes.go`/`handler.go` (`web.Router`, `web.Respond`, `web.Error` là hàm ghi lỗi duy nhất). `action` cho service: bản ghi (`action.Backend`, `action.Record`, `action.Object`) và lỗi (`action.Invalid`, `InvalidFields`, `BadRequest`, `Forbidden`, `NotFound`, `Conflict`, `NewError`). Không import `kit/httpx`, `kit/errcode` chỉ khi cần đúng một mã trong `NewError`.
-- Cập nhật 2026-12-06: handler là `func(w, r)` chỉ làm HTTP: `web.RecordID`, `web.DecodeActionInput`
-  (strict, `{"input":{...}}`), gọi **service**, trả bằng `web.Respond`. Không chứa `if` nghiệp vụ.
-- Service là kiểu thường với phương thức `(ctx, rc, tham số) (kết quả, error)`, test được không cần
-  HTTP; bước nhiều phần dùng `action.NewUnit` (`Step`, `AuditEntry`, `Close`).
+### 2.3 Handler (không còn file `handler.go`)
+- Cập nhật 2026-12-07: viết API chỉ cần **hai** package của metap. `web` cho `routes.go`, `action` cho
+  service: bản ghi (`action.Backend`, `action.Record`, `action.Object`) và lỗi (`action.Invalid`,
+  `InvalidFields`, `BadRequest`, `Forbidden`, `NotFound`, `Conflict`, `NewError`).
+- Phần HTTP do adapter của metap làm, không viết tay: `web.Record` (action trên một bản ghi),
+  `web.RecordWith` (có input), `web.Collection`, `web.CollectionWith`. Chỉ viết `func(w, r)` ngay trong
+  `routes.go` khi body không theo dạng `{"input":{...}}` (ví dụ callback của scanner).
+- Service là kiểu thường với phương thức `(ctx, who, tham số) (kết quả, error)`; bước nhiều phần dùng
+  `action.NewUnit` (`Step`, `AuditEntry`, `Close`).
 - Lỗi: `*action.Error` + mã trong `kit/errcode` hoặc `model`; lỗi khác là 500. Cấm viết
   `{"error":...}` bằng tay.
-- Cấm: handler dựng `GuardedZonesBackend`, client, đọc env mỗi lần gọi (đưa vào dây nối ở `cmd`).
+- Cấm: dựng client, đọc env mỗi lần gọi (đưa vào dây nối ở `Routes`/`cmd`).
 
 ### 2.4 Repository (truy cập dữ liệu)
 - Repository chính là `action.Backend` (`state.Crud`, hoặc bản đã bọc), **luôn** gọi với
@@ -63,7 +66,7 @@ Mỗi mục: **cách chuẩn** (điểm mở có sẵn của metap), **cấm**.
 
 ### 2.5 Ràng buộc, kiểm tra, side-effect khi ghi
 Cập nhật 2026-12-06: không còn "một chuỗi decorator ôm mọi thứ". Một lần ghi đi theo đường
-`routes.go` → `handler.go` → `service.go` → record service của metap; kiểm tra nằm ở **service**, đánh số theo thứ tự chạy.
+`routes.go` → `service.go` → record service của metap; kiểm tra nằm ở **service**, đánh số theo thứ tự chạy.
 - **Service là nơi có ràng buộc.** Ví dụ tạo rule (`zones/rule`): 1. quota (`guard.Quota.Within`) →
   2. validate (`rule/validate.go`) → 3. change control → 4. ghi → 5. ghi version. Đọc từ trên xuống là
   biết thứ tự; không có bước nào ẩn trong một lớp bọc.
@@ -78,7 +81,7 @@ Cập nhật 2026-12-06: không còn "một chuỗi decorator ôm mọi thứ". 
 - **Phân quyền ở route**, không ở service: `routes.go` gắn middleware theo từng động từ
   (`web.CanRead/CanCreate/…`, `web.CanRunAction` cho action). `TestRoutesHaveAnAccessRule` và
   `routes_test.go` chặn route thiếu quy tắc truy cập, nhưng **không** bắt được việc gắn sai nhóm quyền: xem lại bằng mắt khi thêm route.
-- Cấm: kiểm tra nghiệp vụ trong handler; một backend khổng lồ gom mọi thứ; quên đăng ký service vào
+- Cấm: kiểm tra nghiệp vụ trong `routes.go`; một backend khổng lồ gom mọi thứ; quên đăng ký service vào
   `GuardedWith` (ghi qua REST sẽ bỏ qua logic).
 
 ### 2.6 Phân quyền
@@ -206,21 +209,62 @@ Kèm một service mẫu nhỏ làm chuẩn để sao chép.
 
 ## 6. Cấu trúc thư mục một service sản phẩm (nhẹ, bám nền tảng)
 
-Cập nhật 2026-12-06, theo `m-management/` (mỗi domain một package, hoặc một thư mục con cho mỗi entity có service riêng như `zones/zone`, `zones/rule`):
+Cập nhật 2026-12-07, theo `m-management/` (mỗi domain một package, hoặc một thư mục con cho mỗi entity có service riêng như `zones/zone`, `zones/rule`):
 
 ```
 m-management/<domain>/
   entities/               khai báo entity (không logic)
-  routes.go               mọi endpoint của domain: web.RecordRoutes + route action, quyền gắn theo từng route
-  handler.go              chỉ HTTP: đọc request, gọi service, web.Respond
-  service.go              nghiệp vụ, các bước đánh số; test được không cần HTTP
+  ports.go                interface module cần từ bên ngoài, và API mà routes gọi
+  routes.go               Routes(cfg) dựng service thật; Mount(r, state, api) gắn mọi endpoint
+  service.go              nghiệp vụ, các bước đánh số
   <usecase>.go            logic dài tách riêng (run.go, evaluate.go, verify.go ...)
   config.go               struct Config, đọc env một lần ở cmd/
+  <adapter>.go            hiện thực một port chạm ra ngoài (scanner.go, notify.go, directory.go)
   guard/ (zones)          kiểm tra dùng chung nhiều service (quota, change control, ownership)
-cmd/management-service/main.go   chỉ dây nối: Config → app.Options (Routes, WrapBackend, ExternalEntities)
+m-management/mocks/<module>mock/   mock sinh bằng mockery cho mọi port
+cmd/management-service/main.go     chỉ dây nối: Config → app.Options (Routes, WrapBackend, ExternalEntities)
 ```
 
-Chỉ tách thành thư mục con khi một service vượt khoảng 15 file hoặc có hai nhóm use case độc lập.
+Hiện thực của một port nằm ở **package cung cấp** (ví dụ `analytics.Sweeps` cho port `Events` của
+`alerting`, `guard.ZoneChecks` cho port `Guards` của `zone`). Chỉ tách thư mục con khi một service
+vượt khoảng 15 file hoặc có hai nhóm use case độc lập.
+
+Domain đã chia thư mục con thì **gốc domain chỉ còn dây nối**, mọi nghiệp vụ nằm trong thư mục module:
+
+```
+m-management/zones/
+  wiring.go               Config và backend đã bọc, ghép từ các module
+  zone/ rule/ domain/ account/ changes/ rollback/ approvers/   module có hành vi riêng
+  guard/ versions/ policy/ presets/ netcheck/ rules/ entities/  phần các module dùng chung
+  integration/            integration test đi qua nhiều module
+```
+
+## 6.0 Trình bày code
+
+- Struct literal từ **hai field trở lên** thì mỗi field một dòng, kể cả struct lồng bên trong; một field
+  ngắn thì để một dòng (`versions.History{Records: inner}`). Dòng trong bảng test (kiểu bị lược) và map
+  không bắt buộc.
+- Dòng dài tối đa 100 ký tự: `golangci-lint fmt ./...` tự sửa, `golangci-lint run` (CI) báo lỗi. Chạy ở
+  gốc repo, trong `a-api/` và trong `e-edge/`.
+- Máy chỉ ép được độ dài dòng; quy tắc "mỗi field một dòng" là quy ước, nhìn khi review.
+
+## 6.1 Test: mỗi module chỉ test chính nó
+
+| Tầng | Cách test | Công cụ |
+|---|---|---|
+| `routes.go` | mock `API`; mọi route từ chối người lạ; mỗi route gọi đúng method | `webtest.New`, `app.AssertProtected`, `<module>mock.NewAPI` |
+| service | mock các port; dữ liệu trong bộ nhớ | `actiontest.Records`, `permissiontest.Store` |
+| package lá (`guard`, `versions`, `policy` ...) | gọi thẳng trên dữ liệu trong bộ nhớ | `actiontest.Records` |
+| adapter HTTP | server giả | `httptest` |
+| adapter DB, khoá, transaction, ràng buộc, migration | integration, **chỉ** loại này | `testkit` (`-tags integration`) |
+
+- `actiontest.Sink{Records: records}` rollback dữ liệu khi một unit lỗi, như transaction thật.
+- `records.FailNth(n)` làm hỏng lần đọc/ghi thứ n; lặp đến khi không còn để kiểm tra "làm hết hoặc
+  không làm gì" qua mọi điểm lỗi.
+- Test dùng mock nằm ở package `<module>_test` (mock import module nên để trong package sẽ bị cycle).
+  Sinh lại mock: `go generate ./m-management/mocks` (danh sách port ở `m-management/.mockery.yml`).
+- Integration test chỉ giữ khi chứng minh được điều fake không chứng minh được. Không thêm integration
+  test cho một nhánh nghiệp vụ: viết unit test.
 
 ## 7. Ép bằng máy
 

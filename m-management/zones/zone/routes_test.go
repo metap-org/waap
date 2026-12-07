@@ -1,10 +1,17 @@
-package zone
+package zone_test
 
 import (
 	"testing"
 
-	"github.com/metap-org/metap/pkg/kit/httpx/router"
+	"github.com/metap-org/waap/m-management/mocks/zonemock"
+	"github.com/metap-org/waap/m-management/zones/zone"
+
+	"github.com/metap-org/waap/m-management/zones/policy"
+	"github.com/metap-org/waap/m-management/zones/presets"
+
+	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/web"
+	"github.com/metap-org/metap/pkg/web/webtest"
 	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/zones/entities"
 	"github.com/metap-org/waap/m-management/zones/guard"
@@ -13,32 +20,63 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// The endpoints of waf.zones: every one behind a sign-in, and every declared action listed.
-func TestEveryZoneEndpointIsListedAndNeedsASignIn(t *testing.T) {
-	r := router.New()
-	Routes(
-		netcheck.Config{},
-		func(*web.State) billing.PlanLookup { return nil },
-		func(*web.State) *guard.Backend { return nil },
-	)(
-		r,
-		&web.State{},
-	)
-	assert.Empty(t, web.RoutesWithoutOneAccessRule(r))
+// newRoutes is the API over a mocked service.
+func newRoutes(t *testing.T) (*webtest.App, *zonemock.API) {
+	app, api := webtest.New(t, entities.ZoneEntity()), zonemock.NewAPI(t)
+	app.Mount(func(r *web.Router, state *web.State) { zone.Mount(r, state, api) })
+	return app, api
+}
 
-	got := map[string]bool{}
-	for _, route := range r.Routes() {
-		assert.Equal(t, []string{"authenticated"}, route.Labels, route.Pattern)
-		got[route.Pattern] = true
-	}
+func TestEveryRouteRefusesStrangers(t *testing.T) {
+	app, _ := newRoutes(t)
+	app.AssertProtected()
+}
+
+func TestEveryActionCallsItsMethod(t *testing.T) {
+	app, api := newRoutes(t)
+	id := uuid.New()
+	one, all := "/api/waf.zones/"+id.String()+"/actions/", "/api/waf.zones/actions/"
+	post := func(path string, body any) { app.As("admin").Post(path, body).Want(200) }
+
+	api.EXPECT().VerifyDNS(any1, any1, id).Return(netcheck.ZoneDNSCheck{}, nil)
+	post(one+"verifyDns", nil)
+	api.EXPECT().TestOrigin(any1, any1, id).Return(nil, nil)
+	post(one+"testOrigin", nil)
+	api.EXPECT().ValidatePolicy(any1, any1, id).Return(policy.ValidationReport{}, nil)
+	post(one+"validatePolicy", nil)
+	api.EXPECT().SyncConfigState(any1, any1, id).Return(nil, nil)
+	post(one+"syncConfigState", nil)
+	api.EXPECT().
+		ApplyPreset(any1, any1, id, zone.PresetInput{Preset: "api"}).
+		Return(presets.Result{}, nil)
+	post(one+"applyPreset", webtest.Input("preset", "api"))
+	api.EXPECT().
+		EnableUnderAttack(any1, any1, id, zone.UnderAttackInput{Hours: 3}).
+		Return(zone.UnderAttackView{}, nil)
+	post(one+"enableUnderAttack", webtest.Input("hours", 3))
+	api.EXPECT().DisableUnderAttack(any1, any1, id).Return(zone.UnderAttackView{}, nil)
+	post(one+"disableUnderAttack", nil)
+	api.EXPECT().ExportData(any1, any1).Return(policy.ExportDocument{}, nil)
+	post(all+"exportData", nil)
+	api.EXPECT().
+		ResolveHostname(any1, any1, zone.HostnameInput{Hostname: "a.test"}).
+		Return(netcheck.HostnameView{}, nil)
+	post(all+"resolveHostname", webtest.Input("hostname", "a.test"))
+	api.EXPECT().ProbeOrigin(any1, any1, zone.ProbeOriginInput{OriginAddress: "a"}).Return(nil, nil)
+	post(all+"probeOrigin", webtest.Input("originAddress", "a"))
+	api.EXPECT().PlanUsage(any1, any1, policy.UsageIn{}).Return(policy.UsageView{}, nil)
+	post(all+"planUsage", nil)
+}
+
+// Routes, as main calls it, serves every declared action of the entity.
+func TestEveryDeclaredActionIsRouted(t *testing.T) {
+	app := webtest.New(t, entities.ZoneEntity())
+	app.Mount(zone.Routes(netcheck.Config{},
+		func(*web.State) billing.PlanLookup { return nil },
+		func(*web.State) *guard.Backend { return nil }))
 	for _, a := range entities.ZoneEntity().Actions {
-		if a.Name == model.ActionCreateChange {
-			continue // routed by package changes, with the rest of the change requests
+		if a.Name != model.ActionCreateChange { // routed by package changes
+			assert.True(t, app.State.ActionRouted(model.Zones, a.Name), a.Name)
 		}
-		path := "POST /api/waf.zones/actions/" + a.Name
-		if a.Scope == "record" {
-			path = "POST /api/waf.zones/{id}/actions/" + a.Name
-		}
-		assert.True(t, got[path], "declared action without a route: %s", path)
 	}
 }

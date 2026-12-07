@@ -1,4 +1,4 @@
-// Layer: APP · declared-action logic. Turns recent events into incidents (action correlate).
+// Layer: APP · service. Turns recent events into incidents (action correlate).
 
 package alerting
 
@@ -56,8 +56,8 @@ type CorrelateInput struct {
 	ZoneID        *string `json:"zoneId"`
 }
 
-// correlation is what a correlate sweep answers.
-type correlation struct {
+// Correlation is what a correlate sweep answers.
+type Correlation struct {
 	ScannedEvents    int         `json:"scannedEvents"`
 	CreatedIncidents []uuid.UUID `json:"createdIncidents"`
 	SkippedExisting  int         `json:"skippedExisting"`
@@ -82,8 +82,7 @@ func (s Service) Correlate(
 	ctx context.Context,
 	rc *permission.RequestContext,
 	body CorrelateInput,
-) (correlation, error) {
-	cfg, state := s.Cfg, s.State
+) (Correlation, error) {
 	windowMinutes := int64(defaultWindowMinutes)
 	if body.WindowMinutes != nil {
 		windowMinutes = *body.WindowMinutes
@@ -96,13 +95,13 @@ func (s Service) Correlate(
 	// every address that sent one event, and a window under a minute or over a day is not the
 	// correlation this action is for.
 	if windowMinutes < minWindowMinutes || windowMinutes > maxWindowMinutes {
-		return correlation{}, action.Invalid(
+		return Correlation{}, action.Invalid(
 			"windowMinutes",
 			fmt.Sprintf("must be between %d and %d", minWindowMinutes, maxWindowMinutes),
 		)
 	}
 	if threshold < 1 {
-		return correlation{}, action.Invalid("threshold", "must be at least 1")
+		return Correlation{}, action.Invalid("threshold", "must be at least 1")
 	}
 
 	filters := map[string]string{}
@@ -110,9 +109,9 @@ func (s Service) Correlate(
 		filters[model.FieldZoneID] = *body.ZoneID
 	}
 	cutoff := time.Now().UTC().Add(-time.Duration(windowMinutes) * time.Minute)
-	events, err := recentEvents(ctx, cfg, state, rc, filters, cutoff)
+	events, err := s.Events.Recent(ctx, rc, filters, cutoff)
 	if err != nil {
-		return correlation{}, err
+		return Correlation{}, err
 	}
 
 	// Grouped in memory rather than by SQL: the window is small and bounded by eventScanLimit,
@@ -137,7 +136,7 @@ func (s Service) Correlate(
 	// opens none, instead of some of them (the events themselves were read above, outside it).
 	unit, err := action.NewUnit(s.Sink, rc)
 	if err != nil {
-		return correlation{}, err
+		return Correlation{}, err
 	}
 	if err := unit.Step(ctx, "open incidents", func(ctx context.Context) error {
 		for key, count := range groups {
@@ -186,10 +185,10 @@ func (s Service) Correlate(
 		}
 		return nil
 	}); err != nil {
-		return correlation{}, err
+		return Correlation{}, err
 	}
 
-	return correlation{
+	return Correlation{
 		ScannedEvents:    len(events),
 		CreatedIncidents: created,
 		SkippedExisting:  skipped,

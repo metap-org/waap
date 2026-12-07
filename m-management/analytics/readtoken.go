@@ -94,10 +94,7 @@ func (t *ReadTokens) AllZones(rc *permission.RequestContext) (string, error) {
 func (t *ReadTokens) mint(tenant, user uuid.UUID, access string, zones []string) (string, error) {
 	claims := map[string]any{ClaimZoneAccess: access}
 	if access == ZoneAccessLimited {
-		if zones == nil {
-			zones = []string{}
-		}
-		claims[ClaimZones] = zones
+		claims[ClaimZones] = append([]string{}, zones...) // an array even when empty
 	}
 	return jwks.MintDownstream(t.Signer, jwks.DownstreamToken{
 		Audience: ReadAudience,

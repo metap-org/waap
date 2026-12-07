@@ -23,3 +23,11 @@ func TestIsValidIPOrCIDR(t *testing.T) {
 		assert.False(t, IsValidIPOrCIDR(v), "expected %q to be invalid", v)
 	}
 }
+
+func TestAPrefixThatIsNotANumber(t *testing.T) {
+	assert.False(t, IsValidIPOrCIDR("10.0.0.0/x"))
+}
+
+func TestAPrefixOnSomethingThatIsNotAnAddress(t *testing.T) {
+	assert.False(t, IsValidIPOrCIDR("shop/8"))
+}

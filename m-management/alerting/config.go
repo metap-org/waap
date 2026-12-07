@@ -5,8 +5,11 @@ package alerting
 import (
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/metap-org/metap/pkg/auth/jwks"
 	"github.com/metap-org/metap/pkg/kit/env"
 	"github.com/metap-org/waap/m-management/analytics"
+	"github.com/metap-org/waap/model"
 )
 
 // Default correlation window/threshold — the settled v1 rule. Overridable per request only so an
@@ -45,5 +48,14 @@ func LoadConfig() Config {
 	}
 }
 
-// analytics is the client of the Analytics plane.
-func (c Config) analytics() *analytics.Client { return analytics.NewClient(c.AnalyticsURL) }
+// events reads the Analytics plane, signing each read with this service's key.
+func (c Config) events(signer *jwks.TokenSigner) analytics.Sweeps {
+	return analytics.Sweeps{
+		Client: analytics.NewClient(c.AnalyticsURL),
+		Tokens: &analytics.ReadTokens{
+			Signer: signer,
+			Tenant: uuid.MustParse(model.SingleTenantID),
+		},
+		Limit: eventScanLimit,
+	}
+}

@@ -16,8 +16,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
-	"github.com/metap-org/waap/m-management/billing"
-	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/m-management/zones/internal/jx"
 	"github.com/metap-org/waap/m-management/zones/versions"
 	"github.com/metap-org/waap/model"
@@ -33,26 +31,22 @@ const maxEmergencyRuleLife = 72 * time.Hour
 type Deps struct {
 	// Records is metap's record service.
 	Records action.Backend
-	// Plans resolves what an account may use; nil means no limits.
-	Plans billing.PlanLookup
-	// Locks serialises count-then-create for the plan limit; nil means in this process only.
-	Locks guard.Locker
+	Guards  Guards
+	History History
 }
 
 // Service writes the rules of every entity in Entities.
 type Service struct {
 	records action.Backend
-	quota   guard.Quota
+	guards  Guards
+	history History
 }
 
 func NewService(d Deps) *Service {
 	return &Service{
 		records: d.Records,
-		quota: guard.Quota{
-			Records: d.Records,
-			Plans:   d.Plans,
-			Locks:   d.Locks,
-		},
+		guards:  d.Guards,
+		history: d.History,
 	}
 }
 
@@ -66,7 +60,7 @@ func (s *Service) Create(
 ) (action.Record, error) {
 	var created action.Record
 	// 1. The zone's plan allows one more rule; the count holds until the rule is written.
-	err := s.quota.Within(ctx, entity, data, who, func(ctx context.Context) error {
+	err := s.guards.WithinQuota(ctx, entity, data, who, func(ctx context.Context) error {
 		// 2. What the client typed is checked.
 		if err := validate(entity, data); err != nil {
 			return err
@@ -79,12 +73,12 @@ func (s *Service) Create(
 			return err
 		}
 		// 5. The zone's policy is versioned around the change: a baseline before, a version after.
-		versions.EnsureBaseline(ctx, s.records, zoneID, who)
+		s.history.Baseline(ctx, zoneID, who)
 		var err error
 		if created, err = s.records.Create(ctx, entity, data, who, reason); err != nil {
 			return err
 		}
-		versions.RecordChange(ctx, s.records, zoneID, who, "Created", entity)
+		s.history.Changed(ctx, zoneID, who, "Created", entity)
 		return nil
 	})
 	return created, err
@@ -112,7 +106,7 @@ func (s *Service) Update(
 			return err
 		}
 		// 4. Versioned around the change.
-		versions.EnsureBaseline(ctx, s.records, from, who)
+		s.history.Baseline(ctx, from, who)
 		if updated, err = s.records.Update(
 			ctx,
 			entity,
@@ -124,7 +118,7 @@ func (s *Service) Update(
 		); err != nil {
 			return err
 		}
-		versions.RecordChange(ctx, s.records, from, who, "Updated", entity)
+		s.history.Changed(ctx, from, who, "Updated", entity)
 		return nil
 	}
 	// 1. A move to another zone counts against that zone's plan.
@@ -133,7 +127,7 @@ func (s *Service) Update(
 		return action.Record{}, err
 	}
 	if moves {
-		err = s.quota.Within(ctx, entity, data, who, write)
+		err = s.guards.WithinQuota(ctx, entity, data, who, write)
 	} else {
 		err = write(ctx)
 	}
@@ -155,10 +149,10 @@ func (s *Service) Delete(
 		return action.Record{}, err
 	}
 	// 2. Versioned around the change.
-	versions.EnsureBaseline(ctx, s.records, zoneID, who)
+	s.history.Baseline(ctx, zoneID, who)
 	deleted, err := s.records.Delete(ctx, entity, id, version, who, reason)
 	if err == nil {
-		versions.RecordChange(ctx, s.records, zoneID, who, "Deleted", entity)
+		s.history.Changed(ctx, zoneID, who, "Deleted", entity)
 	}
 	return deleted, err
 }

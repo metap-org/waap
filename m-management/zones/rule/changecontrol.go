@@ -33,7 +33,7 @@ func (s *Service) requireChangeRequestForCreate(
 	var emergency exemption
 	if isEmergencyRule(entity, data, time.Now()) {
 		emergency = func() (bool, error) {
-			renews, err := renewsTemporaryRule(ctx, s.records, zoneID, entity, data, who)
+			renews, err := s.renewsTemporaryRule(ctx, zoneID, entity, data, who)
 			return !renews, err
 		}
 	}
@@ -101,7 +101,7 @@ func (s *Service) require(
 	who *permission.RequestContext,
 	exempt exemption,
 ) error {
-	mode, err := guard.ChangeControl(ctx, s.records, zoneID, who)
+	mode, err := s.guards.ChangeControl(ctx, zoneID, who)
 	if err != nil || mode == model.ChangeControlOff {
 		return err
 	}
