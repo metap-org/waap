@@ -44,6 +44,8 @@ func expectNoChildren(src *portsmock.ConfigSource) {
 	src.EXPECT().DdosPoliciesFor(mock.Anything, "z1").Return(nil, nil)
 	src.EXPECT().RulesFor(mock.Anything, "z1").Return(nil, nil)
 	src.EXPECT().IPAccessListsFor(mock.Anything, "z1").Return(nil, nil)
+	src.EXPECT().GlobalRulesFor(mock.Anything).Return(nil, nil)
+	src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, nil)
 }
 
 func TestActiveZoneIsCompiledAndPublished(t *testing.T) {
@@ -101,6 +103,8 @@ func TestADataPlaneErrorAbortsWithoutTouchingTheEdge(t *testing.T) {
 	src, sink := portsmock.NewConfigSource(t), portsmock.NewRuleSink(t)
 	boom := errors.New("management-plane down")
 	src.EXPECT().Zone(mock.Anything, "z1").Return(zone("active", "shop.example.com"), nil)
+	src.EXPECT().GlobalRulesFor(mock.Anything).Return(nil, nil)
+	src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, nil)
 	src.EXPECT().DdosPoliciesFor(mock.Anything, "z1").Return(nil, boom)
 
 	err := Zone(context.Background(), src, sink, "z1", "t1", nil)

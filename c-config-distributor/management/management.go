@@ -147,8 +147,14 @@ var (
 		model.FieldName,
 		model.FieldAction,
 		model.FieldPriority,
+		model.FieldExpiresAt,
 	}
-	ipAccessListFields = []string{model.FieldEnabled, model.FieldType, model.FieldValue}
+	ipAccessListFields = []string{
+		model.FieldEnabled,
+		model.FieldType,
+		model.FieldValue,
+		model.FieldExpiresAt,
+	}
 )
 
 type Client struct {
@@ -156,15 +162,16 @@ type Client struct {
 	token   *httpx.ServiceTokenSource
 }
 
-// New is a Client for the service at zonesURL; token signs every call. httpClient is unused
-// (recordclient keeps its own, with a timeout).
-func New(_ *http.Client, zonesURL string, token *httpx.ServiceTokenSource) *Client {
+// New is a Client for the service at zonesURL; token signs every call.
+func New(zonesURL string, token *httpx.ServiceTokenSource) *Client {
 	return &Client{
 		records: recordclient.New(zonesURL, token),
 		token:   token,
 	}
 }
 
+// list reads every page. A partial answer is worse than none: the resync takes a zone it was not
+// told about off the edge, and a rule left out stops being enforced.
 func (d *Client) list(
 	ctx context.Context,
 	entity string,
@@ -176,18 +183,23 @@ func (d *Client) list(
 	if zoneID != nil {
 		input.Filters = [][2]string{{model.FieldZoneID, *zoneID}}
 	}
-	res, err := d.records.List(ctx, entity, input, nil)
-	if se, ok := action.AsError(err); ok && se.Status == http.StatusNotFound {
-		return nil, nil
+	var records []Record
+	for {
+		res, err := d.records.List(ctx, entity, input, nil)
+		if se, ok := action.AsError(err); ok && se.Status == http.StatusNotFound {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("listing %s: %w", entity, err)
+		}
+		for _, r := range res.Data {
+			records = append(records, recordFrom(r, fields, tenantFromToken(d.token.Current())))
+		}
+		if res.Page.NextCursor == nil || *res.Page.NextCursor == "" {
+			return records, nil
+		}
+		input.Cursor = res.Page.NextCursor
 	}
-	if err != nil {
-		return nil, fmt.Errorf("listing %s: %w", entity, err)
-	}
-	records := make([]Record, 0, len(res.Data))
-	for _, r := range res.Data {
-		records = append(records, recordFrom(r, fields, tenantFromToken(d.token.Current())))
-	}
-	return records, nil
 }
 
 func (d *Client) get(
@@ -216,10 +228,6 @@ func (d *Client) Zone(ctx context.Context, zoneID string) (*Record, error) {
 }
 
 // AllZones fetches every zone, however many pages that takes.
-//
-// Known limitation carried over unchanged from the Rust original: only the first page is
-// fetched — a tenant with more than 50 zones would need this to actually follow nextCursor,
-// which the original client doesn't either.
 func (d *Client) AllZones(ctx context.Context) ([]Record, error) {
 	return d.list(ctx, model.Zones, zoneFields, nil, 50)
 }

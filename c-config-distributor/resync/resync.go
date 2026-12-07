@@ -17,6 +17,7 @@ import (
 
 	"github.com/metap-org/metap/pkg/kit/standard"
 	"github.com/metap-org/waap/c-config-distributor/ports"
+	"github.com/metap-org/waap/c-config-distributor/sync"
 
 	"github.com/metap-org/waap/c-config-distributor/compile"
 	"github.com/metap-org/waap/model"
@@ -28,14 +29,8 @@ func RunOnce(ctx context.Context, dp ports.ConfigSource, distributor ports.RuleS
 		return err
 	}
 	// Fetched once per sweep, not once per zone: this worker serves exactly one tenant (the
-	// service account it logs in as), so "global" rules are the same list for every zone
-	// below. CompileZone doesn't care where rules came from — merging is purely this caller's
-	// job (concatenate, then let CompileZone's own priority sort interleave them).
-	globalRules, err := dp.GlobalRulesFor(ctx)
-	if err != nil {
-		return err
-	}
-	globalAccessLists, err := dp.GlobalIPAccessListsFor(ctx)
+	// service account it logs in as), so the global entries are the same for every zone below.
+	global, err := sync.ReadGlobal(ctx, dp)
 	if err != nil {
 		return err
 	}
@@ -54,24 +49,10 @@ func RunOnce(ctx context.Context, dp ports.ConfigSource, distributor ports.RuleS
 		// from the record would be wrong anyway: the API only ever returns this tenant's rows.
 		tenantID, _ := zone.Str("tenantId")
 
-		ddosPolicies, err := dp.DdosPoliciesFor(ctx, zone.ID)
+		// Compile only gives up on a zone with no hostname, checked above.
+		compiled, _, err := sync.Compile(ctx, dp, zone, tenantID, global)
 		if err != nil {
 			return err
-		}
-		rules, err := dp.RulesFor(ctx, zone.ID)
-		if err != nil {
-			return err
-		}
-		rules = append(rules, globalRules...)
-		accessLists, err := dp.IPAccessListsFor(ctx, zone.ID)
-		if err != nil {
-			return err
-		}
-		accessLists = append(accessLists, globalAccessLists...)
-
-		compiled, ok := compile.CompileZone(zone, tenantID, ddosPolicies, rules, accessLists)
-		if !ok {
-			continue
 		}
 		if err := distributor.Publish(ctx, compiled); err != nil {
 			return err

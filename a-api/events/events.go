@@ -3,7 +3,7 @@
 //
 // The query side is deliberately not "SQL in, rows out" (docs/architecture 5.8.9): a caller names
 // fields from a fixed allowlist and gets equality filters, a time range, an optional group-by or
-// time bucket, and a capped limit. Every statement is built here with `tenant_id = ?` first and
+// time bucket, and a capped limit. Every statement is built here from the caller's scope first and
 // every value bound as a parameter, so neither a field name nor a value from a request ever
 // reaches the SQL text.
 package events

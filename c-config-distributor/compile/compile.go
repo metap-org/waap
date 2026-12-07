@@ -299,9 +299,6 @@ func parseMatch(raw json.RawMessage, depth int, budget *matchBudget) (ruleset.Ma
 	// should already have caught this, but that is a best-effort UX nicety at a different layer,
 	// not something this function may rely on.
 	if op == ruleset.OpRegex {
-		if value == nil {
-			return ruleset.MatchExpr{}, false
-		}
 		if len(*value) > MaxRegexLength {
 			return ruleset.MatchExpr{}, false
 		}
