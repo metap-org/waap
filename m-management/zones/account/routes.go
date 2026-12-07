@@ -3,7 +3,6 @@
 package account
 
 import (
-	"github.com/metap-org/metap/pkg/kit/httpx/router"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/model"
@@ -12,7 +11,7 @@ import (
 // Routes mounts the endpoints of waf.accounts. They replace metap's generic /api/{entity} ones (a
 // literal path wins). Not listed, and still metap's: a record's audit events, workflow events and attachments.
 func Routes(approvers func(*web.State) guard.ApproverCounter) web.Mount {
-	return func(r *router.Router, state *web.State) {
+	return func(r *web.Router, state *web.State) {
 		h := &handler{accounts: NewService(state.Crud, approvers(state))}
 		authed := web.Authenticated(r, state) // everything below needs a signed-in caller
 		read := authed.Group(web.CanRead(state, model.Accounts))

@@ -22,7 +22,7 @@ router, **cùng** kiểu handler, **cùng** repository, **cùng** phân quyền 
 "đường riêng" cho code mới.
 
 Đề xuất phân lớp transport/service/port/adapter ở bản trước bị bỏ: metap đã là lớp
-transport (router, auth, lỗi) và là lớp repository (`crud.RecordBackend`). Dựng thêm một bộ lớp
+transport (router, auth, lỗi) và là lớp repository (`action.Backend`). Dựng thêm một bộ lớp
 song song chỉ làm loạn thêm.
 
 ## 2. Một cách duy nhất cho từng việc
@@ -44,16 +44,17 @@ Mỗi mục: **cách chuẩn** (điểm mở có sẵn của metap), **cấm**.
 - Cấm: hai đường cho cùng một action; tự dựng `chi.NewRouter`/`ServeMux` (dùng `kit/httpx/router`).
 
 ### 2.3 Handler
+- Cập nhật 2026-12-07: viết API chỉ cần **hai** package của metap. `web` cho `routes.go`/`handler.go` (`web.Router`, `web.Respond`, `web.Error` là hàm ghi lỗi duy nhất). `action` cho service: bản ghi (`action.Backend`, `action.Record`, `action.Object`) và lỗi (`action.Invalid`, `InvalidFields`, `BadRequest`, `Forbidden`, `NotFound`, `Conflict`, `NewError`). Không import `kit/httpx`, `kit/errcode` chỉ khi cần đúng một mã trong `NewError`.
 - Cập nhật 2026-12-06: handler là `func(w, r)` chỉ làm HTTP: `web.RecordID`, `web.DecodeActionInput`
   (strict, `{"input":{...}}`), gọi **service**, trả bằng `web.Respond`. Không chứa `if` nghiệp vụ.
 - Service là kiểu thường với phương thức `(ctx, rc, tham số) (kết quả, error)`, test được không cần
   HTTP; bước nhiều phần dùng `action.NewUnit` (`Step`, `AuditEntry`, `Close`).
-- Lỗi: `crud.ServiceError` + mã trong `kit/errcode` hoặc `model`; lỗi khác là 500. Cấm viết
+- Lỗi: `*action.Error` + mã trong `kit/errcode` hoặc `model`; lỗi khác là 500. Cấm viết
   `{"error":...}` bằng tay.
 - Cấm: handler dựng `GuardedZonesBackend`, client, đọc env mỗi lần gọi (đưa vào dây nối ở `cmd`).
 
 ### 2.4 Repository (truy cập dữ liệu)
-- Repository chính là `crud.RecordBackend` (`state.Crud`, hoặc bản đã bọc), **luôn** gọi với
+- Repository chính là `action.Backend` (`state.Crud`, hoặc bản đã bọc), **luôn** gọi với
   `rc` của người gọi, nên quyền của họ giới hạn việc đọc/ghi.
 - Cần quyền cao hơn (ví dụ ghi version): dùng bản sao ngữ cảnh admin theo mẫu có sẵn, ghi rõ lý do
   ở chỗ gọi, không tự thêm đường tắt.
@@ -129,7 +130,7 @@ Cập nhật 2026-12-06: không còn "một chuỗi decorator ôm mọi thứ". 
 | # | Hiện trạng | Mục chuẩn |
 |---|---|---|
 | 1 | Cùng một action có **hai** đường: route REST ở `MountRoutes` (`/api/waf.zones/{id}/verify-dns`...) và `RegisterActions` | 2.2 |
-| 2 | Ba kiểu handler cùng tồn tại: `RecordActionRoute`, handler `chi` thô (tự `RequireAuth`, parse id), `crud.ActionHandler` | 2.3 |
+| 2 | Ba kiểu handler cùng tồn tại: `RecordActionRoute`, handler `chi` thô (tự `RequireAuth`, parse id), `action.CallHandler` | 2.3 |
 | 3 | `applyPreset` dựng `NewGuardedZonesBackend(...).WithPlanLimits(PlanClientFromEnv())` **trong handler**, mỗi lần gọi | 2.3, 2.10 |
 | 4 | `GuardedZonesBackend` (390 dòng) gom validate + quota + version + account + chuẩn hoá + kiểm tra tham chiếu chéo service | 2.5 |
 | 5 | Đọc env rải rác: `scanningURL()`, `alertingURL()`, `dohURL()`, `edgeCNAMETarget()`, `PlanClientFromEnv()`, `PlanSourceFromEnv()`, `BILLING_INTERNAL_SECRET` đọc trong handler | 2.10 |
@@ -147,9 +148,9 @@ Chỉ gom về cách chuẩn, không đổi hành vi; test đơn vị và tích 
 m-alerting và `pkg/kit` của metap đều xanh.
 - #1: bỏ route REST trùng action ở zones, scanning, alerting; bỏ luôn hai route `/internal` của
   alerting trùng action `correlate`/`evaluate` (không có người gọi nào khác). Test gọi action qua
-  `crud.ActionRegistry`. Còn lại `/internal/*` chỉ cho người gọi là dịch vụ: `plans/resolve`,
+  `action.Registry`. Còn lại `/internal/*` chỉ cho người gọi là dịch vụ: `plans/resolve`,
   callback của scanner, health sâu của zones.
-- #2, #11: chỉ còn hai kiểu: action (`crud.ActionHandler`) và route `/internal` cho dịch vụ.
+- #2, #11: chỉ còn hai kiểu: action (`action.CallHandler`) và route `/internal` cho dịch vụ.
   `routes.go` của zones không còn route REST, chỉ còn handler action và hàm nghiệp vụ.
 - #3, #5: `Config` đọc env một lần ở `cmd/`; `cfg.Guarded(...)` là chỗ duy nhất dựng backend có guard.
 - #4: `GuardedZonesBackend` tách thành chuỗi decorator trong `m-management/zones/guard/` (một file mỗi guard: quota → field
@@ -183,7 +184,7 @@ cùng đợt, không thêm tính năng không liên quan"):
 - Middleware/route nội bộ bằng secret dịch vụ (billing) + client tương ứng (`PlanClient`) → `httpx`
   hoặc `recordclient` mở rộng.
 - Helper gọi action của service khác (hiện chưa có; mỗi nơi tự dựng request).
-- Mẫu "chuỗi decorator của RecordBackend" (compose nhiều guard nhỏ) → `crud`.
+- Mẫu "chuỗi decorator của action.Backend" (compose nhiều guard nhỏ) → `crud`.
 - Mẫu "snapshot + hash + rollback" và "hết hạn" chỉ nên lên metap nếu có service thứ hai cần; hiện
   chỉ waap dùng nên giữ ở waap.
 
@@ -193,7 +194,7 @@ Cookbook trong `metap-docs/docs/guides/`, mỗi bài là một mẫu chạy đư
 
 1. Thêm entity mới (khai báo, field, tham chiếu, unique, index).
 2. Thêm action không phải CRUD (khai báo, handler mỏng, hàm nghiệp vụ, test).
-3. Thêm guard khi ghi (một decorator của `RecordBackend`).
+3. Thêm guard khi ghi (một decorator của `action.Backend`).
 4. Thêm workflow và guard theo trạng thái; gọi `Transition` từ code.
 5. Phân quyền: persona (`bootstrap.Submit`), ABAC, scoped role, quyền theo trạng thái.
 6. Phát và nhận event (outbox, topic, payload, consumer, resync).

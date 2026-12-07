@@ -8,7 +8,6 @@ package zone
 
 import (
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/kit/httpx/router"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/zones/guard"
@@ -20,7 +19,7 @@ import (
 // this entity (a literal path wins). Not listed, and still metap's: a record's audit events, workflow
 // events and attachments.
 func Routes(cfg netcheck.Config, plans func(*web.State) billing.PlanLookup, guarded func(*web.State) *guard.Backend) web.Mount {
-	return func(r *router.Router, state *web.State) {
+	return func(r *web.Router, state *web.State) {
 		h := &handler{zones: NewService(Deps{
 			Records: state.Crud, Plans: plans(state), Locks: state.Router,
 			Editors: RuleEditors{Permissions: state.Permissions}, Sink: action.NewSink(state.Router),
@@ -33,7 +32,7 @@ func Routes(cfg netcheck.Config, plans func(*web.State) billing.PlanLookup, guar
 		update := authed.Group(web.CanUpdate(state, model.Zones))
 		remove := authed.Group(web.CanDelete(state, model.Zones))
 		transition := authed.Group(web.CanTransition(state, model.Zones))
-		may := func(name string) *router.Router { return authed.Group(web.CanRunAction(state, model.Zones, name)) }
+		may := func(name string) *web.Router { return authed.Group(web.CanRunAction(state, model.Zones, name)) }
 
 		// Records.
 		read.Get("/api/waf.zones", web.ListRecords(state, model.Zones))

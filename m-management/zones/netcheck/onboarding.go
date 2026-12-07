@@ -15,8 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/metap-org/metap/pkg/crud"
-	"github.com/metap-org/metap/pkg/kit/errcode"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/waap/m-management/zones/internal/jx"
 	"github.com/metap-org/waap/m-management/zones/rules"
 	"github.com/metap-org/waap/model"
@@ -31,7 +30,7 @@ type OriginSpec struct {
 }
 
 // OriginSpecOf reads the origin settings off a zone's fields.
-func OriginSpecOf(data crud.JsonObject) OriginSpec {
+func OriginSpecOf(data action.Object) OriginSpec {
 	addr, _ := jx.AsString(data[model.FieldOriginAddress])
 	proto, _ := jx.AsString(data[model.FieldOriginProtocol])
 	port, _ := jx.AsFloat(data[model.FieldOriginPort])
@@ -133,8 +132,7 @@ type HostnameView struct {
 func (c Config) ResolveHostname(ctx context.Context, typed string) (HostnameView, error) {
 	host, err := rules.NormalizeHostname(typed)
 	if err != nil {
-		return HostnameView{}, crud.NewServiceErrorFields(http.StatusUnprocessableEntity, errcode.ValidationFailed,
-			map[string][]string{model.FieldHostname: {err.Error()}})
+		return HostnameView{}, action.Invalid(model.FieldHostname, err.Error())
 	}
 	lookupHost := strings.TrimPrefix(host, "*.") // a wildcard resolves through its domain
 	view := HostnameView{
@@ -178,8 +176,7 @@ func (c Config) fetchVerificationFile(ctx context.Context, apex, host, token str
 	// The apex only: a name under it may be handed to somebody else (a hosted shop, a help desk), and
 	// whoever serves that name must not be able to prove the whole domain.
 	if host != apex {
-		return false, "", crud.NewServiceErrorFields(http.StatusUnprocessableEntity, errcode.ValidationFailed,
-			map[string][]string{"host": {"must be " + apex + "; to prove it without a site there, use the DNS TXT record"}})
+		return false, "", action.Invalid("host", "must be "+apex+"; to prove it without a site there, use the DNS TXT record")
 	}
 	url := verificationURL(host, token)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)

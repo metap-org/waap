@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/zones/internal/jx"
 	"github.com/metap-org/waap/m-management/zones/rules"
@@ -69,7 +69,7 @@ func checkSnapshot(snap versions.Snapshot, now time.Time) ValidationReport {
 	add := func(sev, code, entity, id, subject string) {
 		out = append(out, Finding{Severity: sev, Code: code, Entity: entity, ID: id, Subject: subject})
 	}
-	name := func(d crud.JsonObject) string { s, _ := jx.AsString(d[model.FieldName]); return s }
+	name := func(d action.Object) string { s, _ := jx.AsString(d[model.FieldName]); return s }
 
 	live := 0
 	priorities := map[float64][]versions.SnapshotItem{}
@@ -161,7 +161,7 @@ func checkSnapshot(snap versions.Snapshot, now time.Time) ValidationReport {
 }
 
 // Validate reads the zone's records as rc sees them and checks them.
-func Validate(ctx context.Context, backend crud.RecordBackend, zoneID uuid.UUID, rc *permission.RequestContext) (ValidationReport, error) {
+func Validate(ctx context.Context, backend action.Backend, zoneID uuid.UUID, rc *permission.RequestContext) (ValidationReport, error) {
 	snap, _, err := versions.ReadZoneState(ctx, backend, zoneID, rc)
 	if err != nil {
 		return ValidationReport{}, err

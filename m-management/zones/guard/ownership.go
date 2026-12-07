@@ -10,8 +10,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
-	"github.com/metap-org/metap/pkg/kit/errcode"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/zones/internal/jx"
 	"github.com/metap-org/waap/m-management/zones/rules"
@@ -31,7 +30,7 @@ const (
 
 // RefuseOwnershipClaims judges a new domain or zone: it starts unproved. It returns the data to
 // write: for a domain with the server's own token, for a zone without a status.
-func RefuseOwnershipClaims(entity string, data crud.JsonObject) (crud.JsonObject, error) {
+func RefuseOwnershipClaims(entity string, data action.Object) (action.Object, error) {
 	if raw, ok := data[model.FieldVerificationStatus]; ok && !unverified(raw) {
 		return nil, refuse(map[string][]string{model.FieldVerificationStatus: {msgOnlyVerification}})
 	}
@@ -61,7 +60,7 @@ var protectedFields = map[string][]string{
 
 // CheckOwnership judges a change to an existing domain or zone. The record is read only when data names a protected
 // field, as the caller, so a record the caller may not read cannot be changed here either.
-func CheckOwnership(ctx context.Context, records crud.RecordBackend, entity string, id uuid.UUID, data crud.JsonObject, rc *permission.RequestContext) error {
+func CheckOwnership(ctx context.Context, records action.Backend, entity string, id uuid.UUID, data action.Object, rc *permission.RequestContext) error {
 	var named []string
 	for _, field := range protectedFields[entity] {
 		if _, ok := data[field]; ok {
@@ -115,7 +114,7 @@ func CheckOwnership(ctx context.Context, records crud.RecordBackend, entity stri
 }
 
 func refuse(fieldErrors map[string][]string) error {
-	return crud.NewServiceErrorFields(422, errcode.ValidationFailed, fieldErrors)
+	return action.InvalidFields(fieldErrors)
 }
 
 // NewVerificationToken is a fresh value for a domain's proof of ownership.

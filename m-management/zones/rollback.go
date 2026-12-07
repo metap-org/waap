@@ -4,11 +4,9 @@ package zones
 
 import (
 	"context"
-	"net/http"
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/m-management/zones/versions"
@@ -18,7 +16,7 @@ import (
 // Rollbacks restores versions. It reads and writes through the record service directly, not the
 // guards: a restore records its own single version.
 type Rollbacks struct {
-	Records crud.RecordBackend
+	Records action.Backend
 	Sink    action.Sink
 }
 
@@ -64,6 +62,5 @@ func (s Rollbacks) requireApprovedTarget(ctx context.Context, id uuid.UUID, who 
 	if err != nil || approved {
 		return err
 	}
-	return crud.NewServiceErrorMsg(http.StatusConflict, model.ErrRollbackNotApproved,
-		"This zone's account requires approval, and this version never had it. Propose the change you want as a change request.")
+	return action.Conflict(model.ErrRollbackNotApproved, "This zone's account requires approval, and this version never had it. Propose the change you want as a change request.")
 }

@@ -17,11 +17,12 @@ package main
 
 import (
 	"context"
-	"github.com/metap-org/metap/pkg/kit/httpx"
-	"github.com/metap-org/metap/pkg/kit/shutdown"
 	"log/slog"
 	"net/http"
 	"os"
+
+	"github.com/metap-org/metap/pkg/kit/httpx"
+	"github.com/metap-org/metap/pkg/kit/shutdown"
 
 	metapconfig "github.com/metap-org/metap/pkg/config"
 

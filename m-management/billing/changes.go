@@ -15,12 +15,11 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
-	"net/http"
 	"time"
 
 	"github.com/google/uuid"
 
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/kit/errcode"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
@@ -38,7 +37,7 @@ const (
 )
 
 // effectivePlanID is the plan a subscription gives right now: a pending move once its time has come.
-func effectivePlanID(sub crud.JsonObject, now time.Time) json.RawMessage {
+func effectivePlanID(sub action.Object, now time.Time) json.RawMessage {
 	if pending, ok := jsonAsString(sub[model.FieldPendingPlanID]); ok && pending != "" {
 		if from, ok := jsonAsString(sub[model.FieldPendingFrom]); ok {
 			if at, err := time.Parse(time.RFC3339, from); err == nil && !at.After(now) {
@@ -67,14 +66,6 @@ func allowance(p Plan) [2]int {
 func isUpgrade(from, to Plan) bool {
 	a, b := allowance(from), allowance(to)
 	return b[0] >= a[0] && b[1] >= a[1] && b != a
-}
-
-func forbidden(msg string) error {
-	return crud.NewServiceErrorMsg(http.StatusForbidden, errcode.Forbidden, msg)
-}
-
-func invalid(field, msg string) error {
-	return crud.NewServiceErrorFields(http.StatusUnprocessableEntity, errcode.ValidationFailed, map[string][]string{field: {msg}})
 }
 
 func (p *PlanSource) planByID(ctx context.Context, id uuid.UUID) (Plan, bool) {
@@ -109,7 +100,7 @@ func (p *PlanSource) callerAccount(ctx context.Context, rc *permission.RequestCo
 	if named != "" {
 		id, err := uuid.Parse(named)
 		if err != nil {
-			return uuid.Nil, invalid(model.FieldAccountID, "not a valid id")
+			return uuid.Nil, action.Invalid(model.FieldAccountID, "not a valid id")
 		}
 		return id, nil
 	}
@@ -127,7 +118,7 @@ func (p *PlanSource) callerAccount(ctx context.Context, rc *permission.RequestCo
 		return uuid.Nil, err
 	}
 	if len(res.Data) == 0 {
-		return uuid.Nil, invalid(model.FieldAccountID, "name an account")
+		return uuid.Nil, action.Invalid(model.FieldAccountID, "name an account")
 	}
 	return res.Data[0].ID, nil
 }
@@ -144,24 +135,24 @@ func (p *PlanSource) accountName(ctx context.Context, account uuid.UUID) string 
 
 // RequestPlanChange records that an account wants another plan. Only that account's admin (or the
 // operator) may ask, and only for an enabled plan other than the one it has.
-func (p *PlanSource) RequestPlanChange(ctx context.Context, rc *permission.RequestContext, accountID, planID, note string) (crud.JsonObject, error) {
+func (p *PlanSource) RequestPlanChange(ctx context.Context, rc *permission.RequestContext, accountID, planID, note string) (action.Object, error) {
 	if !p.enforced() {
-		return nil, forbidden("Plans are not turned on.")
+		return nil, action.Forbidden("Plans are not turned on.")
 	}
 	account, err := p.callerAccount(ctx, rc, accountID)
 	if err != nil {
 		return nil, err
 	}
 	if !managesAccount(rc, account) {
-		return nil, forbidden("Only an admin of the account can ask for a plan change.")
+		return nil, action.Forbidden("Only an admin of the account can ask for a plan change.")
 	}
 	id, err := uuid.Parse(planID)
 	if err != nil {
-		return nil, invalid(model.FieldPlanID, "not a valid id")
+		return nil, action.Invalid(model.FieldPlanID, "not a valid id")
 	}
 	target, ok := p.planByID(ctx, id)
 	if !ok {
-		return nil, invalid(model.FieldPlanID, "no such plan")
+		return nil, action.Invalid(model.FieldPlanID, "no such plan")
 	}
 	enabled, err := p.Enabled(ctx)
 	if err != nil {
@@ -172,14 +163,14 @@ func (p *PlanSource) RequestPlanChange(ctx context.Context, rc *permission.Reque
 		offered = offered || e.ID == target.ID
 	}
 	if !offered {
-		return nil, invalid(model.FieldPlanID, "this plan is not offered")
+		return nil, action.Invalid(model.FieldPlanID, "this plan is not offered")
 	}
 	current, _, err := p.For(ctx, account)
 	if err != nil {
 		return nil, err
 	}
 	if current.ID == target.ID {
-		return nil, invalid(model.FieldPlanID, "already on this plan")
+		return nil, action.Invalid(model.FieldPlanID, "already on this plan")
 	}
 	rc0 := p.operatorRC()
 	open, err := p.Backend.List(ctx, model.PlanChanges, query.ListInput{Limit: existenceCheckLimit, Filters: [][2]string{
@@ -188,9 +179,9 @@ func (p *PlanSource) RequestPlanChange(ctx context.Context, rc *permission.Reque
 		return nil, err
 	}
 	if len(open.Data) > 0 {
-		return nil, crud.NewServiceErrorMsg(http.StatusConflict, errcode.ValidationFailed, "There is already a request waiting for an answer.")
+		return nil, action.Conflict(errcode.ValidationFailed, "There is already a request waiting for an answer.")
 	}
-	created, err := p.Backend.Create(ctx, model.PlanChanges, crud.JsonObject{
+	created, err := p.Backend.Create(ctx, model.PlanChanges, action.Object{
 		model.FieldAccountID:       jsonStr(account.String()),
 		model.FieldCustomerName:    jsonStr(p.accountName(ctx, account)),
 		model.FieldRequestedPlanID: jsonStr(target.ID),
@@ -200,12 +191,12 @@ func (p *PlanSource) RequestPlanChange(ctx context.Context, rc *permission.Reque
 	}, rc0, nil)
 	if err != nil {
 		// Two requests at once both pass the check above; the unique key lets only one in.
-		if se, ok := crud.AsServiceError(err); ok && se.Code == errcode.UniqueViolation {
-			return nil, crud.NewServiceErrorMsg(http.StatusConflict, errcode.ValidationFailed, "There is already a request waiting for an answer.")
+		if se, ok := action.AsError(err); ok && se.Code == errcode.UniqueViolation {
+			return nil, action.Conflict(errcode.ValidationFailed, "There is already a request waiting for an answer.")
 		}
 		return nil, err
 	}
-	return crud.ToObject(map[string]any{"id": created.ID.String(), "status": requestPending}, nil)
+	return action.ToObject(map[string]any{"id": created.ID.String(), "status": requestPending}, nil)
 }
 
 // MyPlanRequests lists an account's requests, newest first.
@@ -219,7 +210,7 @@ func (p *PlanSource) MyPlanRequests(ctx context.Context, rc *permission.RequestC
 		return nil, err
 	}
 	if !managesAccount(rc, account) {
-		return nil, forbidden("Only an admin of the account can see its plan requests.")
+		return nil, action.Forbidden("Only an admin of the account can see its plan requests.")
 	}
 	sortExpr := "-createdAt"
 	res, err := p.Backend.List(ctx, model.PlanChanges, query.ListInput{Limit: 20, Sort: &sortExpr,
@@ -245,7 +236,7 @@ func (p *PlanSource) MyPlanRequests(ctx context.Context, rc *permission.RequestC
 // DecidePlanChange approves or rejects a request. Only the operator may.
 func (p *PlanSource) DecidePlanChange(ctx context.Context, rc *permission.RequestContext, requestID uuid.UUID, approve bool, note string, now time.Time) (map[string]any, error) {
 	if !p.enforced() || !isOperator(rc) {
-		return nil, forbidden("Only the service provider's admin can decide a plan change.")
+		return nil, action.Forbidden("Only the service provider's admin can decide a plan change.")
 	}
 	op := p.operatorRC()
 	req, err := p.Backend.Get(ctx, model.PlanChanges, requestID, op)
@@ -253,7 +244,7 @@ func (p *PlanSource) DecidePlanChange(ctx context.Context, rc *permission.Reques
 		return nil, err
 	}
 	if status, _ := jsonAsString(req.Record.Data[model.FieldStatus]); status != requestPending {
-		return nil, crud.NewServiceErrorMsg(http.StatusConflict, errcode.ValidationFailed, "This request was already decided.")
+		return nil, action.Conflict(errcode.ValidationFailed, "This request was already decided.")
 	}
 	status := requestRejected
 	if approve {
@@ -261,7 +252,7 @@ func (p *PlanSource) DecidePlanChange(ctx context.Context, rc *permission.Reques
 	}
 	// Claim the request first, on the version just read: of two deciders only one wins (the other
 	// gets version_conflict), and nothing is applied for a request somebody else already decided.
-	patch := crud.JsonObject{model.FieldStatus: jsonStr(status), model.FieldDecisionNote: jsonStr(note), model.FieldOpenRequestKey: json.RawMessage("null")}
+	patch := action.Object{model.FieldStatus: jsonStr(status), model.FieldDecisionNote: jsonStr(note), model.FieldOpenRequestKey: json.RawMessage("null")}
 	claimed, err := p.Backend.Update(ctx, model.PlanChanges, requestID, req.Record.Version, patch, op, nil)
 	if err != nil {
 		return nil, err
@@ -272,7 +263,7 @@ func (p *PlanSource) DecidePlanChange(ctx context.Context, rc *permission.Reques
 		if err != nil {
 			// Not applied: hand the request back so it can be decided again, instead of leaving an
 			// "approved" that never happened.
-			reopen := crud.JsonObject{model.FieldStatus: jsonStr(requestPending), model.FieldDecisionNote: json.RawMessage("null"),
+			reopen := action.Object{model.FieldStatus: jsonStr(requestPending), model.FieldDecisionNote: json.RawMessage("null"),
 				model.FieldOpenRequestKey: req.Record.Data[model.FieldAccountID]}
 			if _, rerr := p.Backend.Update(ctx, model.PlanChanges, requestID, claimed.Version, reopen, op, nil); rerr != nil {
 				slog.Error("plan change could not be applied and the request could not be reopened", "request", requestID, "error", err, "reopen_error", rerr)
@@ -286,7 +277,7 @@ func (p *PlanSource) DecidePlanChange(ctx context.Context, rc *permission.Reques
 
 // applyPlanChange puts an approved request on the account's subscription and says how it applied:
 // "now" for an upgrade, "scheduled" for a downgrade.
-func (p *PlanSource) applyPlanChange(ctx context.Context, request crud.JsonObject, now time.Time) (string, error) {
+func (p *PlanSource) applyPlanChange(ctx context.Context, request action.Object, now time.Time) (string, error) {
 	op := p.operatorRC()
 	accountRaw, _ := jsonAsString(request[model.FieldAccountID])
 	account, err := uuid.Parse(accountRaw)
@@ -300,7 +291,7 @@ func (p *PlanSource) applyPlanChange(ctx context.Context, request crud.JsonObjec
 	}
 	target, ok := p.planByID(ctx, targetID)
 	if !ok {
-		return "", invalid(model.FieldPlanID, "the requested plan no longer exists")
+		return "", action.Invalid(model.FieldPlanID, "the requested plan no longer exists")
 	}
 	current, _, err := p.For(ctx, account)
 	if err != nil {
@@ -313,7 +304,7 @@ func (p *PlanSource) applyPlanChange(ctx context.Context, request crud.JsonObjec
 	}
 	immediate := current.ID == "" || isUpgrade(current, target) // the fallback plan has no id to wait on
 	if len(subs.Data) == 0 {
-		data := crud.JsonObject{model.FieldAccountID: jsonStr(account.String()), model.FieldPlanID: jsonStr(current.ID)}
+		data := action.Object{model.FieldAccountID: jsonStr(account.String()), model.FieldPlanID: jsonStr(current.ID)}
 		if immediate {
 			data[model.FieldPlanID] = jsonStr(target.ID)
 		} else {
@@ -324,12 +315,12 @@ func (p *PlanSource) applyPlanChange(ctx context.Context, request crud.JsonObjec
 		return appliedWord(immediate), err
 	}
 	sub := subs.Data[0]
-	var patch crud.JsonObject
+	var patch action.Object
 	if immediate {
 		// Moving up replaces any move that was waiting.
-		patch = crud.JsonObject{model.FieldPlanID: jsonStr(target.ID), model.FieldPendingPlanID: json.RawMessage("null"), model.FieldPendingFrom: json.RawMessage("null")}
+		patch = action.Object{model.FieldPlanID: jsonStr(target.ID), model.FieldPendingPlanID: json.RawMessage("null"), model.FieldPendingFrom: json.RawMessage("null")}
 	} else {
-		patch = crud.JsonObject{model.FieldPendingPlanID: jsonStr(target.ID), model.FieldPendingFrom: jsonStr(now.Add(billingPeriod).UTC().Format(time.RFC3339))}
+		patch = action.Object{model.FieldPendingPlanID: jsonStr(target.ID), model.FieldPendingFrom: jsonStr(now.Add(billingPeriod).UTC().Format(time.RFC3339))}
 	}
 	_, err = p.Backend.Update(ctx, model.Subscriptions, sub.ID, sub.Version, patch, op, nil)
 	return appliedWord(immediate), err

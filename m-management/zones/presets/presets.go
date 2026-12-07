@@ -14,8 +14,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
-	"github.com/metap-org/metap/pkg/kit/errcode"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
 	"github.com/metap-org/waap/m-management/zones/guard"
@@ -81,7 +80,7 @@ type Result struct {
 func Apply(ctx context.Context, backend *guard.Backend, zoneID uuid.UUID, key string, rc *permission.RequestContext) (Result, error) {
 	p, ok := presets[key]
 	if !ok {
-		return Result{}, crud.NewServiceErrorFields(422, errcode.ValidationFailed, map[string][]string{"preset": {"unknown preset"}})
+		return Result{}, action.Invalid("preset", "unknown preset")
 	}
 	if _, err := backend.Get(ctx, model.Zones, zoneID, rc); err != nil {
 		return Result{}, err
@@ -96,7 +95,7 @@ func Apply(ctx context.Context, backend *guard.Backend, zoneID uuid.UUID, key st
 		return Result{}, err
 	}
 	if len(policies.Data) == 0 {
-		_, err := backend.Create(quiet, model.DdosPolicies, crud.JsonObject{
+		_, err := backend.Create(quiet, model.DdosPolicies, action.Object{
 			model.FieldZoneID: zone, model.FieldSensitivity: jx.String(p.ddosSensitivity), model.FieldAction: jx.String(p.ddosAction),
 			model.FieldRequestRateThreshold: json.RawMessage(fmt.Sprint(p.ddosThreshold)), model.FieldBurstWindow: json.RawMessage(fmt.Sprint(p.ddosWin)),
 			model.FieldPriority: json.RawMessage("100"), model.FieldEnabled: jx.Bool(true),
@@ -120,7 +119,7 @@ func Apply(ctx context.Context, backend *guard.Backend, zoneID uuid.UUID, key st
 		if have[r.name] {
 			continue
 		}
-		data := crud.JsonObject{
+		data := action.Object{
 			model.FieldZoneID: zone, model.FieldName: jx.String(r.name), model.FieldPriority: json.RawMessage(fmt.Sprint(r.priority)),
 			model.FieldMatchCondition: json.RawMessage(r.condition), model.FieldRuleType: jx.String("waf"),
 			model.FieldAction: jx.String(r.action), model.FieldEnabled: jx.Bool(true),

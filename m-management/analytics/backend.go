@@ -6,15 +6,15 @@ import (
 	"errors"
 	"time"
 
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/kit/standard"
 	"github.com/metap-org/waap/model"
 )
 
 // ToRecord renders an event in the generic record envelope the portal reads.
-func ToRecord(e Event) crud.RecordDto {
+func ToRecord(e Event) action.Record {
 	str := func(s string) json.RawMessage { raw, _ := json.Marshal(s); return raw }
-	data := crud.JsonObject{
+	data := action.Object{
 		model.FieldZoneID:        str(e.ZoneID),
 		model.FieldTriggeredBy:   str(e.TriggeredBy),
 		model.FieldTriggeredByID: str(e.TriggeredByID),
@@ -26,7 +26,7 @@ func ToRecord(e Event) crud.RecordDto {
 	if e.TriggeredByName != "" {
 		data[model.FieldTriggeredByName] = str(e.TriggeredByName)
 	}
-	return crud.RecordDto{
+	return action.Record{
 		ID: e.ID, Entity: SecurityEvents, Data: data, Version: 1,
 		CreatedAt: e.IngestedAt, UpdatedAt: e.IngestedAt,
 	}
@@ -37,7 +37,7 @@ func ToRecord(e Event) crud.RecordDto {
 func failure(err error) error {
 	var apiErr *APIError
 	if errors.As(err, &apiErr) {
-		return crud.NewServiceErrorMsg(uint16(apiErr.Status), apiErr.Code, apiErr.Message)
+		return action.NewError(uint16(apiErr.Status), apiErr.Code, apiErr.Message)
 	}
 	return err
 }
@@ -46,12 +46,12 @@ func failure(err error) error {
 // domain's correlation and alert evaluation read. The time bound is pushed to Analytics rather than
 // filtered after the fact, so a busy zone can't push in-window events past the limit with
 // out-of-window ones.
-func (c *Client) Window(ctx context.Context, token string, filters map[string]string, since time.Time, limit int) ([]crud.RecordDto, error) {
+func (c *Client) Window(ctx context.Context, token string, filters map[string]string, since time.Time, limit int) ([]action.Record, error) {
 	page, err := c.List(ctx, token, ListParams{Filters: filters, Since: &since, Limit: limit})
 	if err != nil {
 		return nil, err
 	}
-	out := make([]crud.RecordDto, 0, len(page.Records))
+	out := make([]action.Record, 0, len(page.Records))
 	for _, e := range page.Records {
 		out = append(out, ToRecord(e))
 	}

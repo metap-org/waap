@@ -6,11 +6,10 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"sync"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
 	"github.com/metap-org/waap/m-management/billing"
@@ -24,7 +23,7 @@ import (
 // Quota refuses a create that would take the account past its plan. With no plan lookup nothing is
 // enforced.
 type Quota struct {
-	Records crud.RecordBackend
+	Records action.Backend
 	Plans   billing.PlanLookup
 	// Locks serialises count-then-create; nil means in this process only.
 	Locks Locker
@@ -32,7 +31,7 @@ type Quota struct {
 
 // Within runs write if the plan allows what data adds to entity, holding the lock of the count it
 // was judged by until write returns.
-func (q Quota) Within(ctx context.Context, entity string, data crud.JsonObject, rc *permission.RequestContext, write func(ctx context.Context) error) error {
+func (q Quota) Within(ctx context.Context, entity string, data action.Object, rc *permission.RequestContext, write func(ctx context.Context) error) error {
 	return q.locked(ctx, quotaScope(entity, data, rc), rc, func(ctx context.Context) error {
 		if err := q.checkQuota(ctx, entity, data, rc); err != nil {
 			return err
@@ -85,7 +84,7 @@ func (q Quota) locked(ctx context.Context, scope string, rc *permission.RequestC
 }
 
 // quotaScope names what a create counts against, or "" when the entity has no quota.
-func quotaScope(entity string, data crud.JsonObject, rc *permission.RequestContext) string {
+func quotaScope(entity string, data action.Object, rc *permission.RequestContext) string {
 	switch entity {
 	case model.Zones:
 		return rc.TenantID + "|" + entity
@@ -100,7 +99,7 @@ func quotaScope(entity string, data crud.JsonObject, rc *permission.RequestConte
 // accountOf is the account a create counts against: for a zone the account named in data, else the
 // default account (uuid.Nil while it does not exist yet, which resolves to the default plan); for a
 // rule the account of the zone it is created for.
-func (q Quota) accountOf(ctx context.Context, entity string, data crud.JsonObject, rc *permission.RequestContext) uuid.UUID {
+func (q Quota) accountOf(ctx context.Context, entity string, data action.Object, rc *permission.RequestContext) uuid.UUID {
 	if entity == model.FirewallRules {
 		zone := versions.ZoneOfRule(data)
 		if zone == uuid.Nil {
@@ -127,7 +126,7 @@ func (q Quota) accountOf(ctx context.Context, entity string, data crud.JsonObjec
 
 // checkQuota refuses a create that would take the account past its plan. Zones are counted within
 // the account, firewall rules within the zone they are created for.
-func (q Quota) checkQuota(ctx context.Context, entity string, data crud.JsonObject, rc *permission.RequestContext) error {
+func (q Quota) checkQuota(ctx context.Context, entity string, data action.Object, rc *permission.RequestContext) error {
 	if q.Plans == nil || (entity != model.Zones && entity != model.FirewallRules) {
 		return nil
 	}
@@ -168,8 +167,7 @@ func (q Quota) checkQuota(ctx context.Context, entity string, data crud.JsonObje
 		return err
 	}
 	if used >= int64(limit) {
-		return crud.NewServiceErrorMsg(http.StatusConflict, model.ErrPlanLimitReached,
-			fmt.Sprintf("The %s plan allows %d %s and this account already has %d. Ask your service provider to upgrade the plan.", plan.Name, limit, what, used))
+		return action.Conflict(model.ErrPlanLimitReached, fmt.Sprintf("The %s plan allows %d %s and this account already has %d. Ask your service provider to upgrade the plan.", plan.Name, limit, what, used))
 	}
 	return nil
 }

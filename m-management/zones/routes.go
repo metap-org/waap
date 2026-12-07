@@ -6,7 +6,6 @@ import (
 	"net/http"
 
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/kit/httpx/router"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/model"
 )
@@ -14,7 +13,7 @@ import (
 // Routes serves policy versions. A person does not write them: the services of package rule
 // record them, and rollback restores one (routed below). Change
 // requests are routed by package changes.
-func Routes(r *router.Router, state *web.State) {
+func Routes(r *web.Router, state *web.State) {
 	authed := web.Authenticated(r, state)
 	web.RecordRoutes(authed, state, model.PolicyVersions)
 

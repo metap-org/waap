@@ -8,7 +8,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
 )
@@ -61,8 +61,8 @@ func AsFloat(raw json.RawMessage) (float64, bool) {
 }
 
 // Clone copies a record's data so a guard can change it without touching the caller's map.
-func Clone(data crud.JsonObject) crud.JsonObject {
-	out := make(crud.JsonObject, len(data))
+func Clone(data action.Object) action.Object {
+	out := make(action.Object, len(data))
 	for k, v := range data {
 		out[k] = v
 	}
@@ -70,7 +70,7 @@ func Clone(data crud.JsonObject) crud.JsonObject {
 }
 
 // Count counts a tenant's records of entity matching filters (the caller's own view).
-func Count(ctx context.Context, backend crud.RecordBackend, entity string, filters [][2]string, rc *permission.RequestContext) (int64, error) {
+func Count(ctx context.Context, backend action.Backend, entity string, filters [][2]string, rc *permission.RequestContext) (int64, error) {
 	res, err := backend.List(ctx, entity, query.ListInput{Limit: ExistenceLimit, Filters: filters, WithTotal: true}, rc)
 	if err != nil {
 		return 0, err

@@ -11,8 +11,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/crud"
-	"github.com/metap-org/metap/pkg/kit/errcode"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/model"
 )
@@ -40,7 +38,7 @@ func incidentTitleNames(title, sourceIP string) bool {
 	return strings.Contains(title, " from "+sourceIP+" in ")
 }
 
-func occurredAtOrFallback(event crud.RecordDto) time.Time {
+func occurredAtOrFallback(event action.Record) time.Time {
 	if raw, ok := jsonAsString(event.Data[model.FieldOccurredAt]); ok {
 		if t, err := time.Parse(time.RFC3339, raw); err == nil {
 			return t.UTC()
@@ -94,11 +92,10 @@ func (s Service) Correlate(ctx context.Context, rc *permission.RequestContext, b
 	// every address that sent one event, and a window under a minute or over a day is not the
 	// correlation this action is for.
 	if windowMinutes < minWindowMinutes || windowMinutes > maxWindowMinutes {
-		return correlation{}, crud.NewServiceErrorFields(422, errcode.ValidationFailed, map[string][]string{
-			"windowMinutes": {fmt.Sprintf("must be between %d and %d", minWindowMinutes, maxWindowMinutes)}})
+		return correlation{}, action.Invalid("windowMinutes", fmt.Sprintf("must be between %d and %d", minWindowMinutes, maxWindowMinutes))
 	}
 	if threshold < 1 {
-		return correlation{}, crud.NewServiceErrorFields(422, errcode.ValidationFailed, map[string][]string{"threshold": {"must be at least 1"}})
+		return correlation{}, action.Invalid("threshold", "must be at least 1")
 	}
 
 	filters := map[string]string{}
@@ -157,7 +154,7 @@ func (s Service) Correlate(ctx context.Context, rc *permission.RequestContext, b
 				continue
 			}
 
-			data := crud.JsonObject{
+			data := action.Object{
 				model.FieldZoneID:     jsonStr(key.zoneID),
 				model.FieldTitle:      jsonStr(fmt.Sprintf("%d events from %s in %dm", count, key.sourceIP, windowMinutes)),
 				model.FieldSeverity:   jsonStr(severityFor(count)),

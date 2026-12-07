@@ -5,12 +5,9 @@ package domain
 import (
 	"context"
 	"log/slog"
-	"net/http"
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/crud"
-	"github.com/metap-org/metap/pkg/kit/errcode"
 	"github.com/metap-org/metap/pkg/kit/standard"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
@@ -32,7 +29,7 @@ type VerifyInput struct {
 
 // Verification is what verifyDns answers.
 type Verification struct {
-	Domain            crud.RecordDto `json:"domain"`
+	Domain            action.Record  `json:"domain"`
 	OwnershipVerified bool           `json:"ownershipVerified"`
 	Checked           map[string]any `json:"checked"`
 }
@@ -57,7 +54,7 @@ func (s *Service) Verify(ctx context.Context, who *permission.RequestContext, id
 	apex, _ := jx.AsString(domain.Data[model.FieldApexDomain])
 	token, _ := jx.AsString(domain.Data[model.FieldVerificationToken])
 	if apex == "" {
-		return Verification{}, crud.NewServiceErrorMsg(http.StatusBadRequest, errcode.ValidationFailed, "Domain has no apexDomain.")
+		return Verification{}, action.BadRequest("Domain has no apexDomain.")
 	}
 	method := in.Method
 	if method == "" {
@@ -76,9 +73,9 @@ func (s *Service) Verify(ctx context.Context, who *permission.RequestContext, id
 	if err != nil {
 		return Verification{}, err
 	}
-	var verified crud.RecordDto
+	var verified action.Record
 	if err := unit.Step(ctx, "verify", func(ctx context.Context) error {
-		patch := crud.JsonObject{model.FieldVerificationStatus: jx.String(model.VerificationVerified), model.FieldVerificationMethod: jx.String(method)}
+		patch := action.Object{model.FieldVerificationStatus: jx.String(model.VerificationVerified), model.FieldVerificationMethod: jx.String(method)}
 		updated, err := s.records.Update(ctx, model.Domains, id, domain.Version, patch, who, nil)
 		if err != nil {
 			return err
@@ -101,7 +98,7 @@ func (s *Service) cascadeVerified(ctx context.Context, who *permission.RequestCo
 		return
 	}
 	for _, zone := range zones.Data {
-		patch := crud.JsonObject{model.FieldVerificationStatus: jx.String(model.VerificationVerified)}
+		patch := action.Object{model.FieldVerificationStatus: jx.String(model.VerificationVerified)}
 		if _, err := s.records.Update(ctx, model.Zones, zone.ID, zone.Version, patch, who, nil); err != nil {
 			slog.Error("domain verified but cascading verificationStatus onto this zone failed",
 				"zone_id", zone.ID, "domain_id", domainID, standard.LogError, err)

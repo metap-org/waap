@@ -13,8 +13,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/metap-org/metap/pkg/crud"
-	"github.com/metap-org/metap/pkg/kit/errcode"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/waap/model"
 )
 
@@ -74,7 +73,7 @@ func trimOneLayer(s string, c byte) string {
 
 // ZoneDNSCheck is what verifyDns on a zone answers.
 type ZoneDNSCheck struct {
-	Zone      crud.RecordDto `json:"zone"`
+	Zone      action.Record  `json:"zone"`
 	DNSRouted bool           `json:"dnsRouted"`
 	Checked   map[string]any `json:"checked"`
 }
@@ -121,8 +120,7 @@ func (c Config) CheckOwnership(ctx context.Context, method, apexDomain, host, ex
 		checked["txt"] = txt
 		return txtProves(txt, expectedToken), checked, nil
 	default:
-		return false, nil, crud.NewServiceErrorFields(http.StatusUnprocessableEntity, errcode.ValidationFailed,
-			map[string][]string{"method": {"must be dnsTxt or httpFile"}})
+		return false, nil, action.Invalid("method", "must be dnsTxt or httpFile")
 	}
 }
 

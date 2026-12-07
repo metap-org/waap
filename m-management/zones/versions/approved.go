@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
 	"github.com/metap-org/waap/m-management/zones/internal/jx"
@@ -16,7 +16,7 @@ import (
 )
 
 // history calls visit on the zone's versions, newest first, until it returns false.
-func history(ctx context.Context, backend crud.RecordBackend, zoneID uuid.UUID, rc *permission.RequestContext, visit func(crud.RecordDto) bool) error {
+func history(ctx context.Context, backend action.Backend, zoneID uuid.UUID, rc *permission.RequestContext, visit func(action.Record) bool) error {
 	sortExpr := "-" + model.FieldVersion
 	for offset := int64(0); ; offset += SnapshotPage {
 		page, err := backend.List(ctx, model.PolicyVersions, query.ListInput{
@@ -41,13 +41,13 @@ func history(ctx context.Context, backend crud.RecordBackend, zoneID uuid.UUID, 
 // content a change request published, or the content one was published on top of, which its
 // approver saw as the "before" of the diff. Matching is by content, so a rollback to such a state
 // counts too.
-func WasApproved(ctx context.Context, backend crud.RecordBackend, zoneID uuid.UUID, target crud.RecordDto, rc *permission.RequestContext) (bool, error) {
+func WasApproved(ctx context.Context, backend action.Backend, zoneID uuid.UUID, target action.Record, rc *permission.RequestContext) (bool, error) {
 	want, _ := jx.AsString(target.Data[model.FieldContentHash])
 	found := false
 	// previousIsBase: the row visited before this one (the next newer version) was published by a
 	// change request, so this one is what it was published on.
 	previousIsBase := false
-	err := history(ctx, backend, zoneID, rc, func(row crud.RecordDto) bool {
+	err := history(ctx, backend, zoneID, rc, func(row action.Record) bool {
 		request, _ := jx.AsString(row.Data[model.FieldChangeRequestID])
 		hash, _ := jx.AsString(row.Data[model.FieldContentHash])
 		if (request != "" || previousIsBase) && hash != "" && hash == want {
@@ -60,10 +60,10 @@ func WasApproved(ctx context.Context, backend crud.RecordBackend, zoneID uuid.UU
 }
 
 // SnapshotsSince is the zone's state in each version recorded after since.
-func SnapshotsSince(ctx context.Context, backend crud.RecordBackend, zoneID uuid.UUID, since time.Time, rc *permission.RequestContext) ([]Snapshot, error) {
+func SnapshotsSince(ctx context.Context, backend action.Backend, zoneID uuid.UUID, since time.Time, rc *permission.RequestContext) ([]Snapshot, error) {
 	var out []Snapshot
 	var unreadable error
-	err := history(ctx, backend, zoneID, rc, func(row crud.RecordDto) bool {
+	err := history(ctx, backend, zoneID, rc, func(row action.Record) bool {
 		if row.CreatedAt.Before(since) {
 			return false
 		}

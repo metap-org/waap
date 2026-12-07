@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/zones/internal/jx"
 	"github.com/metap-org/waap/m-management/zones/versions"
@@ -17,7 +17,7 @@ import (
 
 // effectKey is what a rule does, whatever it is called: two records with one key are the same
 // measure. "" for a record that cannot be compared.
-func effectKey(entity string, data crud.JsonObject) string {
+func effectKey(entity string, data action.Object) string {
 	var parts []json.RawMessage
 	switch entity {
 	case model.IPAccessLists:
@@ -53,7 +53,7 @@ func hasTemporary(snap versions.Snapshot, entity, key string) bool {
 // renewsTemporaryRule says whether a new temporary rule repeats one the zone already has, or had in
 // the last maxEmergencyRuleLife: adding it again directly would extend a measure that has to go the
 // normal way. Global records keep no history, so only the ones that still exist are seen.
-func renewsTemporaryRule(ctx context.Context, backend crud.RecordBackend, zoneID uuid.UUID, entity string, data crud.JsonObject, rc *permission.RequestContext) (bool, error) {
+func renewsTemporaryRule(ctx context.Context, backend action.Backend, zoneID uuid.UUID, entity string, data action.Object, rc *permission.RequestContext) (bool, error) {
 	key := effectKey(entity, data)
 	if key == "" {
 		return false, nil

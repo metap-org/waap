@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/zones"
 	"github.com/metap-org/waap/model"
@@ -19,12 +19,12 @@ import (
 
 type ownershipFixture struct {
 	t   *testing.T
-	api crud.RecordBackend
+	api action.Backend
 	rc  *permission.RequestContext
 	// direct is the unguarded service, the path verifyDns itself writes through.
-	direct crud.RecordBackend
-	create func(entity string, data map[string]any) (crud.RecordDto, error)
-	update func(r crud.RecordDto, entity string, data map[string]any) (crud.RecordDto, error)
+	direct action.Backend
+	create func(entity string, data map[string]any) (action.Record, error)
+	update func(r action.Record, entity string, data map[string]any) (action.Record, error)
 }
 
 func newOwnershipFixture(t *testing.T) ownershipFixture {
@@ -36,8 +36,8 @@ func newOwnershipFixture(t *testing.T) ownershipFixture {
 	state, _ := newTestState(t, pool, registry)
 	api := zones.Guarded(state.Crud, nil, state.Router)
 	rc := adminContext(tenantID, userID)
-	object := func(data map[string]any) crud.JsonObject {
-		out := crud.JsonObject{}
+	object := func(data map[string]any) action.Object {
+		out := action.Object{}
 		for k, v := range data {
 			out[k] = jsonMarshal(t, v) // a json.RawMessage or nil goes through as read
 		}
@@ -45,10 +45,10 @@ func newOwnershipFixture(t *testing.T) ownershipFixture {
 	}
 	return ownershipFixture{
 		t: t, api: api, rc: rc, direct: state.Crud,
-		create: func(entity string, data map[string]any) (crud.RecordDto, error) {
+		create: func(entity string, data map[string]any) (action.Record, error) {
 			return api.Create(context.Background(), entity, object(data), rc, nil)
 		},
-		update: func(r crud.RecordDto, entity string, data map[string]any) (crud.RecordDto, error) {
+		update: func(r action.Record, entity string, data map[string]any) (action.Record, error) {
 			return api.Update(context.Background(), entity, r.ID, r.Version, object(data), rc, nil)
 		},
 	}
@@ -78,7 +78,7 @@ func zoneData(hostname string, extra map[string]any) map[string]any {
 // assertRefused: err is a 422 naming field.
 func assertRefused(t *testing.T, err error, field string) {
 	t.Helper()
-	se, ok := crud.AsServiceError(err)
+	se, ok := action.AsError(err)
 	if !assert.True(t, ok, "expected a refusal of %s, got err=%v", field, err) {
 		return
 	}
@@ -86,7 +86,7 @@ func assertRefused(t *testing.T, err error, field string) {
 	assert.Contains(t, se.FieldErrors, field)
 }
 
-func text(r crud.RecordDto, field string) string { return jsonString0(r.Data[field]) }
+func text(r action.Record, field string) string { return jsonString0(r.Data[field]) }
 
 func TestAClientCannotCreateAVerifiedDomainOrChooseItsToken(t *testing.T) {
 	f := newOwnershipFixture(t)
@@ -151,7 +151,7 @@ func TestAClientCannotMakeAZoneVerifiedOrMoveItOffItsDomain(t *testing.T) {
 
 	// A transition's data is a write too.
 	_, err = f.api.Transition(context.Background(), model.Zones, zone.ID, "activate", zone.Version,
-		crud.JsonObject{model.FieldVerificationStatus: jsonMarshal(t, model.VerificationVerified)}, f.rc, nil)
+		action.Object{model.FieldVerificationStatus: jsonMarshal(t, model.VerificationVerified)}, f.rc, nil)
 	assertRefused(t, err, model.FieldVerificationStatus)
 
 	// Renaming under the same domain, and sending unchanged values back, still work.
@@ -165,13 +165,13 @@ func TestAClientCannotMakeAZoneVerifiedOrMoveItOffItsDomain(t *testing.T) {
 }
 
 // proveDomain marks zone's domain verified through the unguarded service.
-func proveDomain(t *testing.T, f ownershipFixture, zone crud.RecordDto) {
+func proveDomain(t *testing.T, f ownershipFixture, zone action.Record) {
 	t.Helper()
 	id := uuid.MustParse(text(zone, model.FieldDomainID))
 	domain, err := f.direct.Get(context.Background(), model.Domains, id, f.rc)
 	require.NoError(t, err)
 	_, err = f.direct.Update(context.Background(), model.Domains, id, domain.Record.Version,
-		crud.JsonObject{model.FieldVerificationStatus: jsonMarshal(t, model.VerificationVerified)}, f.rc, nil)
+		action.Object{model.FieldVerificationStatus: jsonMarshal(t, model.VerificationVerified)}, f.rc, nil)
 	require.NoError(t, err)
 }
 

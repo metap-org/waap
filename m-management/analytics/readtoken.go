@@ -2,14 +2,12 @@ package analytics
 
 import (
 	"errors"
-	"net/http"
 	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/auth/jwks"
-	"github.com/metap-org/metap/pkg/crud"
-	"github.com/metap-org/metap/pkg/kit/errcode"
 	"github.com/metap-org/metap/pkg/kit/scope"
 	"github.com/metap-org/metap/pkg/permission"
 )
@@ -56,22 +54,18 @@ type ReadTokens struct {
 	Tenant uuid.UUID
 }
 
-func forbidden(msg string) error {
-	return crud.NewServiceErrorMsg(http.StatusForbidden, errcode.Forbidden, msg)
-}
-
 // ForScope returns a read token for a scope metap's virtual-entity adapter has already decided the
 // caller may read through: every zone when the scope is the whole tenant, else the zones it names.
 // A scope limited on anything but zone is refused, since Analytics cannot enforce it.
 func (t *ReadTokens) ForScope(s scope.Scope) (string, error) {
 	if t == nil || t.Signer == nil {
-		return "", forbidden("Security events are not readable here.")
+		return "", action.Forbidden("Security events are not readable here.")
 	}
 	tenant := t.Tenant
 	limits := s.Limits()
 	for dim := range limits {
 		if dim != "zone" {
-			return "", forbidden("Security events can only be limited by zone.")
+			return "", action.Forbidden("Security events can only be limited by zone.")
 		}
 	}
 	if zones, limited := limits["zone"]; limited {
@@ -85,7 +79,7 @@ func (t *ReadTokens) ForScope(s scope.Scope) (string, error) {
 // who may run them; a person's read goes through ForCaller.
 func (t *ReadTokens) AllZones(rc *permission.RequestContext) (string, error) {
 	if t == nil {
-		return "", forbidden("Security events are not readable here.")
+		return "", action.Forbidden("Security events are not readable here.")
 	}
 	tenant, err := uuid.Parse(rc.TenantID)
 	if err != nil {

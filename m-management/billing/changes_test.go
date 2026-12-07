@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 )
 
 func TestIsUpgradeOnlyWhenNothingGetsSmaller(t *testing.T) {
@@ -24,15 +24,15 @@ func TestIsUpgradeOnlyWhenNothingGetsSmaller(t *testing.T) {
 }
 
 func TestEffectivePlanSwitchesWhenThePendingMoveIsDue(t *testing.T) {
-	sub := func(pending, from string) crud.JsonObject {
-		o := crud.JsonObject{"planId": jsonStr("current")}
+	sub := func(pending, from string) action.Object {
+		o := action.Object{"planId": jsonStr("current")}
 		if pending != "" {
 			o["pendingPlanId"], o["pendingFrom"] = jsonStr(pending), jsonStr(from)
 		}
 		return o
 	}
 	now := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
-	get := func(o crud.JsonObject) string {
+	get := func(o action.Object) string {
 		var s string
 		_ = json.Unmarshal(effectivePlanID(o, now), &s)
 		return s

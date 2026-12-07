@@ -13,11 +13,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/metap-org/metap/pkg/kit/httpx"
-	"github.com/metap-org/metap/pkg/kit/standard"
 	"io"
 	"net/http"
 	"strings"
+
+	"github.com/metap-org/metap/pkg/kit/httpx"
+	"github.com/metap-org/metap/pkg/kit/standard"
 )
 
 // IngestHeader carries the ingest secret (analytics-plane/api.IngestHeader).

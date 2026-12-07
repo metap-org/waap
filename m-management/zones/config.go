@@ -3,7 +3,7 @@
 package zones
 
 import (
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/kit/env"
 	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/zones/account"
@@ -33,13 +33,13 @@ func LoadConfig() Config {
 // writes it (packages zone, rule, domain, account), a change request by nobody (only its actions).
 // The one place it is built. plans may be nil (no limits); locks is what serialises the plan-limit
 // count-then-create (the tenant router in production, nil for the in-process default).
-func Guarded(inner crud.RecordBackend, plans billing.PlanLookup, locks guard.Locker) *guard.Backend {
+func Guarded(inner action.Backend, plans billing.PlanLookup, locks guard.Locker) *guard.Backend {
 	return GuardedWith(inner, plans, locks, nil)
 }
 
 // GuardedWith is Guarded with a count of who could approve, for switching an account to four-eyes
 // (nil: not checked).
-func GuardedWith(inner crud.RecordBackend, plans billing.PlanLookup, locks guard.Locker, approvers guard.ApproverCounter) *guard.Backend {
+func GuardedWith(inner action.Backend, plans billing.PlanLookup, locks guard.Locker, approvers guard.ApproverCounter) *guard.Backend {
 	b := guard.New(inner).
 		WithEntity(model.Zones, zone.NewService(zone.Deps{Records: inner, Plans: plans, Locks: locks}).Backend()).
 		WithEntity(model.Domains, domain.NewService(domain.Deps{Records: inner}).Backend()).

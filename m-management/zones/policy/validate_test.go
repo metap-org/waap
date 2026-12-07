@@ -5,14 +5,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/waap/m-management/zones/versions"
 	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
 )
 
 func item(id string, fields map[string]any) versions.SnapshotItem {
-	d := crud.JsonObject{}
+	d := action.Object{}
 	for k, v := range fields {
 		b, _ := json.Marshal(v)
 		d[k] = b

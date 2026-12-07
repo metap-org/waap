@@ -9,7 +9,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
 	"github.com/metap-org/waap/m-management/zones/internal/jx"
@@ -21,7 +21,7 @@ import (
 // (or twice) is harmless. It exists because PolicyCondition (the grammar a workflow guard is
 // written in) has no count operator over related records, which is why zone.go documents hasConfig
 // as a technical field "the app layer flips"; this is that app layer.
-func SyncConfigState(ctx context.Context, backend crud.RecordBackend, rc *permission.RequestContext, zoneID uuid.UUID) (map[string]any, error) {
+func SyncConfigState(ctx context.Context, backend action.Backend, rc *permission.RequestContext, zoneID uuid.UUID) (map[string]any, error) {
 
 	anyForZone := func(entity string) (bool, error) {
 		input := query.ListInput{Limit: jx.ExistenceLimit, Filters: [][2]string{{model.FieldZoneID, zoneID.String()}}}
@@ -57,7 +57,7 @@ func SyncConfigState(ctx context.Context, backend crud.RecordBackend, rc *permis
 		return map[string]any{"hasConfig": hasConfig, "changed": false}, nil
 	}
 
-	patch := crud.JsonObject{model.FieldHasConfig: jx.Bool(hasConfig)}
+	patch := action.Object{model.FieldHasConfig: jx.Bool(hasConfig)}
 	_, err = backend.Update(ctx, model.Zones, zoneID, zone.Version, patch, rc, nil)
 	if err != nil {
 		return nil, err

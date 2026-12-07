@@ -10,19 +10,20 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
-	"github.com/metap-org/metap/pkg/permission/policypg"
-	"github.com/metap-org/metap/pkg/secrets"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/metap-org/metap/pkg/permission/policypg"
+	"github.com/metap-org/metap/pkg/secrets"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/metadata"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/reconciler"
@@ -85,8 +86,8 @@ func setupRegistry(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegistry 
 	return registry
 }
 
-func obj(t *testing.T, kv map[string]any) crud.JsonObject {
-	out := crud.JsonObject{}
+func obj(t *testing.T, kv map[string]any) action.Object {
+	out := action.Object{}
 	for k, v := range kv {
 		b, err := json.Marshal(v)
 		require.NoError(t, err)
@@ -177,7 +178,7 @@ func TestPlanChangeRequestsAreDecidedByTheOperator(t *testing.T) {
 	src := &billing.PlanSource{Enforce: true, Backend: state.Crud}
 	now := time.Now()
 
-	mk := func(name string, zones int, def bool) crud.RecordDto {
+	mk := func(name string, zones int, def bool) action.Record {
 		r, err := state.Crud.Create(ctx, "waf.plans", obj(t, map[string]any{"name": name, "maxZones": zones, "maxRulesPerZone": zones * 5, "isDefault": def, "enabled": true}), opRC, nil)
 		require.NoError(t, err)
 		return r
@@ -254,7 +255,7 @@ func setupRegistryAll(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegist
 	return registry
 }
 
-func idOf(o crud.JsonObject) uuid.UUID {
+func idOf(o action.Object) uuid.UUID {
 	var s string
 	_ = json.Unmarshal(o["id"], &s)
 	id, _ := uuid.Parse(s)
@@ -274,7 +275,7 @@ func TestConcurrentPlanRequestsAndDecisionsLetOneThrough(t *testing.T) {
 	opRC, acctRC := adminContext(tenant, userID), accountAdminContext(tenant, userID, account)
 	src := &billing.PlanSource{Enforce: true, Backend: state.Crud}
 	acct := account.String()
-	mk := func(name string, zones int, def bool) crud.RecordDto {
+	mk := func(name string, zones int, def bool) action.Record {
 		r, err := state.Crud.Create(ctx, "waf.plans", obj(t, map[string]any{"name": name, "maxZones": zones, "maxRulesPerZone": zones * 5, "isDefault": def, "enabled": true}), opRC, nil)
 		require.NoError(t, err)
 		return r

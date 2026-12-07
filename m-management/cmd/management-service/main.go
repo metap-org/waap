@@ -17,9 +17,9 @@ package main
 
 import (
 	"github.com/google/uuid"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/app"
 	"github.com/metap-org/metap/pkg/config"
-	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/model"
 
@@ -66,7 +66,7 @@ func options() app.Options {
 		MigrationsDir: "m-management/migrations",
 		// Every write to the REST record routes goes through zones.Guarded: waf.zones by its service
 		// (zones/zone), the rest through the guard chain. Plan limits are asked of the billing domain, in-process.
-		WrapBackend: func(state *web.State) (crud.RecordBackend, error) {
+		WrapBackend: func(state *web.State) (action.Backend, error) {
 			return zones.GuardedWith(state.Crud, billingCfg.PlanSource(state.Crud), state.Router, zones.Approvers(state)), nil
 		},
 		// Every entity's records are routed here, domain by domain (each package's routes.go), and the scanner's
@@ -79,7 +79,7 @@ func options() app.Options {
 			rule.Routes(plans)(r, state)
 			domain.Routes(zonesCfg)(r, state)
 			account.Routes(zones.Approvers)(r, state)
-			changes.Routes(func(s *web.State) crud.RecordBackend { return guarded(s) })(r, state)
+			changes.Routes(func(s *web.State) action.Backend { return guarded(s) })(r, state)
 			zones.Routes(r, state)
 			scanning.Routes(scanningCfg)(r, state)
 			alerting.Routes(alertingCfg)(r, state)
@@ -89,7 +89,7 @@ func options() app.Options {
 		// a read token signed for the scope the caller may read through, so the portal lists and aggregates it like any entity.
 		ExternalEntities: []app.ExternalEntity{{
 			Definition: analytics.SecurityEventEntity(),
-			Backend: func(state *web.State) (crud.RecordBackend, error) {
+			Backend: func(state *web.State) (action.Backend, error) {
 				return analytics.NewBackend(analytics.NewClient(alertingCfg.AnalyticsURL), state.TokenSigner, state.Permissions)
 			},
 		}},

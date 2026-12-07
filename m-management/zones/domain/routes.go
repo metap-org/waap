@@ -4,7 +4,6 @@ package domain
 
 import (
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/kit/httpx/router"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/m-management/zones/netcheck"
 	"github.com/metap-org/waap/model"
@@ -13,7 +12,7 @@ import (
 // Routes mounts the endpoints of waf.domains. They replace metap's generic /api/{entity} ones (a
 // literal path wins). Not listed, and still metap's: a record's audit events, workflow events and attachments.
 func Routes(cfg netcheck.Config) web.Mount {
-	return func(r *router.Router, state *web.State) {
+	return func(r *web.Router, state *web.State) {
 		h := &handler{domains: NewService(Deps{Records: state.Crud, Net: cfg, Sink: action.NewSink(state.Router)})}
 		authed := web.Authenticated(r, state) // everything below needs a signed-in caller
 		read := authed.Group(web.CanRead(state, model.Domains))

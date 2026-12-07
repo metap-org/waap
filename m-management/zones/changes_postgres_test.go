@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/auth/identity"
-	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/permission/rolestore"
 	"github.com/metap-org/metap/pkg/query"
@@ -33,7 +32,7 @@ type changeFixture struct {
 	pool    *pgxpool.Pool
 	// admin and second are two tenant admins; viewer holds a role with no rights on the policy.
 	admin, second, viewer *permission.RequestContext
-	zone                  crud.RecordDto
+	zone                  action.Record
 	account               uuid.UUID
 }
 
@@ -56,7 +55,7 @@ func newChangeFixture(t *testing.T) *changeFixture {
 		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE apex_domain = $1", apex)
 	})
 	var err error
-	f.zone, err = f.backend.Create(f.ctx, "waf.zones", crud.JsonObject{
+	f.zone, err = f.backend.Create(f.ctx, "waf.zones", action.Object{
 		"hostname": jsonMarshal(t, "shop."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor"),
 	}, f.admin, nil)
 	require.NoError(t, err)
@@ -68,7 +67,7 @@ func (f *changeFixture) control(mode string) {
 	f.t.Helper()
 	got, err := f.backend.Get(f.ctx, "waf.accounts", f.account, f.admin)
 	require.NoError(f.t, err)
-	_, err = f.backend.Update(f.ctx, "waf.accounts", f.account, got.Record.Version, crud.JsonObject{"changeControl": jsonMarshal(f.t, mode)}, f.admin, nil)
+	_, err = f.backend.Update(f.ctx, "waf.accounts", f.account, got.Record.Version, action.Object{"changeControl": jsonMarshal(f.t, mode)}, f.admin, nil)
 	require.NoError(f.t, err)
 }
 
@@ -129,14 +128,14 @@ func (f *changeFixture) act(name, id string, rc *permission.RequestContext, inpu
 	return f.invoke("waf.change_requests", name, uuid.MustParse(id), rc, input)
 }
 
-func (f *changeFixture) records(entity string) []crud.RecordDto {
+func (f *changeFixture) records(entity string) []action.Record {
 	f.t.Helper()
 	res, err := f.backend.List(f.ctx, entity, query.ListInput{Limit: 50, Filters: [][2]string{{"zoneId", f.zone.ID.String()}}}, f.admin)
 	require.NoError(f.t, err)
 	return res.Data
 }
 
-func (f *changeFixture) changeRequest(id string) crud.RecordDto {
+func (f *changeFixture) changeRequest(id string) action.Record {
 	f.t.Helper()
 	got, err := f.backend.Get(f.ctx, "waf.change_requests", uuid.MustParse(id), f.admin)
 	require.NoError(f.t, err)
@@ -149,7 +148,7 @@ func blockOp(ip string) map[string]any {
 
 func code(t *testing.T, err error) string {
 	t.Helper()
-	se, ok := crud.AsServiceError(err)
+	se, ok := action.AsError(err)
 	require.True(t, ok, "expected a ServiceError, got %v", err)
 	return se.Code
 }
@@ -307,7 +306,7 @@ func TestChangeRequestsAreNotWritableDirectly(t *testing.T) {
 	draft, err := f.propose(f.admin, blockOp("203.0.113.5"))
 	require.NoError(t, err)
 	cr := f.changeRequest(draft.ID)
-	_, err = f.backend.Update(f.ctx, "waf.change_requests", cr.ID, cr.Version, crud.JsonObject{"status": jsonMarshal(t, "pendingReview")}, f.admin, nil)
+	_, err = f.backend.Update(f.ctx, "waf.change_requests", cr.ID, cr.Version, action.Object{"status": jsonMarshal(t, "pendingReview")}, f.admin, nil)
 	assert.Equal(t, "forbidden", code(t, err))
 	_, err = f.backend.Create(f.ctx, "waf.change_requests", cr.Data, f.admin, nil)
 	assert.Equal(t, "forbidden", code(t, err))
@@ -318,21 +317,21 @@ func TestChangeRequestsAreNotWritableDirectly(t *testing.T) {
 func TestUnderChangeControlOnlyEmergencyRulesAreWrittenDirectly(t *testing.T) {
 	f := newChangeFixture(t)
 	zoneID := jsonMarshal(t, f.zone.ID.String())
-	entry := func(typ, ip string, life time.Duration) crud.JsonObject {
-		data := crud.JsonObject{"zoneId": zoneID, "type": jsonMarshal(t, typ), "value": jsonMarshal(t, ip), "enabled": jsonMarshal(t, true)}
+	entry := func(typ, ip string, life time.Duration) action.Object {
+		data := action.Object{"zoneId": zoneID, "type": jsonMarshal(t, typ), "value": jsonMarshal(t, ip), "enabled": jsonMarshal(t, true)}
 		if life != 0 {
 			data["expiresAt"] = jsonMarshal(t, time.Now().Add(life).UTC().Format(time.RFC3339))
 		}
 		return data
 	}
-	create := func(data crud.JsonObject) (crud.RecordDto, error) {
+	create := func(data action.Object) (action.Record, error) {
 		return f.backend.Create(f.ctx, "waf.ip_access_lists", data, f.admin, nil)
 	}
 	permanent, err := create(entry("blacklist", "203.0.113.1", 0))
 	require.NoError(t, err, "off: written directly")
 
 	f.control("review")
-	for name, data := range map[string]crud.JsonObject{
+	for name, data := range map[string]action.Object{
 		"permanent":       entry("blacklist", "203.0.113.2", 0),
 		"too long":        entry("blacklist", "203.0.113.3", 96*time.Hour),
 		"lets more in":    entry("whitelist", "203.0.113.4", time.Hour),
@@ -345,7 +344,7 @@ func TestUnderChangeControlOnlyEmergencyRulesAreWrittenDirectly(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = f.backend.Update(f.ctx, "waf.ip_access_lists", temporary.ID, temporary.Version,
-		crud.JsonObject{"expiresAt": jsonMarshal(t, time.Now().Add(48*time.Hour).UTC().Format(time.RFC3339))}, f.admin, nil)
+		action.Object{"expiresAt": jsonMarshal(t, time.Now().Add(48*time.Hour).UTC().Format(time.RFC3339))}, f.admin, nil)
 	assert.Equal(t, "change_request_required", code(t, err), "extending is not an emergency")
 	_, err = f.backend.Delete(f.ctx, "waf.ip_access_lists", permanent.ID, permanent.Version, f.admin, nil)
 	assert.Equal(t, "change_request_required", code(t, err))
@@ -442,10 +441,10 @@ func TestSecurityAnalystsRunAFourEyesChange(t *testing.T) {
 // and only an admin decides its change: someone else under four-eyes.
 func TestGlobalRulesAreUnderTheStrictestAccount(t *testing.T) {
 	f := newChangeFixture(t)
-	entry := func(ip string) crud.JsonObject {
-		return crud.JsonObject{"type": jsonMarshal(t, "blacklist"), "value": jsonMarshal(t, ip), "enabled": jsonMarshal(t, true)}
+	entry := func(ip string) action.Object {
+		return action.Object{"type": jsonMarshal(t, "blacklist"), "value": jsonMarshal(t, ip), "enabled": jsonMarshal(t, true)}
 	}
-	global := func() []crud.RecordDto {
+	global := func() []action.Record {
 		res, err := f.backend.List(f.ctx, "waf.ip_access_lists", query.ListInput{Limit: 50, Filters: [][2]string{{"zoneId", ""}}}, f.admin)
 		require.NoError(t, err)
 		return res.Data
@@ -464,7 +463,7 @@ func TestGlobalRulesAreUnderTheStrictestAccount(t *testing.T) {
 	zoned["expiresAt"] = jsonMarshal(t, time.Now().Add(time.Hour).UTC().Format(time.RFC3339))
 	temporary, err := f.backend.Create(f.ctx, "waf.ip_access_lists", zoned, f.admin, nil)
 	require.NoError(t, err)
-	_, err = f.backend.Update(f.ctx, "waf.ip_access_lists", temporary.ID, temporary.Version, crud.JsonObject{"zoneId": json.RawMessage("null")}, f.admin, nil)
+	_, err = f.backend.Update(f.ctx, "waf.ip_access_lists", temporary.ID, temporary.Version, action.Object{"zoneId": json.RawMessage("null")}, f.admin, nil)
 	assert.Equal(t, "change_request_required", code(t, err))
 
 	propose := func(ops ...map[string]any) (changes.Outcome, error) {
@@ -514,22 +513,22 @@ func TestGlobalRulesAreUnderTheStrictestAccount(t *testing.T) {
 func TestZoneTrafficSettingsAreUnderChangeControl(t *testing.T) {
 	f := newChangeFixture(t)
 	f.control("review")
-	zone := func() crud.RecordDto {
+	zone := func() action.Record {
 		got, err := f.backend.Get(f.ctx, "waf.zones", f.zone.ID, f.admin)
 		require.NoError(t, err)
 		return got.Record
 	}
-	update := func(data crud.JsonObject) error {
+	update := func(data action.Object) error {
 		_, err := f.backend.Update(f.ctx, "waf.zones", f.zone.ID, zone().Version, data, f.admin, nil)
 		return err
 	}
 	setting := func(name string) string { return jsonString0(zone().Data[name]) }
 
-	err := update(crud.JsonObject{"originAddress": jsonMarshal(t, "5.6.7.8")})
+	err := update(action.Object{"originAddress": jsonMarshal(t, "5.6.7.8")})
 	assert.Equal(t, "change_request_required", code(t, err))
-	err = update(crud.JsonObject{"protectionMode": jsonMarshal(t, "enforce")})
+	err = update(action.Object{"protectionMode": jsonMarshal(t, "enforce")})
 	assert.Equal(t, "change_request_required", code(t, err))
-	require.NoError(t, update(crud.JsonObject{"originAddress": jsonMarshal(t, "1.2.3.4"), "tags": jsonMarshal(t, []string{"web"})}))
+	require.NoError(t, update(action.Object{"originAddress": jsonMarshal(t, "1.2.3.4"), "tags": jsonMarshal(t, []string{"web"})}))
 
 	op := func(data map[string]any) map[string]any {
 		return map[string]any{"op": "update", "entity": "waf.zones", "id": f.zone.ID.String(), "data": data}
@@ -559,7 +558,7 @@ func TestZoneTrafficSettingsAreUnderChangeControl(t *testing.T) {
 	_, err = f.act("submit", back.ID, f.admin, nil)
 	require.NoError(t, err)
 	f.control("off")
-	require.NoError(t, update(crud.JsonObject{"originAddress": jsonMarshal(t, "9.9.9.9")}))
+	require.NoError(t, update(action.Object{"originAddress": jsonMarshal(t, "9.9.9.9")}))
 	f.control("review")
 	_, err = f.act("approve", back.ID, f.second, nil)
 	assert.Equal(t, "change_request_stale", code(t, err))
@@ -571,13 +570,13 @@ func TestZoneTrafficSettingsAreUnderChangeControl(t *testing.T) {
 	assert.Len(t, f.records("waf.policy_versions"), versions)
 
 	// Pausing is the emergency channel.
-	require.NoError(t, update(crud.JsonObject{"tags": jsonMarshal(t, []string{})}))
+	require.NoError(t, update(action.Object{"tags": jsonMarshal(t, []string{})}))
 }
 
 func TestUnderChangeControlRollbackOnlyReturnsToApprovedStates(t *testing.T) {
 	f := newChangeFixture(t)
 	add := func(ip string) {
-		_, err := f.backend.Create(f.ctx, "waf.ip_access_lists", crud.JsonObject{"zoneId": jsonMarshal(t, f.zone.ID.String()), "type": jsonMarshal(t, "blacklist"), "value": jsonMarshal(t, ip), "enabled": jsonMarshal(t, true)}, f.admin, nil)
+		_, err := f.backend.Create(f.ctx, "waf.ip_access_lists", action.Object{"zoneId": jsonMarshal(t, f.zone.ID.String()), "type": jsonMarshal(t, "blacklist"), "value": jsonMarshal(t, ip), "enabled": jsonMarshal(t, true)}, f.admin, nil)
 		require.NoError(t, err)
 	}
 	// Versions 1 (empty), 2, 3 are written directly; 4 is published on top of 3.
@@ -616,8 +615,8 @@ func TestUnderChangeControlRollbackOnlyReturnsToApprovedStates(t *testing.T) {
 func TestTheEmergencyChannelDoesNotRenew(t *testing.T) {
 	f := newChangeFixture(t)
 	f.control("review")
-	temporary := func(ip string) (crud.RecordDto, error) {
-		return f.backend.Create(f.ctx, "waf.ip_access_lists", crud.JsonObject{
+	temporary := func(ip string) (action.Record, error) {
+		return f.backend.Create(f.ctx, "waf.ip_access_lists", action.Object{
 			"zoneId": jsonMarshal(t, f.zone.ID.String()), "type": jsonMarshal(t, "blacklist"), "value": jsonMarshal(t, ip),
 			"enabled": jsonMarshal(t, true), "expiresAt": jsonMarshal(t, time.Now().Add(time.Hour).UTC().Format(time.RFC3339)),
 		}, f.admin, nil)
@@ -634,7 +633,7 @@ func TestTheEmergencyChannelDoesNotRenew(t *testing.T) {
 	require.NoError(t, err, "another source is another emergency")
 
 	rule := func(name string, condition map[string]any) error {
-		_, err := f.backend.Create(f.ctx, "waf.firewall_rules", crud.JsonObject{
+		_, err := f.backend.Create(f.ctx, "waf.firewall_rules", action.Object{
 			"zoneId": jsonMarshal(t, f.zone.ID.String()), "name": jsonMarshal(t, name), "priority": jsonMarshal(t, 10),
 			"ruleType": jsonMarshal(t, "waf"), "action": jsonMarshal(t, "block"), "enabled": jsonMarshal(t, true),
 			"matchCondition": jsonMarshal(t, condition), "expiresAt": jsonMarshal(t, time.Now().Add(time.Hour).UTC().Format(time.RFC3339)),
@@ -661,7 +660,7 @@ func TestFourEyesNeedsTwoPeopleWhoCanApprove(t *testing.T) {
 	setFourEyes := func() error {
 		got, err := f.backend.Get(f.ctx, "waf.accounts", f.account, f.admin)
 		require.NoError(t, err)
-		_, err = f.backend.Update(f.ctx, "waf.accounts", f.account, got.Record.Version, crud.JsonObject{"changeControl": jsonMarshal(t, "fourEyes")}, f.admin, nil)
+		_, err = f.backend.Update(f.ctx, "waf.accounts", f.account, got.Record.Version, action.Object{"changeControl": jsonMarshal(t, "fourEyes")}, f.admin, nil)
 		return err
 	}
 	member("admin")
@@ -677,6 +676,6 @@ func TestFourEyesNeedsTwoPeopleWhoCanApprove(t *testing.T) {
 
 	got, err := f.backend.Get(f.ctx, "waf.accounts", f.account, f.admin)
 	require.NoError(t, err)
-	_, err = f.backend.Update(f.ctx, "waf.accounts", f.account, got.Record.Version, crud.JsonObject{"name": jsonMarshal(t, "Renamed"), "changeControl": jsonMarshal(t, "fourEyes")}, f.admin, nil)
+	_, err = f.backend.Update(f.ctx, "waf.accounts", f.account, got.Record.Version, action.Object{"name": jsonMarshal(t, "Renamed"), "changeControl": jsonMarshal(t, "fourEyes")}, f.admin, nil)
 	require.NoError(t, err)
 }
