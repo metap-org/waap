@@ -28,7 +28,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/kit/errcode"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/zones/guard"
@@ -55,17 +54,17 @@ type Operation struct {
 	// ID is the record an update or delete is of.
 	ID string `json:"id,omitempty"`
 	// Data is the new record of a create, or the fields an update sets.
-	Data crud.JsonObject `json:"data,omitempty"`
+	Data action.Object `json:"data,omitempty"`
 }
 
 // DiffEntry is one record the change adds, alters or removes. Before and After are absent for a
 // record that did not exist before or does not exist after.
 type DiffEntry struct {
-	Kind   string          `json:"kind"`
-	Entity string          `json:"entity"`
-	ID     string          `json:"id,omitempty"`
-	Before crud.JsonObject `json:"before,omitempty"`
-	After  crud.JsonObject `json:"after,omitempty"`
+	Kind   string        `json:"kind"`
+	Entity string        `json:"entity"`
+	ID     string        `json:"id,omitempty"`
+	Before action.Object `json:"before,omitempty"`
+	After  action.Object `json:"after,omitempty"`
 }
 
 // CheckError is why the operations could not be applied.
@@ -103,9 +102,9 @@ type Outcome struct {
 type Service struct {
 	// Records is the service's own backend, under the guards: what a change request row is read and
 	// written through, since clients may not.
-	Records crud.RecordBackend
+	Records action.Backend
 	// Policy is the guarded backend a change's operations go through, as a person's own edits do.
-	Policy      crud.RecordBackend
+	Policy      action.Backend
 	Permissions *permission.PermissionService
 	Locks       guard.Locker
 	// Sink writes the audit trail and the steps' transactions.
@@ -113,15 +112,11 @@ type Service struct {
 }
 
 func invalid(format string, args ...any) error {
-	return crud.NewServiceErrorMsg(http.StatusUnprocessableEntity, errcode.ValidationFailed, fmt.Sprintf(format, args...))
-}
-
-func conflict(code, message string) error {
-	return crud.NewServiceErrorMsg(http.StatusConflict, code, message)
+	return action.NewError(http.StatusUnprocessableEntity, errcode.ValidationFailed, fmt.Sprintf(format, args...))
 }
 
 func forbidden(code, message string) error {
-	return crud.NewServiceErrorMsg(http.StatusForbidden, code, message)
+	return action.NewError(http.StatusForbidden, code, message)
 }
 
 // authorize refuses a caller who may not make every kind of write the operations make. Applying them
@@ -212,7 +207,7 @@ func touchesZone(ops []Operation) bool {
 // touches them (nil otherwise, so that an unrelated edit of them does not make it stale).
 type state struct {
 	policy   versions.Snapshot
-	settings crud.JsonObject
+	settings action.Object
 }
 
 func (st state) hash() (string, error) {
@@ -238,7 +233,7 @@ func (s Service) read(ctx context.Context, zoneID uuid.UUID, withZone bool, rc *
 	if err != nil {
 		return state{}, nil, err
 	}
-	settings := crud.JsonObject{}
+	settings := action.Object{}
 	for _, field := range guard.ZoneTrafficSettings {
 		if value, ok := zone.Record.Data[field]; ok {
 			settings[field] = value
@@ -303,7 +298,7 @@ func (s Service) apply(ctx context.Context, zoneID uuid.UUID, ops []Operation, r
 			continue
 		}
 		if mine[op.ID] != op.Entity {
-			return fail(crud.NewServiceErrorMsg(http.StatusNotFound, errcode.RecordNotFound, "This zone has no such record."))
+			return fail(action.NotFound("This zone has no such record."))
 		}
 		id := uuid.MustParse(op.ID)
 		if op.Op == OpUpdate {
@@ -339,7 +334,7 @@ func sameZone(raw json.RawMessage, zoneID uuid.UUID) bool {
 // diff lists what differs between two states of zone zoneID.
 func diff(zoneID uuid.UUID, from, to state) []DiffEntry {
 	out := []DiffEntry{}
-	was, is := crud.JsonObject{}, crud.JsonObject{}
+	was, is := action.Object{}, action.Object{}
 	for _, field := range guard.ZoneTrafficSettings {
 		a, b := orNull(from.settings[field]), orNull(to.settings[field])
 		if string(a) != string(b) {
@@ -351,7 +346,7 @@ func diff(zoneID uuid.UUID, from, to state) []DiffEntry {
 	}
 	before, after := from.policy, to.policy
 	for _, entity := range []string{model.DdosPolicies, model.FirewallRules, model.IPAccessLists} {
-		old := map[string]crud.JsonObject{}
+		old := map[string]action.Object{}
 		for _, it := range before[entity] {
 			old[it.ID] = it.Data
 		}
@@ -393,7 +388,7 @@ type session struct {
 	*action.Unit
 	rc      *permission.RequestContext
 	id      uuid.UUID
-	current crud.RecordDto
+	current action.Record
 }
 
 // Audit queues an audit entry on a change request.
@@ -450,7 +445,7 @@ func (s Service) check(ctx context.Context, a *session, zoneID uuid.UUID, ops []
 	}
 	var failed *operationError
 	if errors.As(err, &failed) {
-		if se, ok := crud.AsServiceError(failed.err); ok && se.Status != http.StatusForbidden && se.Status < http.StatusInternalServerError {
+		if se, ok := action.AsError(failed.err); ok && se.Status != http.StatusForbidden && se.Status < http.StatusInternalServerError {
 			out.result.Error = &CheckError{Operation: failed.index, Code: se.Code, Message: se.Message, FieldErrors: se.FieldErrors}
 			return out, nil
 		}
@@ -468,8 +463,8 @@ func raw(v any) json.RawMessage {
 	return b
 }
 
-func (c checked) fields() crud.JsonObject {
-	return crud.JsonObject{
+func (c checked) fields() action.Object {
+	return action.Object{
 		model.FieldCheckResult: raw(c.result),
 		model.FieldDiff:        raw(c.diff),
 		model.FieldBaseHash:    jx.String(c.baseHash),
@@ -533,7 +528,7 @@ func (s Service) propose(ctx context.Context, who *permission.RequestContext, zo
 	data[model.FieldStatus] = jx.String(model.ChangeDraft)
 	data[model.FieldOperations] = raw(in.Operations)
 	data[model.FieldAuthorID] = jx.String(a.rc.UserID)
-	var created crud.RecordDto
+	var created action.Record
 	err = a.Step(ctx, "draft", func(ctx context.Context) error {
 		var err error
 		created, err = s.Records.Create(ctx, model.ChangeRequests, data, versions.AsAdmin(a.rc), nil)
@@ -578,16 +573,16 @@ func (r request) mustBe(statuses ...string) error {
 			return nil
 		}
 	}
-	return conflict(model.ErrChangeRequestState, fmt.Sprintf("This change request is %s.", r.status))
+	return action.Conflict(model.ErrChangeRequestState, fmt.Sprintf("This change request is %s.", r.status))
 }
 
 // store writes the change request; it fails if someone else wrote it since it was loaded.
-func (s Service) store(ctx context.Context, a *session, data crud.JsonObject) error {
+func (s Service) store(ctx context.Context, a *session, data action.Object) error {
 	_, err := s.Records.Update(ctx, model.ChangeRequests, a.id, a.current.Version, data, versions.AsAdmin(a.rc), nil)
 	return err
 }
 
-func (s Service) storeStep(ctx context.Context, a *session, name string, data crud.JsonObject) error {
+func (s Service) storeStep(ctx context.Context, a *session, name string, data action.Object) error {
 	return a.Step(ctx, name, func(ctx context.Context) error {
 		if err := s.store(ctx, a, data); err != nil {
 			return err
@@ -674,7 +669,7 @@ func (s Service) Submit(ctx context.Context, who *permission.RequestContext, id 
 	}
 	// A check that failed is kept on the draft, and the caller is told.
 	if !result.result.OK {
-		return Outcome{}, conflict(model.ErrChangeRequestNotReady, "The check did not pass; see the draft's check result.")
+		return Outcome{}, action.Conflict(model.ErrChangeRequestNotReady, "The check did not pass; see the draft's check result.")
 	}
 	return Outcome{ID: a.id.String(), Status: status, Check: result.result, Diff: result.diff}, a.Close(ctx)
 }
@@ -684,8 +679,8 @@ type DecideInput struct {
 	Comment string `json:"comment"`
 }
 
-func decision(a *session, status, kind, comment string) crud.JsonObject {
-	return crud.JsonObject{
+func decision(a *session, status, kind, comment string) action.Object {
+	return action.Object{
 		model.FieldStatus:          jx.String(status),
 		model.FieldDecision:        jx.String(kind),
 		model.FieldDecisionComment: jx.String(comment),
@@ -753,7 +748,7 @@ func (s Service) Approve(ctx context.Context, who *permission.RequestContext, id
 				return err
 			}
 			if hash != r.baseHash {
-				return conflict(model.ErrChangeRequestStale, "The zone's policy changed since this was submitted. Its author must submit it again.")
+				return action.Conflict(model.ErrChangeRequestStale, "The zone's policy changed since this was submitted. Its author must submit it again.")
 			}
 			applied = diff(r.zoneID, before, after)
 			data := decision(a, model.ChangePublished, kind, in.Comment)
@@ -833,7 +828,7 @@ func (s Service) Cancel(ctx context.Context, who *permission.RequestContext, id 
 	if err := r.mustBe(model.ChangeDraft, model.ChangePendingReview, model.ChangeRejected); err != nil {
 		return Status{}, err
 	}
-	if err := s.storeStep(ctx, a, "cancel", crud.JsonObject{model.FieldStatus: jx.String(model.ChangeCancelled)}); err != nil {
+	if err := s.storeStep(ctx, a, "cancel", action.Object{model.FieldStatus: jx.String(model.ChangeCancelled)}); err != nil {
 		return Status{}, err
 	}
 	return Status{ID: a.id.String(), Status: model.ChangeCancelled}, a.Close(ctx)

@@ -5,10 +5,9 @@ package zone
 import (
 	"context"
 	"fmt"
-	"net/http"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/kit/errcode"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/model"
@@ -27,8 +26,7 @@ func (s *Service) refuseIfReferenced(ctx context.Context, who *permission.Reques
 			return err
 		}
 		if found != nil {
-			return crud.NewServiceErrorMsg(http.StatusConflict, errcode.RecordReferenced,
-				fmt.Sprintf("This zone is still referenced by %q and cannot be deleted.", entity))
+			return action.Conflict(errcode.RecordReferenced, fmt.Sprintf("This zone is still referenced by %q and cannot be deleted.", entity))
 		}
 	}
 	return nil

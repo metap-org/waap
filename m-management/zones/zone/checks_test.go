@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
-	"github.com/metap-org/metap/pkg/crud/crudmock"
+	"github.com/metap-org/metap/pkg/action"
+	"github.com/metap-org/metap/pkg/action/actionmock"
 	"github.com/metap-org/waap/m-management/zones/netcheck"
 	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
@@ -28,10 +28,10 @@ func dohCNAME(t *testing.T, target string) netcheck.Config {
 	return netcheck.Config{DoHURL: srv.URL, EdgeCNAMETarget: "edge.waf.local"}
 }
 
-func zoneWith(t *testing.T, inner *crudmock.RecordBackend, id uuid.UUID, fields map[string]any) {
+func zoneWith(t *testing.T, inner *actionmock.Backend, id uuid.UUID, fields map[string]any) {
 	t.Helper()
 	inner.EXPECT().Get(mock.Anything, model.Zones, id, mock.Anything).
-		Return(crud.GetResult{Record: crud.RecordDto{ID: id, Version: 3, Data: obj(t, fields)}}, nil)
+		Return(action.GetResult{Record: action.Record{ID: id, Version: 3, Data: obj(t, fields)}}, nil)
 }
 
 func TestVerifyDNSKeepsWhetherTheHostnameRoutesToTheEdge(t *testing.T) {
@@ -43,13 +43,13 @@ func TestVerifyDNSKeepsWhetherTheHostnameRoutesToTheEdge(t *testing.T) {
 		{"points elsewhere", "other.example.net", model.DNSNotRouted, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			inner := crudmock.NewRecordBackend(t)
+			inner := actionmock.NewBackend(t)
 			id := uuid.New()
 			zoneWith(t, inner, id, map[string]any{"hostname": "shop.example.com"})
-			inner.EXPECT().Update(mock.Anything, model.Zones, id, int32(3), mock.MatchedBy(func(d crud.JsonObject) bool {
+			inner.EXPECT().Update(mock.Anything, model.Zones, id, int32(3), mock.MatchedBy(func(d action.Object) bool {
 				_, checked := d[model.FieldLastDNSCheckAt]
 				return string(d[model.FieldDNSRoutingStatus]) == `"`+c.status+`"` && checked
-			}), mock.Anything, (*string)(nil)).Return(crud.RecordDto{ID: id}, nil)
+			}), mock.Anything, (*string)(nil)).Return(action.Record{ID: id}, nil)
 
 			got, err := NewService(Deps{Records: inner, Net: dohCNAME(t, c.answer)}).VerifyDNS(context.Background(), testRC(), id)
 			require.NoError(t, err)
@@ -59,12 +59,12 @@ func TestVerifyDNSKeepsWhetherTheHostnameRoutesToTheEdge(t *testing.T) {
 }
 
 func TestVerifyDNSRefusesAZoneWithoutAHostname(t *testing.T) {
-	inner := crudmock.NewRecordBackend(t)
+	inner := actionmock.NewBackend(t)
 	id := uuid.New()
 	zoneWith(t, inner, id, map[string]any{"originAddress": "1.2.3.4"})
 
 	_, err := NewService(Deps{Records: inner}).VerifyDNS(context.Background(), testRC(), id)
-	se, ok := crud.AsServiceError(err)
+	se, ok := action.AsError(err)
 	require.True(t, ok)
 	assert.EqualValues(t, http.StatusBadRequest, se.Status)
 }
@@ -82,13 +82,13 @@ func originServer(t *testing.T, hostHeader string) string {
 }
 
 func TestTestOriginKeepsTheAnswerOnTheZone(t *testing.T) {
-	inner := crudmock.NewRecordBackend(t)
+	inner := actionmock.NewBackend(t)
 	id := uuid.New()
 	zoneWith(t, inner, id, map[string]any{"hostname": "shop.example.com", "originAddress": originServer(t, "shop.example.com"), "originProtocol": "http"})
-	inner.EXPECT().Update(mock.Anything, model.Zones, id, int32(3), mock.MatchedBy(func(d crud.JsonObject) bool {
+	inner.EXPECT().Update(mock.Anything, model.Zones, id, int32(3), mock.MatchedBy(func(d action.Object) bool {
 		_, checked := d[model.FieldOriginCheckedAt]
 		return string(d[model.FieldOriginReachable]) == "true" && checked
-	}), mock.Anything, (*string)(nil)).Return(crud.RecordDto{ID: id}, nil)
+	}), mock.Anything, (*string)(nil)).Return(action.Record{ID: id}, nil)
 
 	got, err := NewService(Deps{Records: inner, Net: netcheck.Config{AllowPrivateTargets: true}}).TestOrigin(context.Background(), testRC(), id)
 	require.NoError(t, err)
@@ -96,11 +96,11 @@ func TestTestOriginKeepsTheAnswerOnTheZone(t *testing.T) {
 }
 
 func TestTestOriginStillAnswersWhenItCannotSaveTheResult(t *testing.T) {
-	inner := crudmock.NewRecordBackend(t)
+	inner := actionmock.NewBackend(t)
 	id := uuid.New()
 	zoneWith(t, inner, id, map[string]any{"hostname": "shop.example.com", "originAddress": originServer(t, ""), "originProtocol": "http"})
 	inner.EXPECT().Update(mock.Anything, model.Zones, id, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-		Return(crud.RecordDto{}, crud.NewServiceError(http.StatusConflict, "version_conflict"))
+		Return(action.Record{}, action.NewError(http.StatusConflict, "version_conflict", ""))
 
 	got, err := NewService(Deps{Records: inner, Net: netcheck.Config{AllowPrivateTargets: true}}).TestOrigin(context.Background(), testRC(), id)
 	require.NoError(t, err, "a failed save does not hide the answer")
@@ -108,12 +108,12 @@ func TestTestOriginStillAnswersWhenItCannotSaveTheResult(t *testing.T) {
 }
 
 func TestTestOriginRefusesAZoneWithoutAnOrigin(t *testing.T) {
-	inner := crudmock.NewRecordBackend(t)
+	inner := actionmock.NewBackend(t)
 	id := uuid.New()
 	zoneWith(t, inner, id, map[string]any{"hostname": "shop.example.com"})
 
 	_, err := NewService(Deps{Records: inner}).TestOrigin(context.Background(), testRC(), id)
-	se, ok := crud.AsServiceError(err)
+	se, ok := action.AsError(err)
 	require.True(t, ok)
 	assert.EqualValues(t, http.StatusBadRequest, se.Status)
 }

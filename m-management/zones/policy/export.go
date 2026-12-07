@@ -9,7 +9,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
 	"github.com/metap-org/waap/m-management/zones/versions"
@@ -23,8 +23,8 @@ var exportedEntities = []string{
 
 // exportRecord is one record of an export: id and the values, nothing internal.
 type exportRecord struct {
-	ID   string          `json:"id"`
-	Data crud.JsonObject `json:"data"`
+	ID   string        `json:"id"`
+	Data action.Object `json:"data"`
 }
 
 // maxExportRecords bounds one entity in one export, so a runaway tenant cannot make one request
@@ -40,7 +40,7 @@ type ExportDocument struct {
 }
 
 // Export reads every exported entity in full, a page at a time.
-func Export(ctx context.Context, backend crud.RecordBackend, rc *permission.RequestContext) (ExportDocument, error) {
+func Export(ctx context.Context, backend action.Backend, rc *permission.RequestContext) (ExportDocument, error) {
 	doc := ExportDocument{
 		ExportedAt: time.Now().UTC().Format(time.RFC3339), TenantID: rc.TenantID,
 		Entities: map[string][]exportRecord{}, Truncated: []string{},

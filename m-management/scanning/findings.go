@@ -10,8 +10,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/crud"
-	"github.com/metap-org/metap/pkg/kit/errcode"
 	"github.com/metap-org/metap/pkg/kit/standard"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/model"
@@ -40,7 +38,7 @@ func SubmitFindings(w http.ResponseWriter, r *http.Request, state *web.State) {
 	records := state.Crud
 	jobID, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
-		web.WriteServiceError(w, http.StatusBadRequest, errcode.ValidationFailed, "Invalid job id.", nil)
+		web.Error(w, action.BadRequest("Invalid job id."))
 		return
 	}
 	var body findingsBody
@@ -53,8 +51,7 @@ func SubmitFindings(w http.ResponseWriter, r *http.Request, state *web.State) {
 	}
 
 	if len(body.Findings) > maxFindingsPerCall {
-		web.WriteServiceError(w, http.StatusRequestEntityTooLarge, model.ErrTooManyFindings,
-			fmt.Sprintf("At most %d findings per call; send the rest in further calls.", maxFindingsPerCall), nil)
+		web.Error(w, action.NewError(http.StatusRequestEntityTooLarge, model.ErrTooManyFindings, fmt.Sprintf("At most %d findings per call; send the rest in further calls.", maxFindingsPerCall)))
 		return
 	}
 
@@ -66,8 +63,7 @@ func SubmitFindings(w http.ResponseWriter, r *http.Request, state *web.State) {
 	// written: a repeated callback, or one for an idle/finished job, must not add findings and then
 	// fail on the transition.
 	if job.Status == nil || (*job.Status != model.ScanJobQueued && *job.Status != model.ScanJobRunning) {
-		web.WriteServiceError(w, http.StatusConflict, model.ErrScanNotRunnable,
-			"This scan job is not waiting for results.", nil)
+		web.Error(w, action.Conflict(model.ErrScanNotRunnable, "This scan job is not waiting for results."))
 		return
 	}
 
@@ -76,16 +72,16 @@ func SubmitFindings(w http.ResponseWriter, r *http.Request, state *web.State) {
 	// transition) left findings on a job that was still "queued", and a retry then added them again.
 	unit, err := action.NewUnit(state.ActionDeps().Sink, rc)
 	if err != nil {
-		web.WriteCrudError(w, err)
+		web.Error(w, err)
 		return
 	}
 	var created []uuid.UUID
-	var finished, jobAfter crud.RecordDto
+	var finished, jobAfter action.Record
 	err = unit.Step(r.Context(), "submit findings", func(ctx context.Context) error {
 		now := standard.NowRFC3339()
 		created = make([]uuid.UUID, 0, len(body.Findings))
 		for _, finding := range body.Findings {
-			data := crud.JsonObject{
+			data := action.Object{
 				model.FieldScanJobID: jsonStr(job.ID.String()), model.FieldSeverity: jsonStr(finding.Severity),
 				model.FieldCategory: jsonStr(finding.Category), model.FieldEndpoint: jsonStr(finding.Endpoint),
 				model.FieldFirstSeenAt: jsonStr(now), model.FieldLastSeenAt: jsonStr(now),
@@ -120,16 +116,16 @@ func SubmitFindings(w http.ResponseWriter, r *http.Request, state *web.State) {
 
 		// lastRunAt isn't part of any transition's SetFields, so it's written here — the one field
 		// this flow owns that the workflow itself doesn't.
-		patch := crud.JsonObject{model.FieldLastRunAt: jsonStr(now)}
+		patch := action.Object{model.FieldLastRunAt: jsonStr(now)}
 		jobAfter, err = records.Update(ctx, model.ScanJobs, finished.ID, finished.Version, patch, rc, nil)
 		return err
 	})
 	if err != nil {
-		web.WriteCrudError(w, err)
+		web.Error(w, err)
 		return
 	}
 	if err := unit.Close(r.Context()); err != nil {
-		web.WriteInternalError(w, err)
+		web.Error(w, err)
 		return
 	}
 	web.WriteJSON(w, http.StatusOK, map[string]any{"data": map[string]any{

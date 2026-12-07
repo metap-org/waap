@@ -3,7 +3,7 @@
 package billing
 
 import (
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/kit/env"
 )
 
@@ -17,6 +17,6 @@ type Config struct {
 func LoadConfig() Config { return Config{Enforce: env.Bool("PLANS_ENFORCED")} }
 
 // PlanSource reads plans through backend; it is what the zones domain asks for an account's limits.
-func (c Config) PlanSource(backend crud.RecordBackend) *PlanSource {
+func (c Config) PlanSource(backend action.Backend) *PlanSource {
 	return &PlanSource{Enforce: c.Enforce, Backend: backend}
 }

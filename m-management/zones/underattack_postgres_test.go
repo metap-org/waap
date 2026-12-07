@@ -9,14 +9,13 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/zones/zone"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func (f *changeFixture) zoneNow() crud.RecordDto {
+func (f *changeFixture) zoneNow() action.Record {
 	f.t.Helper()
 	got, err := f.backend.Get(f.ctx, "waf.zones", f.zone.ID, f.admin)
 	require.NoError(f.t, err)
@@ -27,7 +26,7 @@ func (f *changeFixture) zoneNow() crud.RecordDto {
 // verification writes it, under the guards.
 func (f *changeFixture) activate() {
 	f.t.Helper()
-	_, err := f.state.Crud.Update(f.ctx, "waf.zones", f.zone.ID, f.zoneNow().Version, crud.JsonObject{
+	_, err := f.state.Crud.Update(f.ctx, "waf.zones", f.zone.ID, f.zoneNow().Version, action.Object{
 		"verificationStatus": jsonMarshal(f.t, "verified"), "hasConfig": json.RawMessage("true"),
 	}, f.admin, nil)
 	require.NoError(f.t, err)
@@ -103,13 +102,13 @@ func TestOnlyTheActionsWriteUnderAttackUntil(t *testing.T) {
 	f := newChangeFixture(t)
 	f.activate()
 	later := jsonMarshal(t, time.Now().Add(1000*time.Hour).UTC().Format(time.RFC3339))
-	update := func(data crud.JsonObject) error {
+	update := func(data action.Object) error {
 		_, err := f.backend.Update(f.ctx, "waf.zones", f.zone.ID, f.zoneNow().Version, data, f.admin, nil)
 		return err
 	}
-	assert.Equal(t, "validation_failed", code(t, update(crud.JsonObject{"underAttackUntil": later})))
+	assert.Equal(t, "validation_failed", code(t, update(action.Object{"underAttackUntil": later})))
 	apex := freshApex(t)
-	_, err := f.backend.Create(f.ctx, "waf.zones", crud.JsonObject{
+	_, err := f.backend.Create(f.ctx, "waf.zones", action.Object{
 		"hostname": jsonMarshal(t, "other."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"),
 		"protectionMode": jsonMarshal(t, "monitor"), "underAttackUntil": later,
 	}, f.admin, nil)
@@ -117,9 +116,9 @@ func TestOnlyTheActionsWriteUnderAttackUntil(t *testing.T) {
 
 	_, err = f.underAttack("enableUnderAttack", f.admin, nil)
 	require.NoError(t, err)
-	assert.Equal(t, "validation_failed", code(t, update(crud.JsonObject{"underAttackUntil": json.RawMessage("null")})))
+	assert.Equal(t, "validation_failed", code(t, update(action.Object{"underAttackUntil": json.RawMessage("null")})))
 	// A form saves the record back as it read it.
-	require.NoError(t, update(crud.JsonObject{"underAttackUntil": f.zoneNow().Data["underAttackUntil"], "tags": jsonMarshal(t, []string{"web"})}))
+	require.NoError(t, update(action.Object{"underAttackUntil": f.zoneNow().Data["underAttackUntil"], "tags": jsonMarshal(t, []string{"web"})}))
 	assert.NotNil(t, f.storedUntil())
 }
 

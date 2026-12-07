@@ -21,7 +21,6 @@ import (
 	"net/http"
 
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/kit/httpx/router"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/model"
 )
@@ -31,7 +30,7 @@ import (
 // who may call it by the gate it is registered through (TestRoutesHaveAnAccessRule). Not listed, and
 // still metap's: a record's audit events, workflow events and attachments.
 func Routes(cfg Config) web.Mount {
-	return func(r *router.Router, state *web.State) {
+	return func(r *web.Router, state *web.State) {
 		scans := Service{Records: state.Crud, Sink: action.NewSink(state.Router), Cfg: cfg}
 		authed := web.Authenticated(r, state) // everything below needs a signed-in caller
 

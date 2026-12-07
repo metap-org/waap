@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
 	"github.com/metap-org/waap/model"
@@ -43,7 +43,7 @@ var FallbackPlan = Plan{Name: "free", MaxZones: 1, MaxRulesPerZone: 5}
 type PlanSource struct {
 	// Enforce is false when no plan limits apply at all.
 	Enforce bool
-	Backend crud.RecordBackend
+	Backend action.Backend
 }
 
 // operatorRC reads and writes plan rows as the operator: an account's own admin may not edit them.
@@ -53,7 +53,7 @@ func (p *PlanSource) operatorRC() *permission.RequestContext {
 
 func (p *PlanSource) enforced() bool { return p != nil && p.Enforce }
 
-func planFromRecord(r crud.RecordDto) Plan {
+func planFromRecord(r action.Record) Plan {
 	name, _ := jsonAsString(r.Data[model.FieldName])
 	zones, _ := jsonAsFloat(r.Data[model.FieldMaxZones])
 	rules, _ := jsonAsFloat(r.Data[model.FieldMaxRulesPerZone])
@@ -110,7 +110,7 @@ func (p *PlanSource) For(ctx context.Context, account uuid.UUID) (Plan, bool, er
 
 // enabledRecords reads the plans and keeps the enabled ones. Filtered here, not in the
 // query: there are a handful of plans, and the choice is a business rule worth reading in one place.
-func (p *PlanSource) enabledRecords(ctx context.Context) ([]crud.RecordDto, error) {
+func (p *PlanSource) enabledRecords(ctx context.Context) ([]action.Record, error) {
 	res, err := p.Backend.List(ctx, model.Plans, query.ListInput{Limit: 50}, p.operatorRC())
 	if err != nil {
 		return nil, err

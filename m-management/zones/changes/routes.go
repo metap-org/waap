@@ -4,8 +4,6 @@ package changes
 
 import (
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/crud"
-	"github.com/metap-org/metap/pkg/kit/httpx/router"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/model"
 )
@@ -16,14 +14,14 @@ import (
 // A client reads change requests but never writes them (the guarded backend refuses it, 403): a
 // change request is written only by the actions below. Not listed, and still metap's: a record's
 // audit events, workflow events and attachments.
-func Routes(guarded func(*web.State) crud.RecordBackend) web.Mount {
-	return func(r *router.Router, state *web.State) {
+func Routes(guarded func(*web.State) action.Backend) web.Mount {
+	return func(r *web.Router, state *web.State) {
 		h := handler{changes: Service{
 			Records: state.Crud, Policy: guarded(state), Permissions: state.Permissions,
 			Locks: state.Router, Sink: action.NewSink(state.Router),
 		}}
 		authed := web.Authenticated(r, state) // everything below needs a signed-in caller
-		may := func(entity, name string) *router.Router { return authed.Group(web.CanRunAction(state, entity, name)) }
+		may := func(entity, name string) *web.Router { return authed.Group(web.CanRunAction(state, entity, name)) }
 
 		// Records.
 		web.RecordRoutes(authed, state, model.ChangeRequests)

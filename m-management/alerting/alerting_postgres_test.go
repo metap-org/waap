@@ -16,9 +16,6 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
-	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/permission/policypg"
-	"github.com/metap-org/metap/pkg/secrets"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -27,11 +24,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/metap-org/metap/pkg/action"
+	"github.com/metap-org/metap/pkg/permission/policypg"
+	"github.com/metap-org/metap/pkg/secrets"
+
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/metap-org/metap/pkg/auth/jwks"
-	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/metadata"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
@@ -117,7 +117,7 @@ func jsonMarshal(t *testing.T, v any) json.RawMessage {
 }
 
 // invoke runs an alerting action through the service, as its route does, and returns its result as plain JSON values.
-func invoke(t *testing.T, state *web.State, analyticsURL string, call crud.ActionCall) map[string]any {
+func invoke(t *testing.T, state *web.State, analyticsURL string, call action.Call) map[string]any {
 	t.Helper()
 	svc := alertingService(state, alerting.Config{AnalyticsURL: analyticsURL, AllowPrivateTargets: true})
 	var out any
@@ -263,8 +263,8 @@ func TestCorrelateIncidentsOpensOneIncidentAboveThresholdAndDedupes(t *testing.T
 		fa.add(zoneID, "192.0.2.50", now.Add(-time.Hour))
 	}
 
-	input := crud.JsonObject{"threshold": json.RawMessage("3"), "zoneId": jsonMarshal(t, zoneID)}
-	correlate := crud.ActionCall{Entity: "waf.incidents", Name: "correlate", Input: input, RC: rc}
+	input := action.Object{"threshold": json.RawMessage("3"), "zoneId": jsonMarshal(t, zoneID)}
+	correlate := action.Call{Entity: "waf.incidents", Name: "correlate", Input: input, RC: rc}
 	data := invoke(t, state, fa.url, correlate)
 	created := data["createdIncidents"].([]any)
 	require.Len(t, created, 1, "expected exactly 1 created incident (the out-of-window IP never counts), got %+v", data)
@@ -307,7 +307,7 @@ func TestEvaluateAlertsFiresAWebhookNotification(t *testing.T) {
 	}))
 	t.Cleanup(webhook.Close)
 
-	policyData := crud.JsonObject{
+	policyData := action.Object{
 		"name":           jsonMarshal(t, "High volume policy"),
 		"thresholdCount": json.RawMessage("3"),
 		"windowMinutes":  json.RawMessage("15"),
@@ -324,7 +324,7 @@ func TestEvaluateAlertsFiresAWebhookNotification(t *testing.T) {
 		fa.add(zoneID, fmt.Sprintf("198.51.100.%d", i), time.Now().UTC())
 	}
 
-	data := invoke(t, state, fa.url, crud.ActionCall{Entity: "waf.alert_policies", Name: "evaluate", RC: rc})
+	data := invoke(t, state, fa.url, action.Call{Entity: "waf.alert_policies", Name: "evaluate", RC: rc})
 	fired := data["fired"].([]any)
 	require.Len(t, fired, 1, "expected exactly 1 firing, got %+v", data)
 	fire := fired[0].(map[string]any)
@@ -361,7 +361,7 @@ func TestTestAlertPolicySendsAndRecordsANotification(t *testing.T) {
 	}))
 	t.Cleanup(webhook.Close)
 
-	policyData := crud.JsonObject{
+	policyData := action.Object{
 		"name":           jsonMarshal(t, "Test policy"),
 		"thresholdCount": json.RawMessage("1"),
 		"windowMinutes":  json.RawMessage("15"),
@@ -395,7 +395,7 @@ func TestFalsePositiveReportIsDecidedOnce(t *testing.T) {
 	rc := adminContext(tenantID, userID)
 	ctx := context.Background()
 
-	report, err := state.Crud.Create(ctx, "waf.false_positive_reports", crud.JsonObject{
+	report, err := state.Crud.Create(ctx, "waf.false_positive_reports", action.Object{
 		"zoneId":      jsonMarshal(t, "zone-1"),
 		"requestId":   jsonMarshal(t, "req-42"),
 		"sourceIp":    jsonMarshal(t, "203.0.113.9"),
@@ -405,7 +405,7 @@ func TestFalsePositiveReportIsDecidedOnce(t *testing.T) {
 	require.NotNil(t, report.Status)
 	assert.Equal(t, "open", *report.Status)
 
-	decided, err := state.Crud.Transition(ctx, "waf.false_positive_reports", report.ID, "dismiss", report.Version, crud.JsonObject{"resolutionNote": jsonMarshal(t, "Expected block")}, rc, nil)
+	decided, err := state.Crud.Transition(ctx, "waf.false_positive_reports", report.ID, "dismiss", report.Version, action.Object{"resolutionNote": jsonMarshal(t, "Expected block")}, rc, nil)
 	require.NoError(t, err)
 	assert.Equal(t, "dismissed", *decided.Status)
 

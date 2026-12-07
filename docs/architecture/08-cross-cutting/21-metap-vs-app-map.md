@@ -26,7 +26,7 @@ nào; trang này là bản đồ tổng.
    │        │                              APP  logic (netcheck/, presets/,    │
    │        │                                   policy/, versions/)            │
    │        ▼                                      │                           │
-   │ METAP  crud.RecordBackend  (state.Crud) ◄─────┘   đọc/ghi dữ liệu         │
+   │ METAP  action.Backend  (state.Crud) ◄─────┘   đọc/ghi dữ liệu         │
    │        validate field · workflow · audit · outbox event · SQL             │
    └───────────────────────────────────────────────────────────────────────────┘
                 │
@@ -54,13 +54,13 @@ Cộng thêm `cmd/<service>/main.go`: chỗ duy nhất ráp các điểm trên l
 
 | Cần | Dùng của metap | Đừng làm |
 |---|---|---|
-| Đọc/ghi dữ liệu | `state.Crud` (`crud.RecordBackend`), luôn truyền `rc` của người gọi | SQL, đọc bảng service khác |
+| Đọc/ghi dữ liệu | `state.Crud` (`action.Backend`), luôn truyền `rc` của người gọi | SQL, đọc bảng service khác |
 | Đổi trạng thái | `Transition(...)` | `Update` thẳng field trạng thái |
 | Gọi service khác (record) | `recordclient` | tự dựng HTTP |
 | Gọi service khác (việc khác) | `httpx.InternalClient` + `httpx.RequireSecret` | tự kiểm secret |
 | Gọi địa chỉ khách nhập | `safehttp.NewClient` | `http.Client{}` tự dựng |
 | Client HTTP thường | `httpx.NewClient(timeout)` | `http.DefaultClient` |
-| Lỗi | `crud.NewServiceErrorMsg`, mã ở `errcode`/`model` | tự viết JSON lỗi |
+| Lỗi | `action.NewServiceErrorMsg`, mã ở `errcode`/`model` | tự viết JSON lỗi |
 | Env | `kit/env`, một lần ở `cmd/` | `env.*` trong nghiệp vụ |
 | Event | metap tự phát `<entity>.record.*`, `.workflow.transitioned` | publish RabbitMQ thẳng |
 

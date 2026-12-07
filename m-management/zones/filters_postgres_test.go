@@ -7,15 +7,15 @@ package zones_test
 import (
 	"context"
 	"encoding/json"
-	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/waap/m-management/zones/domain"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/metap-org/metap/pkg/action"
+	"github.com/metap-org/waap/m-management/zones/domain"
+
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/waap/m-management/zones"
 	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
@@ -45,8 +45,8 @@ func TestVerifyingADomainLeavesOtherDomainsZonesUnverified(t *testing.T) {
 	api := zones.Guarded(state.Crud, nil, state.Router)
 	rc := adminContext(tenantID, userID)
 	ctx := context.Background()
-	zone := func(host string) crud.RecordDto {
-		r, err := api.Create(ctx, model.Zones, crud.JsonObject{"hostname": jsonMarshal(t, host),
+	zone := func(host string) action.Record {
+		r, err := api.Create(ctx, model.Zones, action.Object{"hostname": jsonMarshal(t, host),
 			"originAddress": jsonMarshal(t, "203.0.114.10"), "protectionMode": jsonMarshal(t, "monitor")}, rc, nil)
 		require.NoError(t, err)
 		return r
@@ -87,7 +87,7 @@ func TestANewZoneGoesToTheDefaultAccount(t *testing.T) {
 	// And an account with no zone running can be closed, whatever runs in the others.
 	got, err := f.direct.Get(context.Background(), model.Zones, zone.ID, f.rc)
 	require.NoError(t, err)
-	_, err = f.direct.Update(context.Background(), model.Zones, zone.ID, got.Record.Version, crud.JsonObject{"hasConfig": jsonMarshal(t, true), "verificationStatus": jsonMarshal(t, "verified")}, f.rc, nil)
+	_, err = f.direct.Update(context.Background(), model.Zones, zone.ID, got.Record.Version, action.Object{"hasConfig": jsonMarshal(t, true), "verificationStatus": jsonMarshal(t, "verified")}, f.rc, nil)
 	require.NoError(t, err)
 	got, err = f.direct.Get(context.Background(), model.Zones, zone.ID, f.rc)
 	require.NoError(t, err)

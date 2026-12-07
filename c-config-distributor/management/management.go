@@ -24,7 +24,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/kit/httpx"
 	"github.com/metap-org/metap/pkg/query"
 	"github.com/metap-org/metap/pkg/recordclient"
@@ -83,7 +83,7 @@ func (r Record) Bool(field string) (bool, bool) {
 // every record this client reads is the logged-in tenant's, so the caller's tenant is the right
 // answer. Without it a rule-set compiled by a resync had an empty tenantId while one compiled
 // from an event had the real one.
-func recordFrom(dto crud.RecordDto, fields []string, tenantID string) Record {
+func recordFrom(dto action.Record, fields []string, tenantID string) Record {
 	data := make(map[string]json.RawMessage, len(fields)+1)
 	for _, field := range fields {
 		if v, ok := dto.Data[field]; ok {
@@ -140,7 +140,7 @@ func (d *Client) list(ctx context.Context, entity string, fields []string, zoneI
 		input.Filters = [][2]string{{model.FieldZoneID, *zoneID}}
 	}
 	res, err := d.records.List(ctx, entity, input, nil)
-	if se, ok := crud.AsServiceError(err); ok && se.Status == http.StatusNotFound {
+	if se, ok := action.AsError(err); ok && se.Status == http.StatusNotFound {
 		return nil, nil
 	}
 	if err != nil {
@@ -159,7 +159,7 @@ func (d *Client) get(ctx context.Context, entity string, fields []string, id str
 		return nil, nil
 	}
 	res, err := d.records.Get(ctx, entity, parsed, nil)
-	if se, ok := crud.AsServiceError(err); ok && se.Status == http.StatusNotFound {
+	if se, ok := action.AsError(err); ok && se.Status == http.StatusNotFound {
 		return nil, nil
 	}
 	if err != nil {

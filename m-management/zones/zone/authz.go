@@ -8,7 +8,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/zones/entities"
 	"github.com/metap-org/waap/model"
@@ -16,14 +16,14 @@ import (
 
 // RuleEditorCheck says whether the caller may change the firewall rules of a zone in an account.
 type RuleEditorCheck interface {
-	MayEditRules(ctx context.Context, zoneID uuid.UUID, zone crud.JsonObject, rc *permission.RequestContext) (bool, error)
+	MayEditRules(ctx context.Context, zoneID uuid.UUID, zone action.Object, rc *permission.RequestContext) (bool, error)
 }
 
 // RuleEditors asks metap's permission service what it would say about updating a firewall rule of
 // the zone: through a system-wide role, or a role held in the zone's account.
 type RuleEditors struct{ Permissions *permission.PermissionService }
 
-func (r RuleEditors) MayEditRules(ctx context.Context, zoneID uuid.UUID, zone crud.JsonObject, rc *permission.RequestContext) (bool, error) {
+func (r RuleEditors) MayEditRules(ctx context.Context, zoneID uuid.UUID, zone action.Object, rc *permission.RequestContext) (bool, error) {
 	decision, err := r.Permissions.CanUpdateEntity(ctx, rc, model.FirewallRules)
 	if err != nil || !decision.Allowed {
 		return false, err

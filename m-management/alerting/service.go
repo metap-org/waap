@@ -23,7 +23,6 @@ package alerting
 
 import (
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/web"
 )
 
@@ -31,7 +30,7 @@ import (
 type Service struct {
 	// Records is the service's own backend: these actions read and write records as the system's own
 	// bookkeeping, checked against the caller's permissions by the record service.
-	Records crud.RecordBackend
+	Records action.Backend
 	Sink    action.Sink
 	Cfg     Config
 	// State is what signing the analytics read token needs.

@@ -7,7 +7,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/zones/guard"
@@ -19,7 +18,7 @@ import (
 type Deps struct {
 	// Records is metap's record service: it checks what the caller may read and write, and writes
 	// the audit trail and the outbox with every change.
-	Records crud.RecordBackend
+	Records action.Backend
 	// Plans resolves what an account may use; nil means no limits.
 	Plans billing.PlanLookup
 	// Locks serialises count-then-create for the plan limit; nil means in this process only.
@@ -57,8 +56,8 @@ func NewService(d Deps) *Service {
 
 // Create adds a zone. Without a hostname, nothing is looked up for it and the record service refuses
 // it with its own "required field" error.
-func (s *Service) Create(ctx context.Context, who *permission.RequestContext, data crud.JsonObject, reason *string) (crud.RecordDto, error) {
-	var created crud.RecordDto
+func (s *Service) Create(ctx context.Context, who *permission.RequestContext, data action.Object, reason *string) (action.Record, error) {
+	var created action.Record
 	// 1. The account's plan allows one more zone; the count holds until the zone is written.
 	err := s.quota.Within(ctx, model.Zones, data, who, func(ctx context.Context) error {
 		data := data
@@ -91,39 +90,39 @@ func (s *Service) Create(ctx context.Context, who *permission.RequestContext, da
 }
 
 // Update changes a zone's fields.
-func (s *Service) Update(ctx context.Context, who *permission.RequestContext, id uuid.UUID, version int32, data crud.JsonObject, reason *string) (crud.RecordDto, error) {
+func (s *Service) Update(ctx context.Context, who *permission.RequestContext, id uuid.UUID, version int32, data action.Object, reason *string) (action.Record, error) {
 	// 1. What the client typed is cleaned and checked.
 	data, err := normalizeFields(data)
 	if err != nil {
-		return crud.RecordDto{}, err
+		return action.Record{}, err
 	}
 	// 2. The proof of ownership is not the client's to change.
 	if err := guard.CheckOwnership(ctx, s.store.records, model.Zones, id, data, who); err != nil {
-		return crud.RecordDto{}, err
+		return action.Record{}, err
 	}
 	// 3. Under change control, how traffic is handled changes by change request only.
 	if err := guard.CheckTrafficSettings(ctx, s.store.records, id, data, who); err != nil {
-		return crud.RecordDto{}, err
+		return action.Record{}, err
 	}
 	return s.store.save(ctx, who, id, version, data, reason)
 }
 
 // Transition runs a workflow action (activate, pause...). It can carry field values, so what holds
 // for them in an update holds here.
-func (s *Service) Transition(ctx context.Context, who *permission.RequestContext, id uuid.UUID, name string, version int32, data crud.JsonObject, reason *string) (crud.RecordDto, error) {
+func (s *Service) Transition(ctx context.Context, who *permission.RequestContext, id uuid.UUID, name string, version int32, data action.Object, reason *string) (action.Record, error) {
 	if err := guard.CheckOwnership(ctx, s.store.records, model.Zones, id, data, who); err != nil {
-		return crud.RecordDto{}, err
+		return action.Record{}, err
 	}
 	if err := guard.CheckTrafficSettings(ctx, s.store.records, id, data, who); err != nil {
-		return crud.RecordDto{}, err
+		return action.Record{}, err
 	}
 	return s.store.move(ctx, who, id, name, version, data, reason)
 }
 
 // Delete removes a zone nothing points at any more.
-func (s *Service) Delete(ctx context.Context, who *permission.RequestContext, id uuid.UUID, version int32, reason *string) (crud.RecordDto, error) {
+func (s *Service) Delete(ctx context.Context, who *permission.RequestContext, id uuid.UUID, version int32, reason *string) (action.Record, error) {
 	if err := s.refuseIfReferenced(ctx, who, id); err != nil {
-		return crud.RecordDto{}, err
+		return action.Record{}, err
 	}
 	return s.store.remove(ctx, who, id, version, reason)
 }

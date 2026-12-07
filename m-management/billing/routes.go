@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/metap-org/metap/pkg/kit/httpx/router"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/model"
 )
@@ -16,10 +15,10 @@ import (
 // (plans.go, changes.go). Not listed, and still metap's: a record's audit events, workflow events
 // and attachments.
 func Routes(cfg Config) web.Mount {
-	return func(r *router.Router, state *web.State) {
+	return func(r *web.Router, state *web.State) {
 		plans := cfg.PlanSource(state.Crud)
 		authed := web.Authenticated(r, state) // everything below needs a signed-in caller
-		may := func(name string) *router.Router {
+		may := func(name string) *web.Router {
 			return authed.Group(web.CanRunAction(state, model.PlanChanges, name))
 		}
 

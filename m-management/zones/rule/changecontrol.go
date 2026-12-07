@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/m-management/zones/internal/jx"
@@ -20,7 +20,7 @@ import (
 // requireChangeRequestForCreate refuses a new rule while the zone's account has change control on,
 // unless it is the emergency channel (BR-6): a temporary rule that only restricts and does not
 // repeat one the zone had in the last 72 hours.
-func (s *Service) requireChangeRequestForCreate(ctx context.Context, entity string, zoneID uuid.UUID, data crud.JsonObject, who *permission.RequestContext) error {
+func (s *Service) requireChangeRequestForCreate(ctx context.Context, entity string, zoneID uuid.UUID, data action.Object, who *permission.RequestContext) error {
 	if guard.IsPublishing(ctx) {
 		return nil
 	}
@@ -37,7 +37,7 @@ func (s *Service) requireChangeRequestForCreate(ctx context.Context, entity stri
 // requireChangeRequestForUpdate checks both ends of an update: the zone the rule is in, and the one
 // it would move to. Extending a temporary rule is not an emergency (BR-6), so no update is. It
 // returns the zone the rule is in.
-func (s *Service) requireChangeRequestForUpdate(ctx context.Context, entity string, id uuid.UUID, data crud.JsonObject, who *permission.RequestContext) (uuid.UUID, error) {
+func (s *Service) requireChangeRequestForUpdate(ctx context.Context, entity string, id uuid.UUID, data action.Object, who *permission.RequestContext) (uuid.UUID, error) {
 	got, err := s.records.Get(ctx, entity, id, who)
 	if err != nil {
 		return uuid.Nil, err
@@ -92,7 +92,7 @@ func (s *Service) require(ctx context.Context, zoneID uuid.UUID, who *permission
 }
 
 // isEmergencyRule: a new rule that expires within maxEmergencyRuleLife and cannot let more through.
-func isEmergencyRule(entity string, data crud.JsonObject, now time.Time) bool {
+func isEmergencyRule(entity string, data action.Object, now time.Time) bool {
 	raw, _ := jx.AsString(data[model.FieldExpiresAt])
 	expires, err := time.Parse(time.RFC3339, raw)
 	if err != nil || !expires.After(now) || expires.After(now.Add(maxEmergencyRuleLife)) {
@@ -100,8 +100,8 @@ func isEmergencyRule(entity string, data crud.JsonObject, now time.Time) bool {
 	}
 	switch entity {
 	case model.FirewallRules:
-		action, _ := jx.AsString(data[model.FieldAction])
-		return action == "block" || action == "challenge" || action == "log"
+		verb, _ := jx.AsString(data[model.FieldAction])
+		return verb == "block" || verb == "challenge" || verb == "log"
 	case model.IPAccessLists:
 		typ, _ := jx.AsString(data[model.FieldType])
 		return typ == "blacklist"

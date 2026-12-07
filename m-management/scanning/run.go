@@ -11,7 +11,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/kit/httpx"
 	"github.com/metap-org/metap/pkg/kit/standard"
 	"github.com/metap-org/metap/pkg/permission"
@@ -23,34 +22,34 @@ import (
 // error. Transition names come from entities.ScanJobEntity's workflow (run/start/complete/fail)
 // — this module never writes status directly, so guards, audit rows and outbox events all still
 // happen.
-func doTransition(ctx context.Context, records crud.RecordBackend, job crud.RecordDto, action string, rc *permission.RequestContext) (crud.RecordDto, error) {
-	result, err := records.Transition(ctx, model.ScanJobs, job.ID, action, job.Version, nil, rc, nil)
+func doTransition(ctx context.Context, records action.Backend, job action.Record, verb string, rc *permission.RequestContext) (action.Record, error) {
+	result, err := records.Transition(ctx, model.ScanJobs, job.ID, verb, job.Version, nil, rc, nil)
 	if err != nil {
-		return crud.RecordDto{}, fmt.Errorf("transition %s: %w", action, err)
+		return action.Record{}, fmt.Errorf("transition %s: %w", verb, err)
 	}
 	return result, nil
 }
 
-func loadJob(ctx context.Context, w http.ResponseWriter, records crud.RecordBackend, id uuid.UUID, rc *permission.RequestContext) (crud.RecordDto, bool) {
+func loadJob(ctx context.Context, w http.ResponseWriter, records action.Backend, id uuid.UUID, rc *permission.RequestContext) (action.Record, bool) {
 	result, err := records.Get(ctx, model.ScanJobs, id, rc)
 	if err != nil {
-		web.WriteCrudError(w, err)
-		return crud.RecordDto{}, false
+		web.Error(w, err)
+		return action.Record{}, false
 	}
 	return result.Record, true
 }
 
 // scanRun is what the run action answers.
 type scanRun struct {
-	Job        crud.RecordDto `json:"job"`
-	Dispatched bool           `json:"dispatched"`
-	Detail     string         `json:"detail"`
+	Job        action.Record `json:"job"`
+	Dispatched bool          `json:"dispatched"`
+	Detail     string        `json:"detail"`
 }
 
 // Service runs the scan job action.
 type Service struct {
 	// Records is the service's own backend, as the scan job always read and wrote.
-	Records crud.RecordBackend
+	Records action.Backend
 	Sink    action.Sink
 	Cfg     Config
 }
@@ -75,7 +74,7 @@ func (s Service) Run(ctx context.Context, who *permission.RequestContext, id uui
 		status = *job.Status
 	}
 	if status == model.ScanJobQueued || status == model.ScanJobRunning {
-		return scanRun{}, crud.NewServiceErrorMsg(http.StatusConflict, model.ErrScanAlreadyInProgress, "This scan job is already "+status+".")
+		return scanRun{}, action.Conflict(model.ErrScanAlreadyInProgress, "This scan job is already "+status+".")
 	}
 
 	// 3. Queue it.
@@ -97,7 +96,7 @@ func (s Service) Run(ctx context.Context, who *permission.RequestContext, id uui
 	body, _ := json.Marshal(payload)
 	resp, err := httpx.NewClient(scannerTimeout).Post(scanner+"/scans", standard.MediaTypeJSON, bytes.NewReader(body))
 	if err != nil {
-		return scanRun{}, crud.NewServiceErrorMsg(http.StatusBadGateway, model.ErrScannerUnavailable, "Could not reach the scanner: "+err.Error())
+		return scanRun{}, action.NewError(http.StatusBadGateway, model.ErrScannerUnavailable, "Could not reach the scanner: "+err.Error())
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
@@ -110,7 +109,7 @@ func (s Service) Run(ctx context.Context, who *permission.RequestContext, id uui
 	if err != nil {
 		return scanRun{}, err
 	}
-	var failed crud.RecordDto
+	var failed action.Record
 	if err := unit.Step(ctx, "mark failed", func(ctx context.Context) error {
 		running, err := doTransition(ctx, s.Records, queued, model.ScanJobStart, who)
 		if err != nil {

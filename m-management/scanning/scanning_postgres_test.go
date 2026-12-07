@@ -13,19 +13,19 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
-	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/auth/jwks"
-	"github.com/metap-org/metap/pkg/permission/policypg"
-	"github.com/metap-org/metap/pkg/secrets"
 	"net"
 	"net/http"
 	"os"
 	"sync/atomic"
 	"testing"
 
+	"github.com/metap-org/metap/pkg/action"
+	"github.com/metap-org/metap/pkg/auth/jwks"
+	"github.com/metap-org/metap/pkg/permission/policypg"
+	"github.com/metap-org/metap/pkg/secrets"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/kit/httpx/router"
 	"github.com/metap-org/metap/pkg/metadata"
 	"github.com/metap-org/metap/pkg/permission"
@@ -155,7 +155,7 @@ func TestRunScanJobWithNoScannerConfiguredJustQueues(t *testing.T) {
 	rc := adminContext(tenantID, userID)
 	ctx := context.Background()
 
-	jobData := crud.JsonObject{"zoneId": jsonMarshal(t, "zone-"+uuid.New().String()), "scanType": jsonMarshal(t, "quickScan")}
+	jobData := action.Object{"zoneId": jsonMarshal(t, "zone-"+uuid.New().String()), "scanType": jsonMarshal(t, "quickScan")}
 	jobResult, err := state.Crud.Create(ctx, "waf.scan_jobs", jobData, rc, nil)
 	require.NoError(t, err, "create job: %v / %+v", err, jobResult)
 	require.NoError(t, err)
@@ -177,7 +177,7 @@ func TestRunScanJobWithNoScannerConfiguredJustQueues(t *testing.T) {
 
 	// Running it again while queued must be rejected with 409.
 	_, err = run()
-	var svcErr *crud.ServiceError
+	var svcErr *action.Error
 	require.ErrorAs(t, err, &svcErr)
 	require.Equal(t, uint16(http.StatusConflict), svcErr.Status, "expected 409 for a job already queued")
 }
@@ -197,7 +197,7 @@ func TestSubmitFindingsCompletesTheJobAndCreatesFindings(t *testing.T) {
 	rc := adminContext(tenantID, userID)
 	ctx := context.Background()
 
-	jobData := crud.JsonObject{"zoneId": jsonMarshal(t, "zone-"+uuid.New().String()), "scanType": jsonMarshal(t, "fullScan")}
+	jobData := action.Object{"zoneId": jsonMarshal(t, "zone-"+uuid.New().String()), "scanType": jsonMarshal(t, "fullScan")}
 	jobResult, err := state.Crud.Create(ctx, "waf.scan_jobs", jobData, rc, nil)
 	require.NoError(t, err, "create job: %v / %+v", err, jobResult)
 	require.NoError(t, err)
@@ -280,7 +280,7 @@ func TestSubmitFindingsIsAllOrNothing(t *testing.T) {
 	rc := adminContext(tenantID, userID)
 	ctx := context.Background()
 
-	jobData := crud.JsonObject{"zoneId": jsonMarshal(t, "zone-"+uuid.New().String()), "scanType": jsonMarshal(t, "fullScan")}
+	jobData := action.Object{"zoneId": jsonMarshal(t, "zone-"+uuid.New().String()), "scanType": jsonMarshal(t, "fullScan")}
 	job, err := state.Crud.Create(ctx, "waf.scan_jobs", jobData, rc, nil)
 	require.NoError(t, err)
 	_, err = state.Crud.Transition(ctx, "waf.scan_jobs", job.ID, "run", job.Version, nil, rc, nil)

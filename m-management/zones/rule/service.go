@@ -11,11 +11,10 @@ package rule
 
 import (
 	"context"
-	"net/http"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/zones/guard"
@@ -33,7 +32,7 @@ const maxEmergencyRuleLife = 72 * time.Hour
 // Deps is what the service is built from.
 type Deps struct {
 	// Records is metap's record service.
-	Records crud.RecordBackend
+	Records action.Backend
 	// Plans resolves what an account may use; nil means no limits.
 	Plans billing.PlanLookup
 	// Locks serialises count-then-create for the plan limit; nil means in this process only.
@@ -42,7 +41,7 @@ type Deps struct {
 
 // Service writes the rules of every entity in Entities.
 type Service struct {
-	records crud.RecordBackend
+	records action.Backend
 	quota   guard.Quota
 }
 
@@ -51,8 +50,8 @@ func NewService(d Deps) *Service {
 }
 
 // Create adds a rule, a policy or an IP entry to a zone (or, with no zone, to every zone).
-func (s *Service) Create(ctx context.Context, entity string, who *permission.RequestContext, data crud.JsonObject, reason *string) (crud.RecordDto, error) {
-	var created crud.RecordDto
+func (s *Service) Create(ctx context.Context, entity string, who *permission.RequestContext, data action.Object, reason *string) (action.Record, error) {
+	var created action.Record
 	// 1. The zone's plan allows one more rule; the count holds until the rule is written.
 	err := s.quota.Within(ctx, entity, data, who, func(ctx context.Context) error {
 		// 2. What the client typed is checked.
@@ -79,8 +78,8 @@ func (s *Service) Create(ctx context.Context, entity string, who *permission.Req
 }
 
 // Update changes a rule. Moving it to another zone adds a rule to that zone, so it counts there.
-func (s *Service) Update(ctx context.Context, entity string, who *permission.RequestContext, id uuid.UUID, version int32, data crud.JsonObject, reason *string) (crud.RecordDto, error) {
-	var updated crud.RecordDto
+func (s *Service) Update(ctx context.Context, entity string, who *permission.RequestContext, id uuid.UUID, version int32, data action.Object, reason *string) (action.Record, error) {
+	var updated action.Record
 	write := func(ctx context.Context) error {
 		// 2. What the client typed is checked.
 		if err := validate(entity, data); err != nil {
@@ -102,7 +101,7 @@ func (s *Service) Update(ctx context.Context, entity string, who *permission.Req
 	// 1. A move to another zone counts against that zone's plan.
 	moves, err := s.movesToAnotherZone(ctx, entity, id, data, who)
 	if err != nil {
-		return crud.RecordDto{}, err
+		return action.Record{}, err
 	}
 	if moves {
 		err = s.quota.Within(ctx, entity, data, who, write)
@@ -113,11 +112,11 @@ func (s *Service) Update(ctx context.Context, entity string, who *permission.Req
 }
 
 // Delete removes a rule. Removing a temporary one is always allowed: it lifts a measure.
-func (s *Service) Delete(ctx context.Context, entity string, who *permission.RequestContext, id uuid.UUID, version int32, reason *string) (crud.RecordDto, error) {
+func (s *Service) Delete(ctx context.Context, entity string, who *permission.RequestContext, id uuid.UUID, version int32, reason *string) (action.Record, error) {
 	// 1. Under change control, only a temporary rule may be removed directly.
 	zoneID, err := s.requireChangeRequestForDelete(ctx, entity, id, who)
 	if err != nil {
-		return crud.RecordDto{}, err
+		return action.Record{}, err
 	}
 	// 2. Versioned around the change.
 	versions.EnsureBaseline(ctx, s.records, zoneID, who)
@@ -130,7 +129,7 @@ func (s *Service) Delete(ctx context.Context, entity string, who *permission.Req
 
 // movesToAnotherZone says whether data would put the rule in a zone other than its own: only a
 // firewall rule is counted per zone.
-func (s *Service) movesToAnotherZone(ctx context.Context, entity string, id uuid.UUID, data crud.JsonObject, who *permission.RequestContext) (bool, error) {
+func (s *Service) movesToAnotherZone(ctx context.Context, entity string, id uuid.UUID, data action.Object, who *permission.RequestContext) (bool, error) {
 	to := versions.ZoneOfRule(data)
 	if entity != model.FirewallRules || to == uuid.Nil {
 		return false, nil
@@ -146,7 +145,7 @@ func (s *Service) movesToAnotherZone(ctx context.Context, entity string, id uuid
 // to say: any accountId in data is dropped first, so a global record, or a zone that cannot be read
 // or has no account, ends up with none (reachable by system-wide roles only) rather than with
 // whatever the client sent.
-func (s *Service) withZoneAccount(ctx context.Context, zoneID uuid.UUID, data crud.JsonObject, who *permission.RequestContext) crud.JsonObject {
+func (s *Service) withZoneAccount(ctx context.Context, zoneID uuid.UUID, data action.Object, who *permission.RequestContext) action.Object {
 	out := jx.Clone(data)
 	delete(out, model.FieldAccountID)
 	if zoneID == uuid.Nil {
@@ -167,6 +166,5 @@ func errChangeRequestRequired(zoneID uuid.UUID) error {
 	if zoneID == uuid.Nil {
 		why = "An account has change control on, so a global rule needs a change request."
 	}
-	return crud.NewServiceErrorMsg(http.StatusConflict, model.ErrChangeRequestRequired,
-		why+" Only a temporary rule that blocks, challenges or logs (at most 72 hours, and not one the zone had in the last 72) can be added directly.")
+	return action.Conflict(model.ErrChangeRequestRequired, why+" Only a temporary rule that blocks, challenges or logs (at most 72 hours, and not one the zone had in the last 72) can be added directly.")
 }

@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/action/actiontest"
-	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/waap/m-management/zones/netcheck"
 	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
@@ -43,7 +43,7 @@ type domainFixture struct {
 func newDomain(token string) domainFixture {
 	f := domainFixture{id: uuid.New(), zones: []uuid.UUID{uuid.New(), uuid.New()}, records: &actiontest.Records{}, sink: &actiontest.Sink{}}
 	f.records.Store(model.Domains, f.id, map[string]any{"apexDomain": "example.com", "verificationToken": token})
-	f.records.Listed = map[string][]crud.RecordDto{model.Zones: {
+	f.records.Listed = map[string][]action.Record{model.Zones: {
 		{ID: f.zones[0], Entity: model.Zones, Version: 4}, {ID: f.zones[1], Entity: model.Zones, Version: 7},
 	}}
 	return f
@@ -92,7 +92,7 @@ func TestVerifyNeverTrustsAnEmptyToken(t *testing.T) {
 func TestVerifyRefusesAMethodItDoesNotKnow(t *testing.T) {
 	f := newDomain("tok-123")
 	_, err := f.verify(dohAnswering(t), VerifyInput{Method: "carrierPigeon"})
-	se, ok := crud.AsServiceError(err)
+	se, ok := action.AsError(err)
 	require.True(t, ok)
 	assert.EqualValues(t, http.StatusUnprocessableEntity, se.Status)
 	assert.Contains(t, se.FieldErrors, "method")
@@ -103,7 +103,7 @@ func TestVerifyRefusesADomainWithoutAnApexDomain(t *testing.T) {
 	f := newDomain("tok-123")
 	f.records.Store(model.Domains, f.id, map[string]any{"verificationToken": "tok-123"})
 	_, err := f.verify(dohAnswering(t, "tok-123"), VerifyInput{})
-	se, ok := crud.AsServiceError(err)
+	se, ok := action.AsError(err)
 	require.True(t, ok)
 	assert.EqualValues(t, http.StatusBadRequest, se.Status)
 }
@@ -132,12 +132,12 @@ func TestVerifyFailsAsAWholeWhenTheDomainItselfCannotBeUpdated(t *testing.T) {
 	f := newDomain("tok-123")
 	f.records.FailWrite = func(w actiontest.Write) error {
 		if w.Entity == model.Domains {
-			return crud.NewServiceError(http.StatusConflict, "version_conflict")
+			return action.NewError(http.StatusConflict, "version_conflict", "")
 		}
 		return nil
 	}
 	_, err := f.verify(dohAnswering(t, "tok-123"), VerifyInput{})
-	se, ok := crud.AsServiceError(err)
+	se, ok := action.AsError(err)
 	require.True(t, ok)
 	assert.EqualValues(t, http.StatusConflict, se.Status)
 	assert.Empty(t, f.sink.Entries, "nothing is audited for a verification that did not happen")

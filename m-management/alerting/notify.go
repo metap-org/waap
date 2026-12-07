@@ -12,8 +12,7 @@ import (
 	neturl "net/url"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
-	"github.com/metap-org/metap/pkg/kit/errcode"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/kit/safehttp"
 	"github.com/metap-org/metap/pkg/kit/standard"
 	"github.com/metap-org/metap/pkg/permission"
@@ -93,7 +92,7 @@ func ensureCanRecord(ctx context.Context, state *web.State, rc *permission.Reque
 		return err
 	}
 	if !d.Allowed {
-		return crud.NewServiceErrorMsg(http.StatusForbidden, errcode.Forbidden, "You may not send alerts for this policy.")
+		return action.Forbidden("You may not send alerts for this policy.")
 	}
 	return nil
 }
@@ -111,12 +110,12 @@ func channelName(channels json.RawMessage) string {
 
 // recordNotification writes the delivery-log row every firing produces, sent or failed alike —
 // an alert that failed to deliver is exactly the one an operator needs to find later.
-func recordNotification(ctx context.Context, records crud.RecordBackend, rc *permission.RequestContext, policy crud.RecordDto, channel string, delivered bool) (uuid.UUID, error) {
+func recordNotification(ctx context.Context, records action.Backend, rc *permission.RequestContext, policy action.Record, channel string, delivered bool) (uuid.UUID, error) {
 	status := "failed"
 	if delivered {
 		status = "sent"
 	}
-	data := crud.JsonObject{
+	data := action.Object{
 		model.FieldAlertPolicyID:  jsonStr(policy.ID.String()),
 		model.FieldChannel:        jsonStr(channel),
 		model.FieldDeliveryStatus: jsonStr(status),

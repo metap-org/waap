@@ -3,7 +3,6 @@
 package rule
 
 import (
-	"github.com/metap-org/metap/pkg/kit/httpx/router"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/m-management/billing"
 )
@@ -12,7 +11,7 @@ import (
 // for these entities (a literal path wins). Not listed, and still metap's: a record's audit events,
 // workflow events and attachments. None of the three has a workflow or a declared action.
 func Routes(plans func(*web.State) billing.PlanLookup) web.Mount {
-	return func(r *router.Router, state *web.State) {
+	return func(r *web.Router, state *web.State) {
 		svc := NewService(Deps{Records: state.Crud, Plans: plans(state), Locks: state.Router})
 		authed := web.Authenticated(r, state) // everything below needs a signed-in caller
 

@@ -14,8 +14,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/auth/jwks"
-	"github.com/metap-org/metap/pkg/crud"
 	"github.com/metap-org/metap/pkg/kit/scope"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
@@ -88,12 +88,12 @@ func TestSecurityEventsComeFromAnalytics(t *testing.T) {
 		"filters": map[string]any{"zoneId": "z1"}, "limit": float64(10)}, sent)
 
 	// Read-only.
-	_, err = backend.Create(ctx, analytics.SecurityEvents, crud.JsonObject{}, rc, nil)
+	_, err = backend.Create(ctx, analytics.SecurityEvents, action.Object{}, rc, nil)
 	require.Error(t, err)
 
 	// An Analytics 400 surfaces with its code, not as a generic failure.
 	_, err = backend.Get(ctx, analytics.SecurityEvents, uuid.MustParse("7b0f8a52-58b8-4d1e-9d55-3f3e1b0f0a01"), rc)
-	se, ok := crud.AsServiceError(err)
+	se, ok := action.AsError(err)
 	require.True(t, ok)
 	require.Equal(t, "invalid_query", se.Code)
 }
@@ -129,7 +129,7 @@ type grants struct {
 	zones  []string
 }
 
-func newBackend(t *testing.T, url string, signer *jwks.TokenSigner, g grants) crud.RecordBackend {
+func newBackend(t *testing.T, url string, signer *jwks.TokenSigner, g grants) action.Backend {
 	t.Helper()
 	backend, err := analytics.NewBackend(analytics.NewClient(url), signer, g)
 	require.NoError(t, err)
@@ -163,8 +163,8 @@ func (g grants) CanReadEntity(context.Context, *permission.RequestContext, strin
 	return permission.Forbidden(), nil
 }
 
-func (g grants) ScopeFor(_ context.Context, rc *permission.RequestContext, resource, action string) (scope.Scope, permission.PermissionDecision, error) {
-	if resource != analytics.EventsResource || action != "read" || !g.scoped {
+func (g grants) ScopeFor(_ context.Context, rc *permission.RequestContext, resource, verb string) (scope.Scope, permission.PermissionDecision, error) {
+	if resource != analytics.EventsResource || verb != "read" || !g.scoped {
 		return scope.Scope{}, permission.Forbidden(), nil
 	}
 	return scope.All().Limit("zone", g.zones...), permission.Allowed(), nil
@@ -208,15 +208,15 @@ func TestSecurityEventsNeedTheReadPermission(t *testing.T) {
 		backend := newBackend(t, srv.URL, signer, g)
 		rc := callerRC()
 		_, err := backend.List(ctx, analytics.SecurityEvents, query.ListInput{Limit: 10}, rc)
-		se, ok := crud.AsServiceError(err)
+		se, ok := action.AsError(err)
 		require.True(t, ok, name)
 		require.EqualValues(t, 403, se.Status, name)
 		_, err = backend.Get(ctx, analytics.SecurityEvents, uuid.New(), rc)
-		se, ok = crud.AsServiceError(err)
+		se, ok = action.AsError(err)
 		require.True(t, ok, name)
 		require.EqualValues(t, 403, se.Status, name)
 		_, err = backend.Aggregate(ctx, analytics.SecurityEvents, query.AggregateSpec{}, rc)
-		se, ok = crud.AsServiceError(err)
+		se, ok = action.AsError(err)
 		require.True(t, ok, name)
 		require.EqualValues(t, 403, se.Status, name)
 	}

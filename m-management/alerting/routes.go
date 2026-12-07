@@ -4,7 +4,6 @@ package alerting
 
 import (
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/kit/httpx/router"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/model"
 )
@@ -13,10 +12,10 @@ import (
 // (web.RecordRoutes); three actions are written here. Not listed, and still metap's: a record's
 // audit events, workflow events and attachments.
 func Routes(cfg Config) web.Mount {
-	return func(r *router.Router, state *web.State) {
+	return func(r *web.Router, state *web.State) {
 		h := handler{alerting: Service{Records: state.Crud, Sink: action.NewSink(state.Router), Cfg: cfg, State: state}}
 		authed := web.Authenticated(r, state) // everything below needs a signed-in caller
-		may := func(entity, name string) *router.Router { return authed.Group(web.CanRunAction(state, entity, name)) }
+		may := func(entity, name string) *web.Router { return authed.Group(web.CanRunAction(state, entity, name)) }
 
 		for _, entity := range []string{model.AlertPolicies, model.AlertNotifications, model.Incidents, model.FalsePositives} {
 			web.RecordRoutes(authed, state, entity)

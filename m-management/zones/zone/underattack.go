@@ -9,13 +9,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/crud"
-	"github.com/metap-org/metap/pkg/kit/errcode"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/zones/versions"
 	"github.com/metap-org/waap/model"
@@ -40,8 +37,7 @@ func (s *Service) EnableUnderAttack(ctx context.Context, who *permission.Request
 		hours = DefaultUnderAttackHours
 	}
 	if hours < 1 || hours > MaxUnderAttackHours {
-		return UnderAttackView{}, crud.NewServiceErrorFields(http.StatusUnprocessableEntity, errcode.ValidationFailed,
-			map[string][]string{"hours": {fmt.Sprintf("must be from 1 to %d", MaxUnderAttackHours)}})
+		return UnderAttackView{}, action.Invalid("hours", fmt.Sprintf("must be from 1 to %d", MaxUnderAttackHours))
 	}
 	// 2. A zone the caller can read, whose rules they may change.
 	zone, err := s.zoneToSwitch(ctx, who, id)
@@ -50,8 +46,7 @@ func (s *Service) EnableUnderAttack(ctx context.Context, who *permission.Request
 	}
 	// 3. The edge protects active zones only.
 	if string(zone.Data[model.FieldStatus]) != fmt.Sprintf("%q", model.ZoneStatusActive) {
-		return UnderAttackView{}, crud.NewServiceErrorMsg(http.StatusConflict, model.ErrZoneNotActive,
-			"Under Attack mode needs an active zone: the edge only protects those.")
+		return UnderAttackView{}, action.Conflict(model.ErrZoneNotActive, "Under Attack mode needs an active zone: the edge only protects those.")
 	}
 	// 4. Write the end time, and say who did it.
 	until := time.Now().UTC().Add(time.Duration(hours) * time.Hour).Truncate(time.Second)
@@ -82,14 +77,14 @@ func (s *Service) DisableUnderAttack(ctx context.Context, who *permission.Reques
 
 // zoneToSwitch loads the zone as the caller (a zone they cannot read is not theirs to switch) and
 // requires the right to change its firewall rules.
-func (s *Service) zoneToSwitch(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (crud.RecordDto, error) {
+func (s *Service) zoneToSwitch(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (action.Record, error) {
 	zone, err := s.store.zone(ctx, who, id)
 	if err != nil {
-		return crud.RecordDto{}, err
+		return action.Record{}, err
 	}
 	allowed, err := s.editors.MayEditRules(ctx, id, zone.Data, who)
 	if err == nil && !allowed {
-		err = crud.NewServiceErrorMsg(http.StatusForbidden, errcode.Forbidden, "You may not change this zone's firewall rules.")
+		err = action.Forbidden("You may not change this zone's firewall rules.")
 	}
 	return zone, err
 }
@@ -97,8 +92,8 @@ func (s *Service) zoneToSwitch(ctx context.Context, who *permission.RequestConte
 // writeUnderAttack stores the end time, past the checks of Update: clients may not write this field.
 // Written as admin: who may switch the mode was decided above, and need not include the right to
 // edit the zone itself. The audit entry keeps the caller.
-func (s *Service) writeUnderAttack(ctx context.Context, who *permission.RequestContext, zone crud.RecordDto, value json.RawMessage) error {
-	_, err := s.store.save(ctx, versions.AsAdmin(who), zone.ID, zone.Version, crud.JsonObject{model.FieldUnderAttackUntil: value}, nil)
+func (s *Service) writeUnderAttack(ctx context.Context, who *permission.RequestContext, zone action.Record, value json.RawMessage) error {
+	_, err := s.store.save(ctx, versions.AsAdmin(who), zone.ID, zone.Version, action.Object{model.FieldUnderAttackUntil: value}, nil)
 	return err
 }
 

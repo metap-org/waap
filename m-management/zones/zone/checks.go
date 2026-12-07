@@ -9,12 +9,9 @@ package zone
 import (
 	"context"
 	"log/slog"
-	"net/http"
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
-	"github.com/metap-org/metap/pkg/crud"
-	"github.com/metap-org/metap/pkg/kit/errcode"
 	"github.com/metap-org/metap/pkg/kit/standard"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/zones/internal/jx"
@@ -33,7 +30,7 @@ func (s *Service) VerifyDNS(ctx context.Context, who *permission.RequestContext,
 	}
 	hostname, _ := jx.AsString(zone.Data[model.FieldHostname])
 	if hostname == "" {
-		return netcheck.ZoneDNSCheck{}, crud.NewServiceErrorMsg(http.StatusBadRequest, errcode.ValidationFailed, "Zone has no hostname.")
+		return netcheck.ZoneDNSCheck{}, action.BadRequest("Zone has no hostname.")
 	}
 	// 2. What DNS says.
 	routed, checked := s.net.CheckRouting(hostname)
@@ -42,7 +39,7 @@ func (s *Service) VerifyDNS(ctx context.Context, who *permission.RequestContext,
 		status = model.DNSRouted
 	}
 	// 3. Keep it on the zone.
-	updated, err := s.store.save(ctx, who, id, zone.Version, crud.JsonObject{
+	updated, err := s.store.save(ctx, who, id, zone.Version, action.Object{
 		model.FieldDNSRoutingStatus: jx.String(status),
 		model.FieldLastDNSCheckAt:   jx.String(standard.NowRFC3339()),
 	}, nil)
@@ -62,7 +59,7 @@ func (s *Service) TestOrigin(ctx context.Context, who *permission.RequestContext
 	}
 	spec := netcheck.OriginSpecOf(zone.Data)
 	if spec.Address == "" {
-		return nil, crud.NewServiceErrorMsg(http.StatusBadRequest, errcode.ValidationFailed, "Zone has no origin address.")
+		return nil, action.BadRequest("Zone has no origin address.")
 	}
 	if spec.HostHeader == "" {
 		spec.HostHeader, _ = jx.AsString(zone.Data[model.FieldHostname])
@@ -71,7 +68,7 @@ func (s *Service) TestOrigin(ctx context.Context, who *permission.RequestContext
 	answer := s.net.ProbeOrigin(ctx, spec)
 	// 3. Keep the result.
 	reachable, _ := answer["reachable"].(bool)
-	_, err = s.store.save(ctx, who, id, zone.Version, crud.JsonObject{
+	_, err = s.store.save(ctx, who, id, zone.Version, action.Object{
 		model.FieldOriginCheckedAt: jx.String(standard.NowRFC3339()), model.FieldOriginReachable: jx.Bool(reachable),
 	}, nil)
 	if err != nil {

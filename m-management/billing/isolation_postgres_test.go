@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/waap/m-management/billing"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -26,7 +26,7 @@ func TestOneAccountNeverSeesOrGetsAnothers(t *testing.T) {
 	opRC := adminContext(tenant, userID)
 	src := &billing.PlanSource{Enforce: true, Backend: state.Crud}
 
-	mk := func(name string, zones int, def bool) crud.RecordDto {
+	mk := func(name string, zones int, def bool) action.Record {
 		r, err := state.Crud.Create(ctx, "waf.plans", obj(t, map[string]any{"name": name, "maxZones": zones, "maxRulesPerZone": zones * 5, "isDefault": def, "enabled": true}), opRC, nil)
 		require.NoError(t, err)
 		return r

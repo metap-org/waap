@@ -6,7 +6,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/crud"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/m-management/zones/internal/jx"
@@ -16,7 +16,7 @@ import (
 
 // assignDomain returns data with the zone's domain. domainId is create-only: a zone's domain never
 // changes once assigned.
-func (s *Service) assignDomain(ctx context.Context, who *permission.RequestContext, data crud.JsonObject) (crud.JsonObject, error) {
+func (s *Service) assignDomain(ctx context.Context, who *permission.RequestContext, data action.Object) (action.Object, error) {
 	hostname, _ := hostnameOf(data)
 	domainID, verified, err := s.domainFor(ctx, who, hostname)
 	if err != nil {
@@ -43,7 +43,7 @@ func (s *Service) domainFor(ctx context.Context, who *permission.RequestContext,
 		status, _ := jx.AsString(existing.Data[model.FieldVerificationStatus])
 		return existing.ID, status == model.VerificationVerified, nil
 	}
-	created, err := s.store.records.Create(ctx, model.Domains, crud.JsonObject{
+	created, err := s.store.records.Create(ctx, model.Domains, action.Object{
 		model.FieldApexDomain:         jx.String(apex),
 		model.FieldVerificationToken:  jx.String(guard.NewVerificationToken()),
 		model.FieldVerificationMethod: jx.String(model.VerificationMethodDNSTxt),

@@ -7,8 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/metap-org/metap/pkg/crud"
-	"github.com/metap-org/metap/pkg/kit/errcode"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/waap/m-management/zones/internal/jx"
 	"github.com/metap-org/waap/m-management/zones/rules"
 	"github.com/metap-org/waap/model"
@@ -16,12 +15,12 @@ import (
 
 // hostnameOf reports the hostname a zone payload names. Without one, a create is left to the record
 // service's own "required field" error.
-func hostnameOf(data crud.JsonObject) (string, bool) { return jx.AsString(data[model.FieldHostname]) }
+func hostnameOf(data action.Object) (string, bool) { return jx.AsString(data[model.FieldHostname]) }
 
 // normalizeFields cleans what a person typed into a zone's own fields before they are stored:
 // the hostname to its canonical form, and tags to a short list of distinct labels. The origin port
 // must be a real port. Fields absent from data stay absent (an update touches only what it names).
-func normalizeFields(data crud.JsonObject) (crud.JsonObject, error) {
+func normalizeFields(data action.Object) (action.Object, error) {
 	out := jx.Clone(data)
 	fieldErrors := map[string][]string{}
 	if raw, ok := jx.AsString(data[model.FieldHostname]); ok {
@@ -44,7 +43,7 @@ func normalizeFields(data crud.JsonObject) (crud.JsonObject, error) {
 		}
 	}
 	if len(fieldErrors) > 0 {
-		return nil, crud.NewServiceErrorFields(422, errcode.ValidationFailed, fieldErrors)
+		return nil, action.InvalidFields(fieldErrors)
 	}
 	return out, nil
 }
