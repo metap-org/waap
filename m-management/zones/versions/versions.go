@@ -100,8 +100,12 @@ func hashSnapshot(snap Snapshot) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return hashOf(raw), nil
+}
+
+func hashOf(raw []byte) string {
 	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:]), nil
+	return hex.EncodeToString(sum[:])
 }
 
 // AsAdmin is rc with the admin role, for writing the history rows only.
@@ -170,14 +174,11 @@ func RecordVersion(
 	if err != nil {
 		return 0, err
 	}
-	hash, err := hashSnapshot(snap)
-	if err != nil {
-		return 0, err
-	}
 	rawSnap, err := json.Marshal(snap)
 	if err != nil {
 		return 0, err
 	}
+	hash := hashOf(rawSnap)
 	account := json.RawMessage(nil)
 	if zone, err := backend.Get(ctx, model.Zones, zoneID, rc); err == nil {
 		account = zone.Record.Data[model.FieldAccountID]

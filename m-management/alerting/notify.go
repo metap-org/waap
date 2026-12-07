@@ -1,4 +1,4 @@
-// Layer: APP · outbound call. Delivers a notification and records it.
+// Layer: APP · adapter. Delivers a notification and records it.
 
 package alerting
 
@@ -16,7 +16,6 @@ import (
 	"github.com/metap-org/metap/pkg/kit/safehttp"
 	"github.com/metap-org/metap/pkg/kit/standard"
 	"github.com/metap-org/metap/pkg/permission"
-	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/model"
 )
 
@@ -26,7 +25,7 @@ func channelsObject(raw json.RawMessage) map[string]json.RawMessage {
 	return obj
 }
 
-// deliver actually delivers a notification. channels on an AlertPolicy is free-form JSON, so this
+// Deliver actually delivers a notification. channels on an AlertPolicy is free-form JSON, so this
 // reads it defensively: {"webhook": "https://..."} posts, {"email": "..."} logs (there is no
 // mail transport in this product yet — saying so in a log line is more honest than a
 // deliveryStatus: "sent" nobody can verify).
@@ -35,7 +34,7 @@ func channelsObject(raw json.RawMessage) map[string]json.RawMessage {
 // goes through safehttp (public addresses only, no redirect, unless Config.AllowPrivateTargets) and
 // must be https. What comes back in detail is a short code, never the transport error, so the
 // answer cannot be used to map what is reachable from here.
-func (c Config) deliver(ctx context.Context, channels json.RawMessage, payload any) (bool, string) {
+func (c Config) Deliver(ctx context.Context, channels json.RawMessage, payload any) (bool, string) {
 	obj := channelsObject(channels)
 	if raw, ok := obj["webhook"]; ok {
 		if url, ok := jsonAsString(raw); ok {
@@ -43,10 +42,12 @@ func (c Config) deliver(ctx context.Context, channels json.RawMessage, payload a
 				return false, "webhook refused: " + err.Error()
 			}
 			body, _ := json.Marshal(payload)
-			req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
-			if err != nil {
-				return false, "webhook refused: not a valid URL"
-			}
+			req, _ := http.NewRequestWithContext(
+				ctx,
+				http.MethodPost,
+				url,
+				bytes.NewReader(body),
+			) // checkWebhookURL parsed it
 			req.Header.Set(standard.HeaderContentType, standard.MediaTypeJSON)
 			resp, err := safehttp.NewClient(safehttp.Options{
 				Timeout:      deliveryTimeout,
@@ -82,20 +83,6 @@ func (c Config) checkWebhookURL(raw string) error {
 	}
 	if u.Scheme != "https" && !(c.AllowPrivateTargets && u.Scheme == "http") {
 		return errors.New("must be an https URL")
-	}
-	return nil
-}
-
-// ensureCanRecord refuses before anything goes out when the caller could not record the delivery:
-// a notification is written after every attempt, so a caller who cannot write it must not be able to
-// make the attempt either.
-func ensureCanRecord(ctx context.Context, state *web.State, rc *permission.RequestContext) error {
-	d, err := state.Permissions.CanCreateEntity(ctx, rc, model.AlertNotifications)
-	if err != nil {
-		return err
-	}
-	if !d.Allowed {
-		return action.Forbidden("You may not send alerts for this policy.")
 	}
 	return nil
 }

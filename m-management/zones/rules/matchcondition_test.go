@@ -165,3 +165,32 @@ func TestMatchConditionCostLimits(t *testing.T) {
 		"value too long",
 	)
 }
+
+func TestMatchConditionBudgets(t *testing.T) {
+	one := `{"field":"method","op":"eq","value":"GET"}`
+	long := strings.Repeat("a", MaxMatchValueLength+1)
+	for name, raw := range map[string]string{
+		"too many bytes":      `"` + strings.Repeat("a", MaxMatchBytes) + `"`,
+		"not JSON":            `{`,
+		"not an object":       `7`,
+		"too many predicates": `{"all":[` + strings.Repeat(one+",", MaxMatchPredicates) + one + `]}`,
+		"too many values":     `{"field":"method","op":"in","values":[` + strings.Repeat(`"a",`, MaxMatchValues) + `"a"]}`,
+		"a value too long":    `{"field":"method","op":"in","values":["` + long + `"]}`,
+		"too deep":            strings.Repeat(`{"not":`, MaxMatchDepth+1) + one + strings.Repeat(`}`, MaxMatchDepth+1),
+		"a single too long":   `{"field":"method","op":"eq","value":"` + long + `"}`,
+	} {
+		assert.False(t, IsValidMatchCondition(json.RawMessage(raw)), name)
+	}
+	assert.True(t, IsValidMatchCondition(nil))
+}
+
+func TestInNeedsValues(t *testing.T) {
+	assert.False(
+		t,
+		IsValidMatchCondition(json.RawMessage(`{"field":"method","op":"in","values":[]}`)),
+	)
+}
+
+func TestAComparisonNeedsAValue(t *testing.T) {
+	assert.False(t, IsValidMatchCondition(json.RawMessage(`{"field":"method","op":"eq"}`)))
+}

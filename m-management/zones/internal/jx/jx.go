@@ -1,7 +1,7 @@
 // Layer: APP · helper. Reading and building the JSON values a record carries; no rules, no I/O.
 
 // Package jx is the few helpers every layer of the zones domain needs to read a field of a
-// crud.JsonObject (a record's data is raw JSON, field by field) or to build one.
+// action.Object (a record's data is raw JSON, field by field) or to build one.
 package jx
 
 import (

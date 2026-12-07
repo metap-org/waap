@@ -13,51 +13,51 @@
 //     ScanFinding records and completes (or fails) the job in one call, so a scanner integration
 //     needs exactly one endpoint and no knowledge of the workflow's state names.
 //
-// Both go through CrudService (never SQL) so findings get the same validation, permission and
+// Both go through the record service (never SQL) so findings get the same validation, permission and
 // outbox treatment any portal-created record gets.
 package scanning
 
 import (
 	"net/http"
 
-	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/model"
 )
 
 // Routes mounts the endpoints. The records need nothing beyond the record service's own rules
 // (web.RecordRoutes); running a job and the scanner's callback are written here. Every route says
-// who may call it by the gate it is registered through (TestRoutesHaveAnAccessRule). Not listed, and
-// still metap's: a record's audit events, workflow events and attachments.
+// who may call it by the gate it is registered through. Not listed, and still metap's: a record's
+// audit events, workflow events and attachments.
 func Routes(cfg Config) web.Mount {
 	return func(r *web.Router, state *web.State) {
-		scans := Service{
-			Records: state.Crud,
-			Sink:    action.NewSink(state.Router),
-			Cfg:     cfg,
-		}
-		authed := web.Authenticated(r, state) // everything below needs a signed-in caller
-
-		web.RecordRoutes(authed, state, model.ScanJobs)
-		web.RecordRoutes(authed, state, model.ScanFindings)
-
-		// "Run scan now".
-		authed.Group(web.CanRunAction(state, model.ScanJobs, model.ActionRun)).
-			Post("/api/waf.scan_jobs/{id}/actions/run",
-				func(w http.ResponseWriter, r *http.Request) {
-					id, ok := web.RecordID(w, r)
-					if !ok || !web.DecodeActionInput(w, r, nil) {
-						return
-					}
-					out, err := scans.Run(r.Context(), web.RC(r), id)
-					web.Respond(w, http.StatusOK, out, err)
-				})
-
-		// The scanner posts as a signed-in caller (a service account); SubmitFindings still reads the
-		// job through the caller's own permissions.
-		authed.Post(
-			"/internal/scan-jobs/{id}/findings",
-			func(w http.ResponseWriter, r *http.Request) { SubmitFindings(w, r, state) },
-		)
+		Mount(r, state, Service{
+			Records: state.BaseRecords(),
+			Sink:    state.Sink(),
+			Scanner: cfg.Scanner(),
+		})
 	}
+}
+
+// Mount routes the endpoints over api; Routes is Mount with the real service.
+func Mount(r *web.Router, state *web.State, scans API) {
+	authed := web.Authenticated(r, state) // everything below needs a signed-in caller
+
+	web.RecordRoutes(authed, state, model.ScanJobs)
+	web.RecordRoutes(authed, state, model.ScanFindings)
+
+	// "Run scan now".
+	authed.Group(web.CanRunAction(state, model.ScanJobs, model.ActionRun)).
+		Post("/api/waf.scan_jobs/{id}/actions/run", web.Record(scans.Run))
+
+	// The scanner posts as a signed-in caller (a service account); what they may do with the job is
+	// decided by their own permissions on it. Its body is the findings themselves, not an action's input.
+	authed.Post("/internal/scan-jobs/{id}/findings", func(w http.ResponseWriter, r *http.Request) {
+		id, ok := web.RecordID(w, r)
+		var in FindingsInput
+		if !ok || !web.DecodeJSONBody(w, r, &in) {
+			return
+		}
+		out, err := scans.SubmitFindings(r.Context(), web.RC(r), id, in)
+		web.Respond(w, http.StatusOK, out, err)
+	})
 }

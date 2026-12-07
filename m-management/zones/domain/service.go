@@ -11,7 +11,6 @@ import (
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/zones/guard"
-	"github.com/metap-org/waap/m-management/zones/netcheck"
 	"github.com/metap-org/waap/model"
 )
 
@@ -19,21 +18,24 @@ import (
 type Deps struct {
 	// Records is metap's record service.
 	Records action.Backend
+	Guards  Guards
 	// Net and Sink are what verifying ownership needs (verify.go): the outside world, and the audit trail.
-	Net  netcheck.Config
+	Net  Network
 	Sink action.Sink
 }
 
 // Service writes domains through metap's record service.
 type Service struct {
 	records action.Backend
-	net     netcheck.Config
+	guards  Guards
+	net     Network
 	sink    action.Sink
 }
 
 func NewService(d Deps) *Service {
 	return &Service{
 		records: d.Records,
+		guards:  d.Guards,
 		net:     d.Net,
 		sink:    d.Sink,
 	}
@@ -64,7 +66,7 @@ func (s *Service) Update(
 	reason *string,
 ) (action.Record, error) {
 	// 1. The proof of ownership is not the client's to change.
-	if err := guard.CheckOwnership(ctx, s.records, model.Domains, id, data, who); err != nil {
+	if err := s.guards.CheckChange(ctx, id, data, who); err != nil {
 		return action.Record{}, err
 	}
 	return s.records.Update(ctx, model.Domains, id, version, data, who, reason)
@@ -80,21 +82,10 @@ func (s *Service) Transition(
 	data action.Object,
 	reason *string,
 ) (action.Record, error) {
-	if err := guard.CheckOwnership(ctx, s.records, model.Domains, id, data, who); err != nil {
+	if err := s.guards.CheckChange(ctx, id, data, who); err != nil {
 		return action.Record{}, err
 	}
 	return s.records.Transition(ctx, model.Domains, id, name, version, data, who, reason)
-}
-
-// Delete removes a domain.
-func (s *Service) Delete(
-	ctx context.Context,
-	who *permission.RequestContext,
-	id uuid.UUID,
-	version int32,
-	reason *string,
-) (action.Record, error) {
-	return s.records.Delete(ctx, model.Domains, id, version, who, reason)
 }
 
 // Backend is the service for a caller that holds a crud.RecordBackend: route waf.domains to it.

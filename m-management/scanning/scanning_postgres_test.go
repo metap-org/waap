@@ -15,7 +15,6 @@ import (
 	"encoding/pem"
 	"net"
 	"net/http"
-	"os"
 	"sync/atomic"
 	"testing"
 
@@ -127,15 +126,6 @@ func jsonMarshal(t *testing.T, v any) json.RawMessage {
 	return b
 }
 
-func TestScanningServiceReconcilesBothEntities(t *testing.T) {
-	pool := testPool(t)
-	registry := setupRegistry(t, pool)
-	for _, name := range []string{"waf.scan_jobs", "waf.scan_findings"} {
-		_, ok := registry.GetEntity(name)
-		assert.True(t, ok, "expected %s to be registered", name)
-	}
-}
-
 func doPost(t *testing.T, url, token string, body []byte) *http.Response {
 	t.Helper()
 	var reader *bytes.Reader
@@ -161,66 +151,6 @@ func decodeJSON(t *testing.T, resp *http.Response) map[string]any {
 	var v map[string]any
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&v))
 	return v
-}
-
-// TestRunScanJobWithNoScannerConfiguredJustQueues confirms that with SCANNER_URL unset, running
-// a job transitions it to "queued" and reports dispatched: false rather than pretending a scan
-// happened.
-func TestRunScanJobWithNoScannerConfiguredJustQueues(t *testing.T) {
-	os.Unsetenv("SCANNER_URL")
-	pool := testPool(t)
-	registry := setupRegistry(t, pool)
-	tenantID, userID := uuid.New(), uuid.New()
-	seedAdmin(t, pool, tenantID, userID)
-	cleanupEntityRows(t, pool, tenantID)
-
-	state, _ := newTestState(t, pool, registry)
-	rc := adminContext(tenantID, userID)
-	ctx := context.Background()
-
-	jobData := action.Object{
-		"zoneId":   jsonMarshal(t, "zone-"+uuid.New().String()),
-		"scanType": jsonMarshal(t, "quickScan"),
-	}
-	jobResult, err := state.Crud.Create(ctx, "waf.scan_jobs", jobData, rc, nil)
-	require.NoError(t, err, "create job: %v / %+v", err, jobResult)
-	require.NoError(t, err)
-	jobID := jobResult.ID
-
-	scans := scanning.Service{
-		Records: state.Crud,
-		Sink:    action.NewSink(state.Router),
-		Cfg:     scanning.Config{},
-	}
-	run := func() (any, error) { return scans.Run(ctx, rc, jobID) }
-
-	out, err := run()
-	require.NoError(t, err)
-	raw, err := json.Marshal(out)
-	require.NoError(t, err)
-	var data map[string]json.RawMessage
-	require.NoError(t, json.Unmarshal(raw, &data))
-	require.Equal(
-		t,
-		json.RawMessage("false"),
-		data["dispatched"],
-		"expected dispatched=false with no scanner configured, got %+v",
-		data,
-	)
-	var job map[string]any
-	require.NoError(t, json.Unmarshal(data["job"], &job))
-	require.Equal(t, "queued", job["status"], "expected status=queued, got %+v", job)
-
-	// Running it again while queued must be rejected with 409.
-	_, err = run()
-	var svcErr *action.Error
-	require.ErrorAs(t, err, &svcErr)
-	require.Equal(
-		t,
-		uint16(http.StatusConflict),
-		svcErr.Status,
-		"expected 409 for a job already queued",
-	)
 }
 
 // TestSubmitFindingsCompletesTheJobAndCreatesFindings exercises the scanner-callback endpoint

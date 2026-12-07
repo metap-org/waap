@@ -3,7 +3,6 @@
 package alerting
 
 import (
-	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/model"
 )
@@ -12,33 +11,30 @@ import (
 // (web.RecordRoutes); three actions are written here. Not listed, and still metap's: a record's
 // audit events, workflow events and attachments.
 func Routes(cfg Config) web.Mount {
-	return func(r *web.Router, state *web.State) {
-		h := handler{alerting: Service{
-			Records: state.Crud,
-			Sink:    action.NewSink(state.Router),
-			Cfg:     cfg,
-			State:   state,
-		}}
-		authed := web.Authenticated(r, state) // everything below needs a signed-in caller
-		may := func(entity, name string) *web.Router { return authed.Group(web.CanRunAction(state, entity, name)) }
+	return func(r *web.Router, state *web.State) { Mount(r, state, NewService(state, cfg)) }
+}
 
-		for _, entity := range []string{model.AlertPolicies, model.AlertNotifications, model.Incidents, model.FalsePositives} {
-			web.RecordRoutes(authed, state, entity)
-		}
+// Mount routes the endpoints over api; Routes is Mount with the real service.
+func Mount(r *web.Router, state *web.State, alerting API) {
+	authed := web.Authenticated(r, state) // everything below needs a signed-in caller
+	may := func(entity, name string) *web.Router { return authed.Group(web.CanRunAction(state, entity, name)) }
 
-		// Recent events into incidents, for every zone or one.
-		may(
-			model.Incidents,
-			model.ActionCorrelate,
-		).Post("/api/waf.incidents/actions/correlate", h.correlate)
-		// Every enabled policy against the recent events; one policy's test alert.
-		may(
-			model.AlertPolicies,
-			model.ActionEvaluate,
-		).Post("/api/waf.alert_policies/actions/evaluate", h.evaluate)
-		may(
-			model.AlertPolicies,
-			model.ActionTest,
-		).Post("/api/waf.alert_policies/{id}/actions/test", h.test)
+	for _, entity := range []string{model.AlertPolicies, model.AlertNotifications, model.Incidents, model.FalsePositives} {
+		web.RecordRoutes(authed, state, entity)
 	}
+
+	// Recent events into incidents, for every zone or one.
+	may(
+		model.Incidents,
+		model.ActionCorrelate,
+	).Post("/api/waf.incidents/actions/correlate", web.CollectionWith(alerting.Correlate))
+	// Every enabled policy against the recent events; one policy's test alert.
+	may(
+		model.AlertPolicies,
+		model.ActionEvaluate,
+	).Post("/api/waf.alert_policies/actions/evaluate", web.Collection(alerting.Evaluate))
+	may(
+		model.AlertPolicies,
+		model.ActionTest,
+	).Post("/api/waf.alert_policies/{id}/actions/test", web.Record(alerting.Test))
 }

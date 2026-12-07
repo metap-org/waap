@@ -1,0 +1,50 @@
+# mockery v3, testify template. Every mock of the management service lives under mocks/, one
+# package per module (<module>mock). A test that uses them is in package <module>_test (the mock
+# imports the module). Regenerate: `go generate ./m-management/mocks`.
+template: testify
+formatter: goimports
+dir: "{{.ConfigDir}}/mocks/{{.SrcPackageName}}mock"
+filename: mocks.go
+pkgname: "{{.SrcPackageName}}mock"
+structname: "{{.InterfaceName}}"
+packages:
+  github.com/metap-org/waap/m-management/zones/zone:
+    interfaces:
+      API: {}
+      Guards: {}
+      Network: {}
+      Reports: {}
+      Presets: {}
+  github.com/metap-org/waap/m-management/zones/rule:
+    interfaces:
+      Guards: {}
+      History: {}
+  github.com/metap-org/waap/m-management/zones/domain:
+    interfaces:
+      API: {}
+      Guards: {}
+      Network: {}
+  github.com/metap-org/waap/m-management/zones/account:
+    interfaces:
+      Approvers: {}
+  github.com/metap-org/waap/m-management/zones/rollback:
+    interfaces:
+      API: {}
+  github.com/metap-org/waap/m-management/zones/approvers:
+    interfaces:
+      Directory: {}
+  github.com/metap-org/waap/m-management/zones/changes:
+    interfaces:
+      API: {}
+  github.com/metap-org/waap/m-management/billing:
+    interfaces:
+      API: {}
+  github.com/metap-org/waap/m-management/alerting:
+    interfaces:
+      API: {}
+      Events: {}
+      Sender: {}
+  github.com/metap-org/waap/m-management/scanning:
+    interfaces:
+      API: {}
+      Scanner: {}

@@ -34,10 +34,7 @@ func effectKey(entity string, data action.Object) string {
 			return ""
 		}
 	}
-	key, err := json.Marshal(values)
-	if err != nil {
-		return ""
-	}
+	key, _ := json.Marshal(values) // what json.Unmarshal produced always marshals
 	return string(key)
 }
 
@@ -56,9 +53,8 @@ func hasTemporary(snap versions.Snapshot, entity, key string) bool {
 // renewsTemporaryRule says whether a new temporary rule repeats one the zone already has, or had in
 // the last maxEmergencyRuleLife: adding it again directly would extend a measure that has to go the
 // normal way. Global records keep no history, so only the ones that still exist are seen.
-func renewsTemporaryRule(
+func (s *Service) renewsTemporaryRule(
 	ctx context.Context,
-	backend action.Backend,
 	zoneID uuid.UUID,
 	entity string,
 	data action.Object,
@@ -69,20 +65,14 @@ func renewsTemporaryRule(
 		return false, nil
 	}
 	admin := versions.AsAdmin(rc)
-	current, _, err := versions.ReadZoneState(ctx, backend, zoneID, admin)
+	current, err := s.history.Current(ctx, zoneID, admin)
 	if err != nil || hasTemporary(current, entity, key) {
 		return err == nil, err
 	}
 	if zoneID == uuid.Nil {
 		return false, nil
 	}
-	recent, err := versions.SnapshotsSince(
-		ctx,
-		backend,
-		zoneID,
-		time.Now().Add(-maxEmergencyRuleLife),
-		rc,
-	)
+	recent, err := s.history.Since(ctx, zoneID, time.Now().Add(-maxEmergencyRuleLife), rc)
 	if err != nil {
 		return false, err
 	}

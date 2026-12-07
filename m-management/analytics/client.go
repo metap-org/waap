@@ -82,10 +82,7 @@ func (c *Client) do(ctx context.Context, token, method, path string, body any, o
 	}
 	var reader io.Reader
 	if body != nil {
-		raw, err := json.Marshal(body)
-		if err != nil {
-			return err
-		}
+		raw, _ := json.Marshal(body) // a request body here is plain data
 		reader = bytes.NewReader(raw)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, c.base+path, reader)

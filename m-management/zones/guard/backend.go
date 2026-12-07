@@ -43,7 +43,7 @@ func (b *Backend) WithEntity(entity string, own action.Backend) *Backend {
 // chain is the one list of guards, innermost first.
 func (b *Backend) chain() action.Backend {
 	var c action.Backend = b.base
-	c = &changeControlGuard{passthrough{c}}
+	c = &changeControlGuard{c}
 	return action.RouteBackends(c, b.owned)
 }
 

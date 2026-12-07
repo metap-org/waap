@@ -19,5 +19,13 @@ type Config struct {
 // LoadConfig reads the settings: the environment, then the config file (CONFIG_FILE), then the default.
 func LoadConfig() Config { return Config{ScannerURL: env.String("SCANNER_URL", "")} }
 
+// Scanner is the configured scanner backend, nil when there is none.
+func (c Config) Scanner() Scanner {
+	if c.ScannerURL == "" {
+		return nil
+	}
+	return httpScanner{url: c.ScannerURL}
+}
+
 // scannerTimeout bounds the hand-off request to the scanner backend (the scan itself runs on).
 const scannerTimeout = 15 * time.Second

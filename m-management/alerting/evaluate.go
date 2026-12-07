@@ -1,4 +1,4 @@
-// Layer: APP · declared-action logic. Alert policies over the event stream (actions evaluate, test).
+// Layer: APP · service. Alert policies over the event stream (actions evaluate, test).
 
 package alerting
 
@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/model"
 )
@@ -17,7 +18,6 @@ func (s Service) Evaluate(
 	ctx context.Context,
 	rc *permission.RequestContext,
 ) (map[string]any, error) {
-	cfg, state := s.Cfg, s.State
 	policies, err := listRecords(
 		ctx,
 		s.Records,
@@ -36,10 +36,8 @@ func (s Service) Evaluate(
 			widest = m
 		}
 	}
-	events, err := recentEvents(
+	events, err := s.Events.Recent(
 		ctx,
-		cfg,
-		state,
 		rc,
 		nil,
 		time.Now().UTC().Add(-time.Duration(widest)*time.Minute),
@@ -65,7 +63,6 @@ func (s Service) Evaluate(
 			perZone[strField(event, model.FieldZoneID)]++
 		}
 
-		channels := policy.Data[model.FieldChannels]
 		for zoneID, count := range perZone {
 			if threshold == 0 || int64(count) < threshold {
 				continue
@@ -76,28 +73,17 @@ func (s Service) Evaluate(
 				"eventCount":      count,
 				"windowMinutes":   windowMinutes,
 			}
-			if err := ensureCanRecord(ctx, state, rc); err != nil {
-				return nil, err
-			}
-			delivered, detail := cfg.deliver(ctx, channels, payload)
-			notificationID, err := recordNotification(
-				ctx,
-				s.Records,
-				rc,
-				policy,
-				channelName(channels),
-				delivered,
-			)
+			sent, err := s.send(ctx, rc, policy, payload)
 			if err != nil {
 				return nil, err
 			}
 			fired = append(fired, map[string]any{
-				"notificationId":  notificationID,
+				"notificationId":  sent.id,
 				"policyId":        policy.ID,
 				model.FieldZoneID: zoneID,
 				"eventCount":      count,
-				"delivered":       delivered,
-				"detail":          detail,
+				"delivered":       sent.delivered,
+				"detail":          sent.detail,
 			})
 		}
 	}
@@ -113,7 +99,6 @@ func (s Service) Test(
 	rc *permission.RequestContext,
 	id uuid.UUID,
 ) (map[string]any, error) {
-	cfg, state := s.Cfg, s.State
 	// The policy is read as the caller: one they may not read is not theirs to test.
 	getResult, err := s.Records.Get(ctx, model.AlertPolicies, id, rc)
 	if err != nil {
@@ -121,30 +106,53 @@ func (s Service) Test(
 	}
 	policy := getResult.Record
 
-	channels := policy.Data[model.FieldChannels]
-	payload := map[string]any{
+	sent, err := s.send(ctx, rc, policy, map[string]any{
 		"test":    true,
 		"policy":  strField(policy, model.FieldName),
 		"message": "Test alert from the WAF portal",
-	}
-	if err := ensureCanRecord(ctx, state, rc); err != nil {
+	})
+	if err != nil {
 		return nil, err
 	}
-	delivered, detail := cfg.deliver(ctx, channels, payload)
-	notificationID, err := recordNotification(
+	return map[string]any{
+		"notificationId": sent.id,
+		"delivered":      sent.delivered,
+		"detail":         sent.detail,
+	}, nil
+}
+
+type delivery struct {
+	id        uuid.UUID
+	delivered bool
+	detail    string
+}
+
+// send delivers one policy's alert and logs it. It refuses before anything goes out when the caller
+// could not record the delivery: a notification is written after every attempt, so a caller who
+// cannot write it must not be able to make the attempt either.
+func (s Service) send(
+	ctx context.Context,
+	rc *permission.RequestContext,
+	policy action.Record,
+	payload any,
+) (delivery, error) {
+	allowed, err := s.Permissions.CanCreateEntity(ctx, rc, model.AlertNotifications)
+	if err != nil {
+		return delivery{}, err
+	}
+	if !allowed.Allowed {
+		return delivery{}, action.Forbidden("You may not send alerts for this policy.")
+	}
+	channels := policy.Data[model.FieldChannels]
+	var out delivery
+	out.delivered, out.detail = s.Sender.Deliver(ctx, channels, payload)
+	out.id, err = recordNotification(
 		ctx,
 		s.Records,
 		rc,
 		policy,
 		channelName(channels),
-		delivered,
+		out.delivered,
 	)
-	if err != nil {
-		return nil, err
-	}
-	return map[string]any{
-		"notificationId": notificationID,
-		"delivered":      delivered,
-		"detail":         detail,
-	}, nil
+	return out, err
 }

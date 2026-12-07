@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/metap-org/waap/m-management/zones/internal/jx"
+
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
@@ -24,6 +26,11 @@ const (
 	MaxUnderAttackHours     = 72
 )
 
+// UnderAttackInput says for how long; 0 is the default.
+type UnderAttackInput struct {
+	Hours int `json:"hours"`
+}
+
 // UnderAttackView is what both operations answer.
 type UnderAttackView struct {
 	// Until is when the mode ends; nil when it is off.
@@ -35,8 +42,9 @@ func (s *Service) EnableUnderAttack(
 	ctx context.Context,
 	who *permission.RequestContext,
 	id uuid.UUID,
-	hours int,
+	in UnderAttackInput,
 ) (UnderAttackView, error) {
+	hours := in.Hours
 	// 1. A sensible duration.
 	if hours == 0 {
 		hours = DefaultUnderAttackHours
@@ -61,11 +69,12 @@ func (s *Service) EnableUnderAttack(
 	}
 	// 4. Write the end time, and say who did it.
 	until := time.Now().UTC().Add(time.Duration(hours) * time.Hour).Truncate(time.Second)
-	value, err := json.Marshal(until.Format(time.RFC3339))
-	if err != nil {
-		return UnderAttackView{}, err
-	}
-	if err := s.writeUnderAttack(ctx, who, zone, value); err != nil {
+	if err := s.writeUnderAttack(
+		ctx,
+		who,
+		zone,
+		jx.String(until.Format(time.RFC3339)),
+	); err != nil {
 		return UnderAttackView{}, err
 	}
 	return UnderAttackView{

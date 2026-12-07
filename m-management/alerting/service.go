@@ -23,6 +23,7 @@ package alerting
 
 import (
 	"github.com/metap-org/metap/pkg/action"
+	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/web"
 )
 
@@ -30,9 +31,20 @@ import (
 type Service struct {
 	// Records is the service's own backend: these actions read and write records as the system's own
 	// bookkeeping, checked against the caller's permissions by the record service.
-	Records action.Backend
-	Sink    action.Sink
-	Cfg     Config
-	// State is what signing the analytics read token needs.
-	State *web.State
+	Records     action.Backend
+	Sink        action.Sink
+	Events      Events
+	Sender      Sender
+	Permissions *permission.PermissionService
+}
+
+// NewService is the service as the process runs it.
+func NewService(state *web.State, cfg Config) Service {
+	return Service{
+		Records:     state.BaseRecords(),
+		Sink:        state.Sink(),
+		Permissions: state.Permissions,
+		Events:      cfg.events(state.TokenSigner),
+		Sender:      cfg,
+	}
 }

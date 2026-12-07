@@ -120,7 +120,7 @@ func offWhenMissing(err error) (string, error) {
 //
 // Not covered: switching change control off, deleting a zone, and moving a zone to another account
 // (all need rights only an admin has, and are audited).
-type changeControlGuard struct{ passthrough }
+type changeControlGuard struct{ action.Backend } // reads pass through
 
 // ZoneTrafficSettings are the zone fields that change how traffic is handled.
 var ZoneTrafficSettings = []string{
@@ -187,7 +187,7 @@ func (g *changeControlGuard) Create(
 	if entity == model.ChangeRequests {
 		return action.Record{}, errChangeRequestReadOnly()
 	}
-	return g.inner.Create(ctx, entity, data, rc, reason)
+	return g.Backend.Create(ctx, entity, data, rc, reason)
 }
 
 func (g *changeControlGuard) Update(
@@ -202,7 +202,7 @@ func (g *changeControlGuard) Update(
 	if entity == model.ChangeRequests {
 		return action.Record{}, errChangeRequestReadOnly()
 	}
-	return g.inner.Update(ctx, entity, id, expectedVersion, data, rc, reason)
+	return g.Backend.Update(ctx, entity, id, expectedVersion, data, rc, reason)
 }
 
 func (g *changeControlGuard) Transition(
@@ -218,7 +218,7 @@ func (g *changeControlGuard) Transition(
 	if entity == model.ChangeRequests {
 		return action.Record{}, errChangeRequestReadOnly()
 	}
-	return g.inner.Transition(ctx, entity, id, verb, expectedVersion, data, rc, reason)
+	return g.Backend.Transition(ctx, entity, id, verb, expectedVersion, data, rc, reason)
 }
 
 func (g *changeControlGuard) Delete(
@@ -232,7 +232,7 @@ func (g *changeControlGuard) Delete(
 	if entity == model.ChangeRequests {
 		return action.Record{}, errChangeRequestReadOnly()
 	}
-	return g.inner.Delete(ctx, entity, id, expectedVersion, rc, reason)
+	return g.Backend.Delete(ctx, entity, id, expectedVersion, rc, reason)
 }
 
 func errChangeRequestReadOnly() error {

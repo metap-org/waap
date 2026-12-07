@@ -8,9 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
-	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/zones/guard"
-	"github.com/metap-org/waap/m-management/zones/netcheck"
 	"github.com/metap-org/waap/model"
 )
 
@@ -19,18 +17,15 @@ type Deps struct {
 	// Records is metap's record service: it checks what the caller may read and write, and writes
 	// the audit trail and the outbox with every change.
 	Records action.Backend
-	// Plans resolves what an account may use; nil means no limits.
-	Plans billing.PlanLookup
-	// Locks serialises count-then-create for the plan limit; nil means in this process only.
-	Locks guard.Locker
+	Guards  Guards
 	// Editors and Sink are what Under Attack mode needs.
 	Editors RuleEditorCheck
 	Sink    action.Sink
-	// Net is what looks outside: DNS and origins (see checks.go).
-	Net netcheck.Config
-	// Guarded is the record service with every guard on it, for what must be written like a
-	// person's own edit (presets). Nil in the guard chain's own copy of the service.
-	Guarded func() *guard.Backend
+	// The other modules (ports.go). The copy of the service inside the guard chain only writes, and
+	// leaves these nil.
+	Net     Network
+	Reports Reports
+	Presets Presets
 }
 
 // Service is how a person's change to a zone is written: the HTTP handlers call it, and so do the
@@ -39,27 +34,23 @@ type Deps struct {
 // directly, since clients may not write those.
 type Service struct {
 	store   store
-	quota   guard.Quota
+	guards  Guards
 	editors RuleEditorCheck
 	sink    action.Sink
-	net     netcheck.Config
-	plans   billing.PlanLookup
-	guarded func() *guard.Backend
+	net     Network
+	reports Reports
+	presets Presets
 }
 
 func NewService(d Deps) *Service {
 	return &Service{
-		store: store{records: d.Records},
-		quota: guard.Quota{
-			Records: d.Records,
-			Plans:   d.Plans,
-			Locks:   d.Locks,
-		},
+		store:   store{records: d.Records},
+		guards:  d.Guards,
 		editors: d.Editors,
 		sink:    d.Sink,
 		net:     d.Net,
-		plans:   d.Plans,
-		guarded: d.Guarded,
+		reports: d.Reports,
+		presets: d.Presets,
 	}
 }
 
@@ -73,7 +64,7 @@ func (s *Service) Create(
 ) (action.Record, error) {
 	var created action.Record
 	// 1. The account's plan allows one more zone; the count holds until the zone is written.
-	err := s.quota.Within(ctx, model.Zones, data, who, func(ctx context.Context) error {
+	err := s.guards.WithinQuota(ctx, data, who, func(ctx context.Context) error {
 		data := data
 		_, named := hostnameOf(data)
 		var err error
@@ -118,11 +109,7 @@ func (s *Service) Update(
 		return action.Record{}, err
 	}
 	// 2. The proof of ownership is not the client's to change.
-	if err := guard.CheckOwnership(ctx, s.store.records, model.Zones, id, data, who); err != nil {
-		return action.Record{}, err
-	}
-	// 3. Under change control, how traffic is handled changes by change request only.
-	if err := guard.CheckTrafficSettings(ctx, s.store.records, id, data, who); err != nil {
+	if err := s.guards.CheckChange(ctx, id, data, who); err != nil {
 		return action.Record{}, err
 	}
 	return s.store.save(ctx, who, id, version, data, reason)
@@ -139,10 +126,7 @@ func (s *Service) Transition(
 	data action.Object,
 	reason *string,
 ) (action.Record, error) {
-	if err := guard.CheckOwnership(ctx, s.store.records, model.Zones, id, data, who); err != nil {
-		return action.Record{}, err
-	}
-	if err := guard.CheckTrafficSettings(ctx, s.store.records, id, data, who); err != nil {
+	if err := s.guards.CheckChange(ctx, id, data, who); err != nil {
 		return action.Record{}, err
 	}
 	return s.store.move(ctx, who, id, name, version, data, reason)

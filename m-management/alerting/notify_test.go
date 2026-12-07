@@ -28,13 +28,13 @@ func TestDeliverRefusesPrivateTargetsWithoutLeakingTransportErrors(t *testing.T)
 	)
 	t.Cleanup(srv.Close)
 
-	ok, detail := Config{}.deliver(context.Background(), channels(t, srv.URL), map[string]any{})
+	ok, detail := Config{}.Deliver(context.Background(), channels(t, srv.URL), map[string]any{})
 	assert.False(t, ok)
 	assert.Equal(t, "webhook refused: the address is not public", detail)
 	assert.Zero(t, hits.Load(), "the loopback receiver must never be called")
 
 	for _, target := range []string{"https://127.0.0.1:1/", "https://169.254.169.254/latest/meta-data/", "https://10.0.0.5:6379/"} {
-		ok, detail := Config{}.deliver(context.Background(), channels(t, target), map[string]any{})
+		ok, detail := Config{}.Deliver(context.Background(), channels(t, target), map[string]any{})
 		assert.False(t, ok, target)
 		assert.Equal(t, "webhook refused: the address is not public", detail, target)
 	}
@@ -48,13 +48,13 @@ func TestDeliverRequiresHTTPSUnlessPrivateTargetsAreAllowed(t *testing.T) {
 	)
 	t.Cleanup(srv.Close)
 
-	ok, detail := Config{}.deliver(context.Background(), channels(t, srv.URL), map[string]any{})
+	ok, detail := Config{}.Deliver(context.Background(), channels(t, srv.URL), map[string]any{})
 	assert.False(t, ok)
 	assert.Equal(t, "webhook refused: must be an https URL", detail)
 
 	ok, detail = Config{
 		AllowPrivateTargets: true,
-	}.deliver(
+	}.Deliver(
 		context.Background(),
 		channels(t, srv.URL),
 		map[string]any{},
@@ -62,13 +62,13 @@ func TestDeliverRequiresHTTPSUnlessPrivateTargetsAreAllowed(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, "webhook 204", detail)
 
-	ok, _ = Config{}.deliver(
+	ok, _ = Config{}.Deliver(
 		context.Background(),
 		channels(t, "ftp://example.com/x"),
 		map[string]any{},
 	)
 	assert.False(t, ok)
-	ok, _ = Config{}.deliver(
+	ok, _ = Config{}.Deliver(
 		context.Background(),
 		channels(t, "https://user:pw@example.com/"),
 		map[string]any{},
@@ -90,7 +90,7 @@ func TestDeliverDoesNotFollowRedirects(t *testing.T) {
 
 	ok, detail := Config{
 		AllowPrivateTargets: true,
-	}.deliver(
+	}.Deliver(
 		context.Background(),
 		channels(t, redirector.URL),
 		map[string]any{},

@@ -10,7 +10,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"net/url"
 	"time"
 
 	"github.com/metap-org/metap/pkg/action"
@@ -22,18 +21,14 @@ const probeTimeout = 10 * time.Second
 
 // dnsLookup answers one DoH question, returning every answer record's data string.
 func (c Config) dnsLookup(name, recordType string) []string {
-	u, err := url.Parse(c.DoHURL)
+	req, err := http.NewRequest(http.MethodGet, c.DoHURL, nil)
 	if err != nil {
 		return nil
 	}
-	q := u.Query()
+	q := req.URL.Query()
 	q.Set("name", name)
 	q.Set("type", recordType)
-	u.RawQuery = q.Encode()
-	req, err := http.NewRequest(http.MethodGet, u.String(), nil)
-	if err != nil {
-		return nil
-	}
+	req.URL.RawQuery = q.Encode()
 	req.Header.Set("accept", "application/dns-json")
 	resp, err := c.httpClient().Do(req)
 	if err != nil {

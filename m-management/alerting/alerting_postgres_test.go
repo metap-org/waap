@@ -8,14 +8,12 @@
 package alerting_test
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -34,7 +32,6 @@ import (
 	"github.com/metap-org/metap/pkg/auth/jwks"
 	"github.com/metap-org/metap/pkg/metadata"
 	"github.com/metap-org/metap/pkg/permission"
-	"github.com/metap-org/metap/pkg/query"
 	"github.com/metap-org/metap/pkg/reconciler"
 	"github.com/metap-org/metap/pkg/tenancy"
 	"github.com/metap-org/metap/pkg/testkit"
@@ -172,39 +169,7 @@ func invoke(t *testing.T, state *web.State, analyticsURL string, call action.Cal
 }
 
 func alertingService(state *web.State, cfg alerting.Config) alerting.Service {
-	return alerting.Service{
-		Records: state.Crud,
-		Sink:    action.NewSink(state.Router),
-		Cfg:     cfg,
-		State:   state,
-	}
-}
-
-func doPost(t *testing.T, url, token string, body []byte) *http.Response {
-	t.Helper()
-	var reader *bytes.Reader
-	if body != nil {
-		reader = bytes.NewReader(body)
-	} else {
-		reader = bytes.NewReader(nil)
-	}
-	req, err := http.NewRequest(http.MethodPost, url, reader)
-	require.NoError(t, err)
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := http.DefaultClient.Do(req)
-	require.NoError(t, err)
-	return resp
-}
-
-func decodeJSON(t *testing.T, resp *http.Response) map[string]any {
-	t.Helper()
-	defer resp.Body.Close()
-	var v map[string]any
-	require.NoError(t, json.NewDecoder(resp.Body).Decode(&v))
-	return v
+	return alerting.NewService(state, cfg)
 }
 
 // fakeAnalytics serves GET /v1/security-events the way the Analytics plane does (zoneId and
@@ -264,19 +229,6 @@ func (fa *fakeAnalytics) add(zoneID, sourceIP string, occurredAt time.Time) {
 			Format(time.RFC3339Nano),
 		"ingestedAt": occurredAt.UTC().Format(time.RFC3339Nano),
 	})
-}
-
-func listAllInput() query.ListInput {
-	return query.ListInput{Limit: 50}
-}
-
-func TestAlertingServiceReconcilesItsThreeEntities(t *testing.T) {
-	pool := testPool(t)
-	registry := setupRegistry(t, pool)
-	for _, name := range []string{"waf.alert_policies", "waf.alert_notifications", "waf.incidents"} {
-		_, ok := registry.GetEntity(name)
-		assert.True(t, ok, "expected %s to be registered", name)
-	}
 }
 
 // TestCorrelateIncidentsOpensOneIncidentAboveThresholdAndDedupes confirms the correlation sweep
@@ -363,129 +315,6 @@ func TestCorrelateIncidentsOpensOneIncidentAboveThresholdAndDedupes(t *testing.T
 		skipped,
 		"expected skippedExisting=1 on the second run, got %+v",
 		data2,
-	)
-}
-
-// TestEvaluateAlertsFiresAWebhookNotification confirms the alert-evaluation sweep fires a
-// notification once an enabled AlertPolicy's threshold is cleared, posts to the configured
-// webhook, and records a "sent" AlertNotification.
-func TestEvaluateAlertsFiresAWebhookNotification(t *testing.T) {
-	pool := testPool(t)
-	registry := setupRegistry(t, pool)
-	tenantID, userID := uuid.New(), uuid.New()
-	seedAdmin(t, pool, tenantID, userID)
-	cleanupEntityRows(t, pool, tenantID)
-
-	state, _ := newTestState(t, pool, registry)
-	rc := adminContext(tenantID, userID)
-	rc.ForwardedBearerToken = "caller-token"
-	ctx := context.Background()
-
-	received := make(chan struct{}, 1)
-	webhook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		received <- struct{}{}
-		w.WriteHeader(http.StatusOK)
-	}))
-	t.Cleanup(webhook.Close)
-
-	policyData := action.Object{
-		"name":           jsonMarshal(t, "High volume policy"),
-		"thresholdCount": json.RawMessage("3"),
-		"windowMinutes":  json.RawMessage("15"),
-		"channels":       jsonMarshal(t, map[string]string{"webhook": webhook.URL}),
-		"enabled":        json.RawMessage("true"),
-	}
-	policyResult, err := state.Crud.Create(ctx, "waf.alert_policies", policyData, rc, nil)
-	require.NoError(t, err, "create alert policy: %v / %+v", err, policyResult)
-	require.NoError(t, err)
-
-	fa := startAnalytics(t)
-	zoneID := "zone-" + uuid.New().String()
-	for i := 0; i < 4; i++ {
-		fa.add(zoneID, fmt.Sprintf("198.51.100.%d", i), time.Now().UTC())
-	}
-
-	data := invoke(t, state, fa.url, action.Call{
-		Entity: "waf.alert_policies",
-		Name:   "evaluate",
-		RC:     rc,
-	})
-	fired := data["fired"].([]any)
-	require.Len(t, fired, 1, "expected exactly 1 firing, got %+v", data)
-	fire := fired[0].(map[string]any)
-	require.Equal(t, true, fire["delivered"], "expected delivered=true, got %+v", fire)
-
-	select {
-	case <-received:
-	case <-time.After(2 * time.Second):
-		require.FailNow(t, "webhook was never called")
-	}
-
-	notifications, err := state.Crud.List(ctx, "waf.alert_notifications", listAllInput(), rc)
-	require.NoError(t, err, "list notifications: %v / %+v", err, notifications)
-	require.NoError(t, err)
-	require.Len(
-		t,
-		notifications.Data,
-		1,
-		"expected 1 sent notification, got %+v",
-		notifications.Data,
-	)
-	require.NotNil(
-		t,
-		notifications.Data[0].Data["deliveryStatus"],
-		"expected 1 sent notification, got %+v",
-		notifications.Data,
-	)
-}
-
-// TestTestAlertPolicySendsAndRecordsANotification confirms the "Send test alert" endpoint runs
-// the real delivery path (not a stub) and writes a real AlertNotification row.
-func TestTestAlertPolicySendsAndRecordsANotification(t *testing.T) {
-	pool := testPool(t)
-	registry := setupRegistry(t, pool)
-	tenantID, userID := uuid.New(), uuid.New()
-	seedAdmin(t, pool, tenantID, userID)
-	cleanupEntityRows(t, pool, tenantID)
-
-	state, _ := newTestState(t, pool, registry)
-	rc := adminContext(tenantID, userID)
-	ctx := context.Background()
-
-	webhook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	}))
-	t.Cleanup(webhook.Close)
-
-	policyData := action.Object{
-		"name":           jsonMarshal(t, "Test policy"),
-		"thresholdCount": json.RawMessage("1"),
-		"windowMinutes":  json.RawMessage("15"),
-		"channels":       jsonMarshal(t, map[string]string{"webhook": webhook.URL}),
-		"enabled":        json.RawMessage("true"),
-	}
-	policyResult, err := state.Crud.Create(ctx, "waf.alert_policies", policyData, rc, nil)
-	require.NoError(t, err, "create alert policy: %v / %+v", err, policyResult)
-	require.NoError(t, err)
-	policyID := policyResult.ID
-
-	data, err := alertingService(
-		state,
-		alerting.Config{AllowPrivateTargets: true},
-	).Test(ctx, rc, policyID)
-	require.NoError(t, err)
-	require.Equal(t, true, data["delivered"], "expected delivered=true, got %+v", data)
-
-	notifications, err := state.Crud.List(ctx, "waf.alert_notifications", listAllInput(), rc)
-	require.NoError(t, err, "expected exactly 1 notification row, got %v / %+v", err, notifications)
-	require.NoError(t, err)
-	require.Len(
-		t,
-		notifications.Data,
-		1,
-		"expected exactly 1 notification row, got %v / %+v",
-		err,
-		notifications,
 	)
 }
 
