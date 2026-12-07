@@ -19,6 +19,8 @@ import (
 	"github.com/metap-org/waap/c-config-distributor/ports"
 
 	"github.com/metap-org/waap/c-config-distributor/compile"
+	"github.com/metap-org/waap/c-config-distributor/management"
+	"github.com/metap-org/waap/c-config-distributor/ruleset"
 	"github.com/metap-org/waap/model"
 )
 
@@ -64,19 +66,14 @@ func Zone(
 		return nil
 	}
 
-	ddosPolicies, err := dp.DdosPoliciesFor(ctx, zoneID)
+	global, err := ReadGlobal(ctx, dp)
 	if err != nil {
 		return err
 	}
-	rules, err := dp.RulesFor(ctx, zoneID)
+	compiled, ok, err := Compile(ctx, dp, *zone, tenantID, global)
 	if err != nil {
 		return err
 	}
-	accessLists, err := dp.IPAccessListsFor(ctx, zoneID)
-	if err != nil {
-		return err
-	}
-	compiled, ok := compile.CompileZone(*zone, tenantID, ddosPolicies, rules, accessLists)
 	if !ok {
 		slog.Warn("zone could not be compiled (missing hostname?), skipping", "zone_id", zoneID)
 		return nil
@@ -91,6 +88,60 @@ func Zone(
 	}
 
 	return distributor.Publish(ctx, compiled)
+}
+
+// Global is what applies to every zone: rules and IP access lists with no zoneId.
+type Global struct {
+	Rules       []management.Record
+	AccessLists []management.Record
+}
+
+// ReadGlobal fetches it. The sweep reads it once for all zones.
+func ReadGlobal(ctx context.Context, dp ports.ConfigSource) (Global, error) {
+	rules, err := dp.GlobalRulesFor(ctx)
+	if err != nil {
+		return Global{}, err
+	}
+	accessLists, err := dp.GlobalIPAccessListsFor(ctx)
+	if err != nil {
+		return Global{}, err
+	}
+	return Global{
+		Rules:       rules,
+		AccessLists: accessLists,
+	}, nil
+}
+
+// Compile reads what belongs to one zone and compiles it together with the global entries. Both
+// paths go through here, so they cannot publish different rule-sets for the same input. ok is false
+// when the zone cannot be compiled.
+func Compile(
+	ctx context.Context,
+	dp ports.ConfigSource,
+	zone management.Record,
+	tenantID string,
+	global Global,
+) (compiled ruleset.CompiledZone, ok bool, err error) {
+	ddosPolicies, err := dp.DdosPoliciesFor(ctx, zone.ID)
+	if err != nil {
+		return compiled, false, err
+	}
+	rules, err := dp.RulesFor(ctx, zone.ID)
+	if err != nil {
+		return compiled, false, err
+	}
+	accessLists, err := dp.IPAccessListsFor(ctx, zone.ID)
+	if err != nil {
+		return compiled, false, err
+	}
+	compiled, ok = compile.CompileZone(
+		zone,
+		tenantID,
+		ddosPolicies,
+		append(rules, global.Rules...),
+		append(accessLists, global.AccessLists...),
+	)
+	return compiled, ok, nil
 }
 
 // ZoneIDFromEvent resolves which zone a change event is about. A waf.zones event names the zone
@@ -122,7 +173,8 @@ func ZoneIDFromEvent(entity string, payload json.RawMessage) (string, bool) {
 			return "", false
 		}
 		var zoneID string
-		if err := json.Unmarshal(raw, &zoneID); err != nil {
+		// JSON null (a global entry) unmarshals into "" without an error.
+		if err := json.Unmarshal(raw, &zoneID); err != nil || zoneID == "" {
 			return "", false
 		}
 		return zoneID, true

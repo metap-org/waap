@@ -265,6 +265,13 @@ m-management/zones/
   Sinh lại mock: `go generate ./m-management/mocks` (danh sách port ở `m-management/.mockery.yml`).
 - Integration test chỉ giữ khi chứng minh được điều fake không chứng minh được. Không thêm integration
   test cho một nhánh nghiệp vụ: viết unit test.
+- Plane không dùng metap theo cùng nguyên tắc: logic đứng sau interface (`ports` của control plane,
+  `store.Store` của `a-api`), adapter của kho dữ liệu ngoài có integration test riêng (Redis:
+  `c-config-distributor/distribute`; ClickHouse: `a-api/store`).
+- Adapter đọc API của service khác thì test bằng server giả **đi từ JSON đến kết quả**, không dựng sẵn
+  record bằng tay: client chỉ giữ các field nó khai báo, thiếu một field thì test dựng tay không thấy.
+- CI chặn khi unit coverage dưới 99% (`scripts/coverage.sh`, module gốc và `a-api`); sàn chỉ tăng.
+  `e-edge` chưa đặt sàn: dự kiến chuyển sang Rust/NGINX theo ADR-0031 (đang spike).
 
 ## 7. Ép bằng máy
 

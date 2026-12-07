@@ -70,7 +70,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	dp := management.New(httpClient, cfg.ZonesURL, token)
+	dp := management.New(cfg.ZonesURL, token)
 	events := analytics.New(httpClient, cfg.AnalyticsURL, cfg.AnalyticsIngestToken, token)
 	distributor, err := distribute.Connect(cfg.RedisURL)
 	if err != nil {
