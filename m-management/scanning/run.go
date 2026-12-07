@@ -26,8 +26,10 @@ func (s Service) transition(
 		ctx,
 		model.ScanJobs,
 		job.ID,
-		verb,
-		job.Version,
+		action.Move{
+			Action:          verb,
+			ExpectedVersion: job.Version,
+		},
 		nil,
 		who,
 		nil,

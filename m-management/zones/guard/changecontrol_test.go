@@ -2,6 +2,7 @@ package guard_test
 
 import (
 	"context"
+	"github.com/metap-org/metap/pkg/action"
 	"testing"
 
 	"github.com/google/uuid"
@@ -92,7 +93,10 @@ func TestChangeRequestsAreWrittenOnlyByTheirActions(t *testing.T) {
 	assert.Equal(t, 403, actiontest.Status(err))
 	_, err = backend.Update(ctx, model.ChangeRequests, id, 1, nil, f.who, nil)
 	assert.Equal(t, 403, actiontest.Status(err))
-	_, err = backend.Transition(ctx, model.ChangeRequests, id, "x", 1, nil, f.who, nil)
+	_, err = backend.Transition(ctx, model.ChangeRequests, id, action.Move{
+		Action:          "x",
+		ExpectedVersion: 1,
+	}, nil, f.who, nil)
 	assert.Equal(t, 403, actiontest.Status(err))
 	_, err = backend.Delete(ctx, model.ChangeRequests, id, 1, f.who, nil)
 	assert.Equal(t, 403, actiontest.Status(err))

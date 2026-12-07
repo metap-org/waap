@@ -85,7 +85,10 @@ func (s *Service) Transition(
 	if err := s.guards.CheckChange(ctx, id, data, who); err != nil {
 		return action.Record{}, err
 	}
-	return s.records.Transition(ctx, model.Domains, id, name, version, data, who, reason)
+	return s.records.Transition(ctx, model.Domains, id, action.Move{
+		Action:          name,
+		ExpectedVersion: version,
+	}, data, who, reason)
 }
 
 // Backend is the service for a caller that holds a crud.RecordBackend: route waf.domains to it.
@@ -127,11 +130,11 @@ func (b backend) Transition(
 	ctx context.Context,
 	_ string,
 	id uuid.UUID,
-	verb string,
-	version int32,
+	move action.Move,
 	data action.Object,
 	rc *permission.RequestContext,
 	reason *string,
 ) (action.Record, error) {
+	verb, version := move.Action, move.ExpectedVersion
 	return b.domains.Transition(ctx, rc, id, verb, version, data, reason)
 }

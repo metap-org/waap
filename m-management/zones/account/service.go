@@ -92,7 +92,10 @@ func (s *Service) Transition(
 			return action.Record{}, err
 		}
 	}
-	return s.records.Transition(ctx, model.Accounts, id, name, version, data, who, reason)
+	return s.records.Transition(ctx, model.Accounts, id, action.Move{
+		Action:          name,
+		ExpectedVersion: version,
+	}, data, who, reason)
 }
 
 func asksFourEyes(data action.Object) bool {
@@ -211,11 +214,11 @@ func (b backend) Transition(
 	ctx context.Context,
 	_ string,
 	id uuid.UUID,
-	verb string,
-	version int32,
+	move action.Move,
 	data action.Object,
 	rc *permission.RequestContext,
 	reason *string,
 ) (action.Record, error) {
+	verb, version := move.Action, move.ExpectedVersion
 	return b.accounts.Transition(ctx, rc, id, verb, version, data, reason)
 }

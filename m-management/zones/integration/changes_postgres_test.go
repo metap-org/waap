@@ -468,9 +468,11 @@ func TestFourEyesNeedsTwoPeopleWhoCanApprove(t *testing.T) {
 			f.pool,
 			tenant,
 			second,
-			"editor",
-			"account",
-			f.account.String(),
+			permission.ScopedRole{
+				Role:      "editor",
+				ScopeType: "account",
+				ScopeID:   f.account.String(),
+			},
 			nil,
 		),
 	)

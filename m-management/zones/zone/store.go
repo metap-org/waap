@@ -54,7 +54,10 @@ func (s store) move(
 	data action.Object,
 	reason *string,
 ) (action.Record, error) {
-	return s.records.Transition(ctx, model.Zones, id, name, version, data, who, reason)
+	return s.records.Transition(ctx, model.Zones, id, action.Move{
+		Action:          name,
+		ExpectedVersion: version,
+	}, data, who, reason)
 }
 
 func (s store) remove(

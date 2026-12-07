@@ -39,7 +39,10 @@ func TestBackendRoutesByEntity(t *testing.T) {
 	_, _ = backend.GetMany(ctx, other, nil, nil)
 	_, _ = backend.Create(ctx, other, nil, nil, nil)
 	_, _ = backend.Update(ctx, other, id, 1, nil, nil, nil)
-	_, _ = backend.Transition(ctx, other, id, "x", 1, nil, nil, nil)
+	_, _ = backend.Transition(ctx, other, id, action.Move{
+		Action:          "x",
+		ExpectedVersion: 1,
+	}, nil, nil, nil)
 	_, _ = backend.Delete(ctx, other, id, 1, nil, nil)
 	_, _ = backend.Aggregate(ctx, other, query.AggregateSpec{}, nil)
 	_, _ = backend.Create(ctx, model.Zones, nil, nil, nil)

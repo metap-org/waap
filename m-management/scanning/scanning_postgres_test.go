@@ -183,8 +183,10 @@ func TestSubmitFindingsCompletesTheJobAndCreatesFindings(t *testing.T) {
 		ctx,
 		"waf.scan_jobs",
 		jobID,
-		"run",
-		jobResult.Version,
+		action.Move{
+			Action:          "run",
+			ExpectedVersion: jobResult.Version,
+		},
 		nil,
 		rc,
 		nil,
@@ -290,7 +292,10 @@ func TestSubmitFindingsIsAllOrNothing(t *testing.T) {
 	}
 	job, err := state.Crud.Create(ctx, "waf.scan_jobs", jobData, rc, nil)
 	require.NoError(t, err)
-	_, err = state.Crud.Transition(ctx, "waf.scan_jobs", job.ID, "run", job.Version, nil, rc, nil)
+	_, err = state.Crud.Transition(ctx, "waf.scan_jobs", job.ID, action.Move{
+		Action:          "run",
+		ExpectedVersion: job.Version,
+	}, nil, rc, nil)
 	require.NoError(t, err)
 
 	r := router.New()

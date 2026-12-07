@@ -51,12 +51,12 @@ func (b backend) Transition(
 	ctx context.Context,
 	_ string,
 	id uuid.UUID,
-	verb string,
-	version int32,
+	move action.Move,
 	data action.Object,
 	rc *permission.RequestContext,
 	reason *string,
 ) (action.Record, error) {
+	verb, version := move.Action, move.ExpectedVersion
 	return b.zones.Transition(ctx, rc, id, verb, version, data, reason)
 }
 
