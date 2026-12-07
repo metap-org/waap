@@ -51,8 +51,10 @@ func TestGuardedWiresEveryEntity(t *testing.T) {
 		t.Context(),
 		model.Accounts,
 		id,
-		model.AccountClose,
-		1,
+		action.Move{
+			Action:          model.AccountClose,
+			ExpectedVersion: 1,
+		},
 		nil,
 		who,
 		nil,

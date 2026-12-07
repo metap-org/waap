@@ -236,7 +236,10 @@ func TestSuspendedZoneCanBeActivatedAgain(t *testing.T) {
 		return string(s)
 	}
 	move := func(verb string) error {
-		_, err := state.Crud.Transition(ctx, "waf.zones", zone.ID, verb, version(), nil, rc, nil)
+		_, err := state.Crud.Transition(ctx, "waf.zones", zone.ID, action.Move{
+			Action:          verb,
+			ExpectedVersion: version(),
+		}, nil, rc, nil)
 		return err
 	}
 

@@ -33,13 +33,19 @@ func TestChangesAreCheckedBeforeTheyAreWritten(t *testing.T) {
 		Twice()
 	_, err := backend.Update(ctx, model.Domains, f.id, 1, nil, f.who, nil)
 	assert.Equal(t, 409, actiontest.Status(err))
-	_, err = backend.Transition(ctx, model.Domains, f.id, "retire", 1, nil, f.who, nil)
+	_, err = backend.Transition(ctx, model.Domains, f.id, action.Move{
+		Action:          "retire",
+		ExpectedVersion: 1,
+	}, nil, f.who, nil)
 	assert.Equal(t, 409, actiontest.Status(err))
 	assert.Empty(t, f.records.Log())
 
 	f.guards.EXPECT().CheckChange(any1, f.id, any1, f.who).Return(nil)
 	_, err = backend.Update(ctx, model.Domains, f.id, 1, nil, f.who, nil)
 	require.NoError(t, err)
-	_, err = backend.Transition(ctx, model.Domains, f.id, "retire", 2, nil, f.who, nil)
+	_, err = backend.Transition(ctx, model.Domains, f.id, action.Move{
+		Action:          "retire",
+		ExpectedVersion: 2,
+	}, nil, f.who, nil)
 	require.NoError(t, err)
 }

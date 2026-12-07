@@ -209,16 +209,19 @@ func (g *changeControlGuard) Transition(
 	ctx context.Context,
 	entity string,
 	id uuid.UUID,
-	verb string,
-	expectedVersion int32,
+	move action.Move,
 	data action.Object,
 	rc *permission.RequestContext,
 	reason *string,
 ) (action.Record, error) {
+	verb, expectedVersion := move.Action, move.ExpectedVersion
 	if entity == model.ChangeRequests {
 		return action.Record{}, errChangeRequestReadOnly()
 	}
-	return g.Backend.Transition(ctx, entity, id, verb, expectedVersion, data, rc, reason)
+	return g.Backend.Transition(ctx, entity, id, action.Move{
+		Action:          verb,
+		ExpectedVersion: expectedVersion,
+	}, data, rc, reason)
 }
 
 func (g *changeControlGuard) Delete(

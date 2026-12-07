@@ -21,7 +21,10 @@ func TestWritesGoThroughTheGuards(t *testing.T) {
 	require.NoError(t, err)
 	_, err = backend.Update(ctx, model.Zones, created.ID, 1, nil, f.who, nil)
 	require.NoError(t, err)
-	_, err = backend.Transition(ctx, model.Zones, created.ID, "pause", 2, nil, f.who, nil)
+	_, err = backend.Transition(ctx, model.Zones, created.ID, action.Move{
+		Action:          "pause",
+		ExpectedVersion: 2,
+	}, nil, f.who, nil)
 	require.NoError(t, err)
 	_, err = backend.Delete(ctx, model.Zones, created.ID, 3, f.who, nil)
 	require.NoError(t, err)

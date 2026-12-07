@@ -89,8 +89,10 @@ func (f *fixture) close(t *testing.T) error {
 		t.Context(),
 		model.Accounts,
 		f.id,
-		model.AccountClose,
-		1,
+		action.Move{
+			Action:          model.AccountClose,
+			ExpectedVersion: 1,
+		},
 		nil,
 		f.who,
 		nil,
