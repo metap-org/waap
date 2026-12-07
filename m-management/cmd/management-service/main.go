@@ -67,7 +67,12 @@ func options() app.Options {
 		// Every write to the REST record routes goes through zones.Guarded: waf.zones by its service
 		// (zones/zone), the rest through the guard chain. Plan limits are asked of the billing domain, in-process.
 		WrapBackend: func(state *web.State) (action.Backend, error) {
-			return zones.GuardedWith(state.Crud, billingCfg.PlanSource(state.Crud), state.Router, zones.Approvers(state)), nil
+			return zones.GuardedWith(
+				state.Crud,
+				billingCfg.PlanSource(state.Crud),
+				state.Router,
+				zones.Approvers(state),
+			), nil
 		},
 		// Every entity's records are routed here, domain by domain (each package's routes.go), and the scanner's
 		// callback, and every declared action. What metap still serves from its generic /api/{entity} routes:
@@ -90,7 +95,11 @@ func options() app.Options {
 		ExternalEntities: []app.ExternalEntity{{
 			Definition: analytics.SecurityEventEntity(),
 			Backend: func(state *web.State) (action.Backend, error) {
-				return analytics.NewBackend(analytics.NewClient(alertingCfg.AnalyticsURL), state.TokenSigner, state.Permissions)
+				return analytics.NewBackend(
+					analytics.NewClient(alertingCfg.AnalyticsURL),
+					state.TokenSigner,
+					state.Permissions,
+				)
 			},
 		}},
 	}

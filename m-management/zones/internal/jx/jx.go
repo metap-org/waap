@@ -70,8 +70,18 @@ func Clone(data action.Object) action.Object {
 }
 
 // Count counts a tenant's records of entity matching filters (the caller's own view).
-func Count(ctx context.Context, backend action.Backend, entity string, filters [][2]string, rc *permission.RequestContext) (int64, error) {
-	res, err := backend.List(ctx, entity, query.ListInput{Limit: ExistenceLimit, Filters: filters, WithTotal: true}, rc)
+func Count(
+	ctx context.Context,
+	backend action.Backend,
+	entity string,
+	filters [][2]string,
+	rc *permission.RequestContext,
+) (int64, error) {
+	res, err := backend.List(ctx, entity, query.ListInput{
+		Limit:     ExistenceLimit,
+		Filters:   filters,
+		WithTotal: true,
+	}, rc)
 	if err != nil {
 		return 0, err
 	}

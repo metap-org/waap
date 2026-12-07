@@ -100,7 +100,14 @@ func PlanList(table string, s scope.Scope, q ListQuery) (ListPlan, error) {
 	limit := clamp(q.Limit, DefaultListLimit, MaxListLimit)
 	sql := "SELECT " + SelectColumns + " FROM " + table + " WHERE " + w.sql() +
 		" ORDER BY occurred_at " + dir + ", id " + dir + " LIMIT " + strconv.Itoa(limit+1)
-	return ListPlan{Statement: Statement{SQL: sql, Args: w.args, Empty: empty}, Limit: limit}, nil
+	return ListPlan{
+		Statement: Statement{
+			SQL:   sql,
+			Args:  w.args,
+			Empty: empty,
+		},
+		Limit: limit,
+	}, nil
 }
 
 func PlanGet(table string, s scope.Scope, id uuid.UUID) (Statement, error) {
@@ -190,7 +197,10 @@ func PlanAggregate(table string, s scope.Scope, q AggregateQuery) (AggregatePlan
 	for i, m := range metrics {
 		fn, field, hasField := strings.Cut(strings.TrimSpace(m), ":")
 		if fn != "count" {
-			return AggregatePlan{}, invalid("unsupported metric %q: security events have no numeric field, only count and count:<field>", m)
+			return AggregatePlan{}, invalid(
+				"unsupported metric %q: security events have no numeric field, only count and count:<field>",
+				m,
+			)
 		}
 		alias := "m" + strconv.Itoa(i)
 		if hasField {
@@ -231,6 +241,10 @@ func PlanAggregate(table string, s scope.Scope, q AggregateQuery) (AggregatePlan
 		sql += " ORDER BY m0 DESC"
 	}
 	sql += " LIMIT " + strconv.Itoa(clamp(q.Limit, DefaultGroups, MaxGroups))
-	plan.Statement = Statement{SQL: sql, Args: w.args, Empty: empty}
+	plan.Statement = Statement{
+		SQL:   sql,
+		Args:  w.args,
+		Empty: empty,
+	}
 	return plan, nil
 }

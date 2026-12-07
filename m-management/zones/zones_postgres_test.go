@@ -53,8 +53,11 @@ func testPool(t *testing.T) *pgxpool.Pool {
 // zoneService is the zone service the way main.go builds it, for tests that call its actions.
 func zoneService(state *web.State, plans billing.PlanLookup) *zone.Service {
 	return zone.NewService(zone.Deps{
-		Records: state.Crud, Plans: plans, Locks: state.Router,
-		Editors: zone.RuleEditors{Permissions: state.Permissions}, Sink: action.NewSink(state.Router),
+		Records: state.Crud,
+		Plans:   plans,
+		Locks:   state.Router,
+		Editors: zone.RuleEditors{Permissions: state.Permissions},
+		Sink:    action.NewSink(state.Router),
 		Guarded: func() *guard.Backend { return zones.Guarded(state.Crud, plans, state.Router) },
 	})
 }
@@ -75,13 +78,25 @@ func setupRegistry(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegistry 
 	ctx := context.Background()
 	registry := metadata.NewMetadataRegistry()
 	defs := []metadata.EntityDefinition{
-		entities.DomainEntity(), entities.AccountEntity(), entities.ZoneEntity(), entities.DdosPolicyEntity(),
-		entities.FirewallRuleEntity(), entities.IPAccessListEntity(), entities.PolicyVersionEntity(),
+		entities.DomainEntity(),
+		entities.AccountEntity(),
+		entities.ZoneEntity(),
+		entities.DdosPolicyEntity(),
+		entities.FirewallRuleEntity(),
+		entities.IPAccessListEntity(),
+		entities.PolicyVersionEntity(),
 		entities.ChangeRequestEntity(),
 	}
 	for _, def := range defs {
 		require.NoError(t, registry.Register(def), "register %s", def.Name)
-		_, err := reconciler.ReconcileWithScope(ctx, pool, uuid.Nil, def, nil, reconciler.ScopeAllTenants)
+		_, err := reconciler.ReconcileWithScope(
+			ctx,
+			pool,
+			uuid.Nil,
+			def,
+			nil,
+			reconciler.ScopeAllTenants,
+		)
 		require.NoError(t, err, "reconcile %s", def.Name)
 	}
 	return registry
@@ -89,7 +104,11 @@ func setupRegistry(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegistry 
 
 func seedAdmin(t *testing.T, pool *pgxpool.Pool, tenantID, userID uuid.UUID) {
 	ctx := context.Background()
-	_, err := pool.Exec(ctx, "INSERT INTO meta_user_roles (user_id, role) VALUES ($1, 'admin')", userID)
+	_, err := pool.Exec(
+		ctx,
+		"INSERT INTO meta_user_roles (user_id, role) VALUES ($1, 'admin')",
+		userID,
+	)
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		pool.Exec(context.Background(), "DELETE FROM meta_user_roles")
@@ -109,11 +128,18 @@ func genRSAKeyPair(t *testing.T) (privatePEM string, publicKey *rsa.PublicKey) {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
 	privBytes := x509.MarshalPKCS1PrivateKey(key)
-	privPEM := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: privBytes})
+	privPEM := pem.EncodeToMemory(&pem.Block{
+		Type:  "RSA PRIVATE KEY",
+		Bytes: privBytes,
+	})
 	return string(privPEM), &key.PublicKey
 }
 
-func newTestState(t *testing.T, pool *pgxpool.Pool, registry *metadata.MetadataRegistry) (*web.State, string) {
+func newTestState(
+	t *testing.T,
+	pool *pgxpool.Pool,
+	registry *metadata.MetadataRegistry,
+) (*web.State, string) {
 	router := tenancy.NewSingleDatabaseRouter(pool, secrets.EnvStore{})
 	permissions := permission.NewPermissionService(policypg.NewPostgresPolicyStore(router))
 	var mdPtr atomic.Pointer[metadata.MetadataRegistry]
@@ -124,7 +150,12 @@ func newTestState(t *testing.T, pool *pgxpool.Pool, registry *metadata.MetadataR
 }
 
 func adminContext(tenantID, userID uuid.UUID) *permission.RequestContext {
-	return &permission.RequestContext{TenantID: tenantID.String(), UserID: userID.String(), Roles: []string{"admin"}, HasRoles: true}
+	return &permission.RequestContext{
+		TenantID: tenantID.String(),
+		UserID:   userID.String(),
+		Roles:    []string{"admin"},
+		HasRoles: true,
+	}
 }
 
 // freshApex returns a random apex domain — waf.domains.apexDomain is globally unique (not
@@ -160,7 +191,11 @@ func TestGuardedZonesBackendCreateZoneAutoResolvesDomainID(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1", apex)
+		pool.Exec(
+			context.Background(),
+			"DELETE FROM waf_domains WHERE data->>'apexDomain' = $1",
+			apex,
+		)
 	})
 
 	data := action.Object{
@@ -172,10 +207,19 @@ func TestGuardedZonesBackendCreateZoneAutoResolvesDomainID(t *testing.T) {
 	require.NoError(t, err)
 	domainIDRaw, ok := result.Data["domainId"]
 	require.True(t, ok, "expected domainId to be auto-filled, got %+v", result.Data)
-	require.NotEqual(t, 0, len(domainIDRaw), "expected domainId to be auto-filled, got %+v", result.Data)
+	require.NotEqual(
+		t,
+		0,
+		len(domainIDRaw),
+		"expected domainId to be auto-filled, got %+v",
+		result.Data,
+	)
 
 	// A new Domain row with this apex must now exist.
-	domains, err := state.Crud.List(ctx, "waf.domains", query.ListInput{Limit: 10, Filters: [][2]string{{"apexDomain", apex}}}, rc)
+	domains, err := state.Crud.List(ctx, "waf.domains", query.ListInput{
+		Limit:   10,
+		Filters: [][2]string{{"apexDomain", apex}},
+	}, rc)
 	require.NoError(t, err, "List domains")
 	require.NoError(t, err)
 	require.Len(t, domains.Data, 1, "expected exactly 1 domain for %s, got %+v", apex, domains)
@@ -189,10 +233,25 @@ func TestGuardedZonesBackendCreateZoneAutoResolvesDomainID(t *testing.T) {
 	result2, err := backend.Create(ctx, "waf.zones", data2, rc, nil)
 	require.NoError(t, err, "Create second zone: %v / %+v", err, result2)
 	require.NoError(t, err)
-	domains2, err := state.Crud.List(ctx, "waf.domains", query.ListInput{Limit: 10, Filters: [][2]string{{"apexDomain", apex}}}, rc)
-	require.NoError(t, err, "expected the second zone to reuse the same domain, got %+v /", domains2)
+	domains2, err := state.Crud.List(ctx, "waf.domains", query.ListInput{
+		Limit:   10,
+		Filters: [][2]string{{"apexDomain", apex}},
+	}, rc)
+	require.NoError(
+		t,
+		err,
+		"expected the second zone to reuse the same domain, got %+v /",
+		domains2,
+	)
 	require.NoError(t, err)
-	require.Len(t, domains2.Data, 1, "expected the second zone to reuse the same domain, got %+v / %v", domains2, err)
+	require.Len(
+		t,
+		domains2.Data,
+		1,
+		"expected the second zone to reuse the same domain, got %+v / %v",
+		domains2,
+		err,
+	)
 }
 
 func TestGuardedZonesBackendRejectsInvalidMatchCondition(t *testing.T) {
@@ -207,15 +266,33 @@ func TestGuardedZonesBackendRejectsInvalidMatchCondition(t *testing.T) {
 	rc := adminContext(tenantID, userID)
 
 	data := action.Object{
-		"name": jsonMarshal(t, "bad rule"), "priority": jsonMarshal(t, 1),
-		"matchCondition": jsonMarshal(t, map[string]any{"field": "bogus", "op": "eq", "value": "x"}),
-		"ruleType":       jsonMarshal(t, "waf"), "action": jsonMarshal(t, "block"),
+		"name":     jsonMarshal(t, "bad rule"),
+		"priority": jsonMarshal(t, 1),
+		"matchCondition": jsonMarshal(
+			t,
+			map[string]any{"field": "bogus", "op": "eq", "value": "x"},
+		),
+		"ruleType": jsonMarshal(t, "waf"),
+		"action":   jsonMarshal(t, "block"),
 	}
 	_, err := backend.Create(context.Background(), "waf.firewall_rules", data, rc, nil)
 	se, ok := action.AsError(err)
 	require.True(t, ok, "expected a ServiceError, got %v", err)
-	require.EqualValues(t, 422, se.Status, "expected a 422 with a matchCondition field error, got status=%d fieldErrors=%v", se.Status, se.FieldErrors)
-	require.NotNil(t, se.FieldErrors["matchCondition"], "expected a 422 with a matchCondition field error, got status=%d fieldErrors=%v", se.Status, se.FieldErrors)
+	require.EqualValues(
+		t,
+		422,
+		se.Status,
+		"expected a 422 with a matchCondition field error, got status=%d fieldErrors=%v",
+		se.Status,
+		se.FieldErrors,
+	)
+	require.NotNil(
+		t,
+		se.FieldErrors["matchCondition"],
+		"expected a 422 with a matchCondition field error, got status=%d fieldErrors=%v",
+		se.Status,
+		se.FieldErrors,
+	)
 }
 
 func TestGuardedZonesBackendRejectsInvalidIPAccessListValue(t *testing.T) {
@@ -233,14 +310,37 @@ func TestGuardedZonesBackendRejectsInvalidIPAccessListValue(t *testing.T) {
 	_, err := backend.Create(context.Background(), "waf.ip_access_lists", data, rc, nil)
 	se, ok := action.AsError(err)
 	require.True(t, ok, "expected a ServiceError, got %v", err)
-	require.EqualValues(t, 422, se.Status, "expected a 422 with a value field error, got status=%d fieldErrors=%v", se.Status, se.FieldErrors)
-	require.NotNil(t, se.FieldErrors["value"], "expected a 422 with a value field error, got status=%d fieldErrors=%v", se.Status, se.FieldErrors)
+	require.EqualValues(
+		t,
+		422,
+		se.Status,
+		"expected a 422 with a value field error, got status=%d fieldErrors=%v",
+		se.Status,
+		se.FieldErrors,
+	)
+	require.NotNil(
+		t,
+		se.FieldErrors["value"],
+		"expected a 422 with a value field error, got status=%d fieldErrors=%v",
+		se.Status,
+		se.FieldErrors,
+	)
 }
 
-func mustCreateDomain(t *testing.T, state *web.State, rc *permission.RequestContext, apex string) string {
+func mustCreateDomain(
+	t *testing.T,
+	state *web.State,
+	rc *permission.RequestContext,
+	apex string,
+) string {
 	data := action.Object{
-		"apexDomain": jsonMarshal(t, apex), "verificationToken": jsonMarshal(t, "tok"),
-		"verificationMethod": jsonMarshal(t, "dnsTxt"), "verificationStatus": jsonMarshal(t, "unverified"),
+		"apexDomain":        jsonMarshal(t, apex),
+		"verificationToken": jsonMarshal(t, "tok"),
+		"verificationMethod": jsonMarshal(
+			t,
+			"dnsTxt",
+		),
+		"verificationStatus": jsonMarshal(t, "unverified"),
 	}
 	result, err := state.Crud.Create(context.Background(), "waf.domains", data, rc, nil)
 	require.NoError(t, err, "create domain: %v / %+v", err, result)
@@ -262,7 +362,11 @@ func TestSyncConfigStateAction(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1", apex)
+		pool.Exec(
+			context.Background(),
+			"DELETE FROM waf_domains WHERE data->>'apexDomain' = $1",
+			apex,
+		)
 	})
 
 	domainID := mustCreateDomain(t, state, rc, apex)
@@ -290,8 +394,20 @@ func TestSyncConfigStateAction(t *testing.T) {
 
 	// No related records yet: hasConfig false and unchanged (already correct on a fresh zone).
 	data := sync()
-	require.Equal(t, false, data["hasConfig"], "expected hasConfig=false changed=false on a fresh zone, got %+v", data)
-	require.Equal(t, false, data["changed"], "expected hasConfig=false changed=false on a fresh zone, got %+v", data)
+	require.Equal(
+		t,
+		false,
+		data["hasConfig"],
+		"expected hasConfig=false changed=false on a fresh zone, got %+v",
+		data,
+	)
+	require.Equal(
+		t,
+		false,
+		data["changed"],
+		"expected hasConfig=false changed=false on a fresh zone, got %+v",
+		data,
+	)
 
 	// Add a DdosPolicy for this zone, then sync again: hasConfig flips to true.
 	ddosData := action.Object{
@@ -302,8 +418,20 @@ func TestSyncConfigStateAction(t *testing.T) {
 	_, err = state.Crud.Create(ctx, "waf.ddos_policies", ddosData, rc, nil)
 	require.NoError(t, err, "create ddos policy")
 	data = sync()
-	require.Equal(t, true, data["hasConfig"], "expected hasConfig=true changed=true after adding a DdosPolicy, got %+v", data)
-	require.Equal(t, true, data["changed"], "expected hasConfig=true changed=true after adding a DdosPolicy, got %+v", data)
+	require.Equal(
+		t,
+		true,
+		data["hasConfig"],
+		"expected hasConfig=true changed=true after adding a DdosPolicy, got %+v",
+		data,
+	)
+	require.Equal(
+		t,
+		true,
+		data["changed"],
+		"expected hasConfig=true changed=true after adding a DdosPolicy, got %+v",
+		data,
+	)
 
 	// Idempotent: still true, but nothing changed now.
 	data = sync()
@@ -331,12 +459,21 @@ func TestSuspendedZoneCanBeActivatedAgain(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(
+			context.Background(),
+			"DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1",
+			apex,
+		)
 	})
 
 	backend := zones.Guarded(state.Crud, nil, nil)
 	zone, err := backend.Create(ctx, "waf.zones", action.Object{
-		"hostname": jsonMarshal(t, "back."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor"),
+		"hostname": jsonMarshal(
+			t,
+			"back."+apex,
+		),
+		"originAddress":  jsonMarshal(t, "1.2.3.4"),
+		"protectionMode": jsonMarshal(t, "monitor"),
 	}, rc, nil)
 	require.NoError(t, err)
 	policy, err := backend.Create(ctx, "waf.ddos_policies", action.Object{
@@ -371,7 +508,15 @@ func TestSuspendedZoneCanBeActivatedAgain(t *testing.T) {
 
 	// Ready to activate: the domain is verified and the zone has protection config.
 	sync()
-	_, err = state.Crud.Update(ctx, "waf.zones", zone.ID, version(), action.Object{"verificationStatus": jsonMarshal(t, "verified")}, rc, nil)
+	_, err = state.Crud.Update(
+		ctx,
+		"waf.zones",
+		zone.ID,
+		version(),
+		action.Object{"verificationStatus": jsonMarshal(t, "verified")},
+		rc,
+		nil,
+	)
 	require.NoError(t, err)
 	require.NoError(t, move("activate"))
 	require.NoError(t, move("suspend"))
@@ -403,23 +548,39 @@ func TestPolicyVersionsAndRollback(t *testing.T) {
 
 	state, _ := newTestState(t, pool, registry)
 	backend := zones.Guarded(state.Crud, nil, nil)
-	restore := zones.Rollbacks{Records: state.Crud, Sink: action.NewSink(state.Router)}
+	restore := zones.Rollbacks{
+		Records: state.Crud,
+		Sink:    action.NewSink(state.Router),
+	}
 	rc := adminContext(tenantID, userID)
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE apex_domain = $1 OR data->>'apexDomain' = $1", apex)
+		pool.Exec(
+			context.Background(),
+			"DELETE FROM waf_domains WHERE apex_domain = $1 OR data->>'apexDomain' = $1",
+			apex,
+		)
 	})
 
 	zone, err := backend.Create(ctx, "waf.zones", action.Object{
-		"hostname": jsonMarshal(t, "shop."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor"),
+		"hostname": jsonMarshal(
+			t,
+			"shop."+apex,
+		),
+		"originAddress":  jsonMarshal(t, "1.2.3.4"),
+		"protectionMode": jsonMarshal(t, "monitor"),
 	}, rc, nil)
 	require.NoError(t, err)
 	zoneID := jsonMarshal(t, zone.ID.String())
 
 	versions := func() []action.Record {
 		sortDesc := "-number"
-		res, err := state.Crud.List(ctx, "waf.policy_versions", query.ListInput{Limit: 50, Sort: &sortDesc, Filters: [][2]string{{"zoneId", zone.ID.String()}}}, rc)
+		res, err := state.Crud.List(ctx, "waf.policy_versions", query.ListInput{
+			Limit:   50,
+			Sort:    &sortDesc,
+			Filters: [][2]string{{"zoneId", zone.ID.String()}},
+		}, rc)
 		require.NoError(t, err)
 		return res.Data
 	}
@@ -431,7 +592,18 @@ func TestPolicyVersionsAndRollback(t *testing.T) {
 	require.Empty(t, versions(), "a zone with no rules has no history")
 
 	// First rule: a baseline (the empty zone) and the change.
-	ip1, err := backend.Create(ctx, "waf.ip_access_lists", action.Object{"zoneId": zoneID, "type": jsonMarshal(t, "blacklist"), "value": jsonMarshal(t, "203.0.113.5"), "enabled": jsonMarshal(t, true)}, rc, nil)
+	ip1, err := backend.Create(
+		ctx,
+		"waf.ip_access_lists",
+		action.Object{
+			"zoneId":  zoneID,
+			"type":    jsonMarshal(t, "blacklist"),
+			"value":   jsonMarshal(t, "203.0.113.5"),
+			"enabled": jsonMarshal(t, true),
+		},
+		rc,
+		nil,
+	)
 	require.NoError(t, err)
 	got := versions()
 	require.Len(t, got, 2)
@@ -440,12 +612,31 @@ func TestPolicyVersionsAndRollback(t *testing.T) {
 	baseline := got[1]
 
 	// Saving the same values again changes nothing, so records nothing.
-	ip1, err = backend.Update(ctx, "waf.ip_access_lists", ip1.ID, ip1.Version, action.Object{"value": jsonMarshal(t, "203.0.113.5")}, rc, nil)
+	ip1, err = backend.Update(
+		ctx,
+		"waf.ip_access_lists",
+		ip1.ID,
+		ip1.Version,
+		action.Object{"value": jsonMarshal(t, "203.0.113.5")},
+		rc,
+		nil,
+	)
 	require.NoError(t, err)
 	assert.Len(t, versions(), 2)
 
 	// A second entry, then delete the first: now only the second exists.
-	ip2, err := backend.Create(ctx, "waf.ip_access_lists", action.Object{"zoneId": zoneID, "type": jsonMarshal(t, "whitelist"), "value": jsonMarshal(t, "198.51.100.7"), "enabled": jsonMarshal(t, true)}, rc, nil)
+	ip2, err := backend.Create(
+		ctx,
+		"waf.ip_access_lists",
+		action.Object{
+			"zoneId":  zoneID,
+			"type":    jsonMarshal(t, "whitelist"),
+			"value":   jsonMarshal(t, "198.51.100.7"),
+			"enabled": jsonMarshal(t, true),
+		},
+		rc,
+		nil,
+	)
 	require.NoError(t, err)
 	_, err = backend.Delete(ctx, "waf.ip_access_lists", ip1.ID, ip1.Version, rc, nil)
 	require.NoError(t, err)
@@ -463,7 +654,10 @@ func TestPolicyVersionsAndRollback(t *testing.T) {
 	assert.Equal(t, 1, out.Created)
 	assert.Equal(t, 1, out.Deleted)
 
-	list, err := state.Crud.List(ctx, "waf.ip_access_lists", query.ListInput{Limit: 10, Filters: [][2]string{{"zoneId", zone.ID.String()}}}, rc)
+	list, err := state.Crud.List(ctx, "waf.ip_access_lists", query.ListInput{
+		Limit:   10,
+		Filters: [][2]string{{"zoneId", zone.ID.String()}},
+	}, rc)
 	require.NoError(t, err)
 	require.Len(t, list.Data, 1)
 	assert.JSONEq(t, `"203.0.113.5"`, string(list.Data[0].Data["value"]))
@@ -477,7 +671,10 @@ func TestPolicyVersionsAndRollback(t *testing.T) {
 	// Rolling back to the baseline empties the zone, and hasConfig stays false.
 	_, err = restore.Rollback(ctx, rc, baseline.ID)
 	require.NoError(t, err)
-	list, err = state.Crud.List(ctx, "waf.ip_access_lists", query.ListInput{Limit: 10, Filters: [][2]string{{"zoneId", zone.ID.String()}}}, rc)
+	list, err = state.Crud.List(ctx, "waf.ip_access_lists", query.ListInput{
+		Limit:   10,
+		Filters: [][2]string{{"zoneId", zone.ID.String()}},
+	}, rc)
 	require.NoError(t, err)
 	assert.Empty(t, list.Data)
 }
@@ -514,20 +711,56 @@ func TestIPAccessListExpiryCanBeClearedAndMustParse(t *testing.T) {
 	rc := adminContext(tenantID, userID)
 	ctx := context.Background()
 
-	_, err := backend.Create(ctx, "waf.ip_access_lists", action.Object{"type": jsonMarshal(t, "blacklist"), "value": jsonMarshal(t, "203.0.113.9"), "expiresAt": jsonMarshal(t, "tomorrow")}, rc, nil)
+	_, err := backend.Create(
+		ctx,
+		"waf.ip_access_lists",
+		action.Object{
+			"type":      jsonMarshal(t, "blacklist"),
+			"value":     jsonMarshal(t, "203.0.113.9"),
+			"expiresAt": jsonMarshal(t, "tomorrow"),
+		},
+		rc,
+		nil,
+	)
 	se, ok := action.AsError(err)
 	require.True(t, ok)
 	require.NotNil(t, se.FieldErrors["expiresAt"])
 
-	entry, err := backend.Create(ctx, "waf.ip_access_lists", action.Object{"type": jsonMarshal(t, "blacklist"), "value": jsonMarshal(t, "203.0.113.9"), "enabled": jsonMarshal(t, true), "expiresAt": jsonMarshal(t, "2099-01-01T00:00:00Z"), "incidentId": jsonMarshal(t, "inc-1")}, rc, nil)
+	entry, err := backend.Create(
+		ctx,
+		"waf.ip_access_lists",
+		action.Object{
+			"type":       jsonMarshal(t, "blacklist"),
+			"value":      jsonMarshal(t, "203.0.113.9"),
+			"enabled":    jsonMarshal(t, true),
+			"expiresAt":  jsonMarshal(t, "2099-01-01T00:00:00Z"),
+			"incidentId": jsonMarshal(t, "inc-1"),
+		},
+		rc,
+		nil,
+	)
 	require.NoError(t, err)
 	assert.NotEmpty(t, entry.Data["expiresAt"])
 
-	cleared, err := backend.Update(ctx, "waf.ip_access_lists", entry.ID, entry.Version, action.Object{"expiresAt": json.RawMessage("null")}, rc, nil)
+	cleared, err := backend.Update(
+		ctx,
+		"waf.ip_access_lists",
+		entry.ID,
+		entry.Version,
+		action.Object{"expiresAt": json.RawMessage("null")},
+		rc,
+		nil,
+	)
 	require.NoError(t, err)
 	got, err := state.Crud.Get(ctx, "waf.ip_access_lists", cleared.ID, rc)
 	require.NoError(t, err)
-	assert.Contains(t, []string{"", "null"}, string(got.Record.Data["expiresAt"]), "expiry cleared: %s", got.Record.Data["expiresAt"])
+	assert.Contains(
+		t,
+		[]string{"", "null"},
+		string(got.Record.Data["expiresAt"]),
+		"expiry cleared: %s",
+		got.Record.Data["expiresAt"],
+	)
 }
 
 // Plan quotas: what a tenant may create is whatever the billing domain says its plan allows. A create
@@ -544,20 +777,41 @@ func TestPlanQuotasFollowWhatTheBillingDomainSays(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(
+			context.Background(),
+			"DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1",
+			apex,
+		)
 	})
 
 	// The plan lookup is whatever the billing domain says; the test swaps the answer. An empty
 	// answer is a failing lookup.
 	var answer atomic.Value // a billing.Resolution, or an error
-	answer.Store(lookupAnswer{res: billing.Resolution{Enforced: true, Plan: billing.Plan{Name: "Small", MaxZones: 1, MaxRulesPerZone: 2}}})
+	answer.Store(lookupAnswer{res: billing.Resolution{
+		Enforced: true,
+		Plan: billing.Plan{
+			Name:            "Small",
+			MaxZones:        1,
+			MaxRulesPerZone: 2,
+		},
+	}})
 	client := planLookupFunc(func(_ context.Context, _ uuid.UUID) (billing.Resolution, error) {
 		a := answer.Load().(lookupAnswer)
 		return a.res, a.err
 	})
 	backend := zones.Guarded(state.Crud, client, nil)
 	newZone := func(host string) (action.Record, error) {
-		return backend.Create(ctx, "waf.zones", action.Object{"hostname": jsonMarshal(t, host+"."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor")}, rc, nil)
+		return backend.Create(
+			ctx,
+			"waf.zones",
+			action.Object{
+				"hostname":       jsonMarshal(t, host+"."+apex),
+				"originAddress":  jsonMarshal(t, "1.2.3.4"),
+				"protectionMode": jsonMarshal(t, "monitor"),
+			},
+			rc,
+			nil,
+		)
 	}
 	code := func(err error) string {
 		if se, ok := action.AsError(err); ok {
@@ -567,8 +821,18 @@ func TestPlanQuotasFollowWhatTheBillingDomainSays(t *testing.T) {
 	}
 	newRule := func(zone uuid.UUID, n int) error {
 		_, err := backend.Create(ctx, "waf.firewall_rules", action.Object{
-			"zoneId": jsonMarshal(t, zone.String()), "name": jsonMarshal(t, fmt.Sprintf("r%d", n)), "priority": jsonMarshal(t, n),
-			"matchCondition": jsonMarshal(t, map[string]any{"field": "uri.path", "op": "eq", "value": "/x"}), "ruleType": jsonMarshal(t, "waf"), "action": jsonMarshal(t, "block"),
+			"zoneId": jsonMarshal(
+				t,
+				zone.String(),
+			),
+			"name":     jsonMarshal(t, fmt.Sprintf("r%d", n)),
+			"priority": jsonMarshal(t, n),
+			"matchCondition": jsonMarshal(
+				t,
+				map[string]any{"field": "uri.path", "op": "eq", "value": "/x"},
+			),
+			"ruleType": jsonMarshal(t, "waf"),
+			"action":   jsonMarshal(t, "block"),
 		}, rc, nil)
 		return err
 	}
@@ -582,21 +846,52 @@ func TestPlanQuotasFollowWhatTheBillingDomainSays(t *testing.T) {
 	assert.Equal(t, "plan_limit_reached", code(newRule(zone.ID, 3)))
 
 	// An unlimited plan lifts both; nothing enforced does too.
-	answer.Store(lookupAnswer{res: billing.Resolution{Enforced: true, Plan: billing.Plan{Name: "Big"}}})
+	answer.Store(lookupAnswer{res: billing.Resolution{
+		Enforced: true,
+		Plan:     billing.Plan{Name: "Big"},
+	}})
 	require.NoError(t, newRule(zone.ID, 3))
 	_, err = newZone("b")
 	require.NoError(t, err)
 	// Moving a rule into a zone that is full is a way around the per-zone limit, so it is checked too.
-	answer.Store(lookupAnswer{res: billing.Resolution{Enforced: true, Plan: billing.Plan{Name: "Small", MaxZones: billing.Unlimited, MaxRulesPerZone: 3}}})
-	zoneB, err := backend.List(ctx, "waf.zones", query.ListInput{Limit: 10, Filters: [][2]string{{"hostname", "b." + apex}}}, rc)
+	answer.Store(lookupAnswer{res: billing.Resolution{
+		Enforced: true,
+		Plan: billing.Plan{
+			Name:            "Small",
+			MaxZones:        billing.Unlimited,
+			MaxRulesPerZone: 3,
+		},
+	}})
+	zoneB, err := backend.List(ctx, "waf.zones", query.ListInput{
+		Limit:   10,
+		Filters: [][2]string{{"hostname", "b." + apex}},
+	}, rc)
 	require.NoError(t, err)
 	require.Len(t, zoneB.Data, 1)
 	loose, err := backend.Create(ctx, "waf.firewall_rules", action.Object{
-		"zoneId": jsonMarshal(t, zoneB.Data[0].ID.String()), "name": jsonMarshal(t, "loose"), "priority": jsonMarshal(t, 1),
-		"matchCondition": jsonMarshal(t, map[string]any{"field": "uri.path", "op": "eq", "value": "/x"}), "ruleType": jsonMarshal(t, "waf"), "action": jsonMarshal(t, "block"),
+		"zoneId": jsonMarshal(
+			t,
+			zoneB.Data[0].ID.String(),
+		),
+		"name":     jsonMarshal(t, "loose"),
+		"priority": jsonMarshal(t, 1),
+		"matchCondition": jsonMarshal(
+			t,
+			map[string]any{"field": "uri.path", "op": "eq", "value": "/x"},
+		),
+		"ruleType": jsonMarshal(t, "waf"),
+		"action":   jsonMarshal(t, "block"),
 	}, rc, nil)
 	require.NoError(t, err)
-	_, err = backend.Update(ctx, "waf.firewall_rules", loose.ID, loose.Version, action.Object{"zoneId": jsonMarshal(t, zone.ID.String())}, rc, nil)
+	_, err = backend.Update(
+		ctx,
+		"waf.firewall_rules",
+		loose.ID,
+		loose.Version,
+		action.Object{"zoneId": jsonMarshal(t, zone.ID.String())},
+		rc,
+		nil,
+	)
 	assert.Equal(t, "plan_limit_reached", code(err), "zone a already holds 3 rules")
 
 	answer.Store(lookupAnswer{})
@@ -609,8 +904,16 @@ func TestPlanQuotasFollowWhatTheBillingDomainSays(t *testing.T) {
 	require.NoError(t, err)
 
 	// The usage view reports the plan and the zone count.
-	small := billing.Plan{Name: "Small", MaxZones: 1, MaxRulesPerZone: 2}
-	answer.Store(lookupAnswer{res: billing.Resolution{Enforced: true, Plan: small, Plans: []billing.Plan{small}}})
+	small := billing.Plan{
+		Name:            "Small",
+		MaxZones:        1,
+		MaxRulesPerZone: 2,
+	}
+	answer.Store(lookupAnswer{res: billing.Resolution{
+		Enforced: true,
+		Plan:     small,
+		Plans:    []billing.Plan{small},
+	}})
 	view, err := policy.Usage(ctx, state.Crud, client, rc, policy.UsageIn{})
 	require.NoError(t, err)
 	assert.True(t, view.Enforced)
@@ -632,11 +935,22 @@ func TestConcurrentCreatesDoNotOvershootThePlan(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(
+			context.Background(),
+			"DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1",
+			apex,
+		)
 	})
 	const allowed, attempts = 2, 8
 	client := planLookupFunc(func(context.Context, uuid.UUID) (billing.Resolution, error) {
-		return billing.Resolution{Enforced: true, Plan: billing.Plan{Name: "Small", MaxZones: allowed, MaxRulesPerZone: 1}}, nil
+		return billing.Resolution{
+			Enforced: true,
+			Plan: billing.Plan{
+				Name:            "Small",
+				MaxZones:        allowed,
+				MaxRulesPerZone: 1,
+			},
+		}, nil
 	})
 	backend := zones.Guarded(state.Crud, client, nil)
 
@@ -646,8 +960,20 @@ func TestConcurrentCreatesDoNotOvershootThePlan(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			_, err := backend.Create(ctx, "waf.zones", action.Object{"hostname": jsonMarshal(t, fmt.Sprintf("c%d.%s", i, apex)),
-				"originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor")}, rc, nil)
+			_, err := backend.Create(
+				ctx,
+				"waf.zones",
+				action.Object{
+					"hostname": jsonMarshal(t, fmt.Sprintf("c%d.%s", i, apex)),
+					"originAddress": jsonMarshal(
+						t,
+						"1.2.3.4",
+					),
+					"protectionMode": jsonMarshal(t, "monitor"),
+				},
+				rc,
+				nil,
+			)
 			if err == nil {
 				created.Add(1)
 			}
@@ -663,7 +989,10 @@ func TestConcurrentCreatesDoNotOvershootThePlan(t *testing.T) {
 // in-process lock left the plain creates without a connection while the units waited for the mutex
 // one of them held, and the test hung.
 func TestPlanLimitLockDoesNotStarveASmallPool(t *testing.T) {
-	t.Setenv("METAP_TEST_POOL_MAX", "4") // the reconcile in setupRegistry needs 2; three callers share what is left
+	t.Setenv(
+		"METAP_TEST_POOL_MAX",
+		"4",
+	) // the reconcile in setupRegistry needs 2; three callers share what is left
 	pool := testPool(t)
 	registry := setupRegistry(t, pool)
 	tenantID, userID := uuid.New(), uuid.New()
@@ -673,19 +1002,42 @@ func TestPlanLimitLockDoesNotStarveASmallPool(t *testing.T) {
 	rc := adminContext(tenantID, userID)
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(
+			context.Background(),
+			"DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1",
+			apex,
+		)
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
 	defer cancel()
 
 	const allowed = 3
 	plans := planLookupFunc(func(context.Context, uuid.UUID) (billing.Resolution, error) {
-		return billing.Resolution{Enforced: true, Plan: billing.Plan{Name: "Small", MaxZones: allowed, MaxRulesPerZone: 100}}, nil
+		return billing.Resolution{
+			Enforced: true,
+			Plan: billing.Plan{
+				Name:            "Small",
+				MaxZones:        allowed,
+				MaxRulesPerZone: 100,
+			},
+		}, nil
 	})
 	backend := zones.Guarded(state.Crud, plans, state.Router)
 	newZone := func(ctx context.Context, name string) error {
-		_, err := backend.Create(ctx, "waf.zones", action.Object{"hostname": jsonMarshal(t, name+"."+apex),
-			"originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor")}, rc, nil)
+		_, err := backend.Create(
+			ctx,
+			"waf.zones",
+			action.Object{
+				"hostname": jsonMarshal(t, name+"."+apex),
+				"originAddress": jsonMarshal(
+					t,
+					"1.2.3.4",
+				),
+				"protectionMode": jsonMarshal(t, "monitor"),
+			},
+			rc,
+			nil,
+		)
 		return err
 	}
 
@@ -720,7 +1072,11 @@ func TestPlanLimitLockDoesNotStarveASmallPool(t *testing.T) {
 		}(i)
 	}
 	wg.Wait()
-	require.NoError(t, ctx.Err(), "the callers finished instead of waiting for each other's connections")
+	require.NoError(
+		t,
+		ctx.Err(),
+		"the callers finished instead of waiting for each other's connections",
+	)
 	assert.EqualValues(t, allowed, created.Load(), "and the limit still holds")
 }
 
@@ -733,7 +1089,10 @@ type lookupAnswer struct {
 
 type planLookupFunc func(context.Context, uuid.UUID) (billing.Resolution, error)
 
-func (f planLookupFunc) Resolve(ctx context.Context, account uuid.UUID) (billing.Resolution, error) {
+func (f planLookupFunc) Resolve(
+	ctx context.Context,
+	account uuid.UUID,
+) (billing.Resolution, error) {
 	return f(ctx, account)
 }
 
@@ -751,13 +1110,37 @@ func TestExportTenantDataHoldsTheTenantsConfiguration(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(
+			context.Background(),
+			"DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1",
+			apex,
+		)
 	})
 
-	zone, err := backend.Create(ctx, "waf.zones", action.Object{"hostname": jsonMarshal(t, "a."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor")}, rc, nil)
+	zone, err := backend.Create(
+		ctx,
+		"waf.zones",
+		action.Object{
+			"hostname":       jsonMarshal(t, "a."+apex),
+			"originAddress":  jsonMarshal(t, "1.2.3.4"),
+			"protectionMode": jsonMarshal(t, "monitor"),
+		},
+		rc,
+		nil,
+	)
 	require.NoError(t, err)
 	for i := 0; i < 55; i++ { // more than one page
-		_, err = backend.Create(ctx, "waf.ip_access_lists", action.Object{"zoneId": jsonMarshal(t, zone.ID.String()), "type": jsonMarshal(t, "blacklist"), "value": jsonMarshal(t, fmt.Sprintf("203.0.113.%d", i))}, rc, nil)
+		_, err = backend.Create(
+			ctx,
+			"waf.ip_access_lists",
+			action.Object{
+				"zoneId": jsonMarshal(t, zone.ID.String()),
+				"type":   jsonMarshal(t, "blacklist"),
+				"value":  jsonMarshal(t, fmt.Sprintf("203.0.113.%d", i)),
+			},
+			rc,
+			nil,
+		)
 		require.NoError(t, err)
 	}
 
@@ -791,19 +1174,37 @@ func TestZoneFieldsAreNormalisedOnCreateAndUpdate(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(
+			context.Background(),
+			"DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1",
+			apex,
+		)
 	})
 	base := func(host string, extra action.Object) action.Object {
-		d := action.Object{"hostname": jsonMarshal(t, host), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor")}
+		d := action.Object{
+			"hostname":       jsonMarshal(t, host),
+			"originAddress":  jsonMarshal(t, "1.2.3.4"),
+			"protectionMode": jsonMarshal(t, "monitor"),
+		}
 		for k, v := range extra {
 			d[k] = v
 		}
 		return d
 	}
 
-	zone, err := backend.Create(ctx, "waf.zones", base("HTTPS://Shop."+strings.ToUpper(apex)+":8443/x", action.Object{
-		"tags": jsonMarshal(t, []string{" prod ", "Prod", "eu"}), "originPort": jsonMarshal(t, 8080),
-	}), rc, nil)
+	zone, err := backend.Create(
+		ctx,
+		"waf.zones",
+		base("HTTPS://Shop."+strings.ToUpper(apex)+":8443/x", action.Object{
+			"tags": jsonMarshal(
+				t,
+				[]string{" prod ", "Prod", "eu"},
+			),
+			"originPort": jsonMarshal(t, 8080),
+		}),
+		rc,
+		nil,
+	)
 	require.NoError(t, err)
 	assert.Equal(t, "shop."+apex, jsonString0(zone.Data["hostname"]))
 	assert.JSONEq(t, `["prod","eu"]`, string(zone.Data["tags"]))
@@ -820,7 +1221,15 @@ func TestZoneFieldsAreNormalisedOnCreateAndUpdate(t *testing.T) {
 	}
 
 	// An update normalises too, and only the fields it names are touched.
-	upd, err := backend.Update(ctx, "waf.zones", zone.ID, zone.Version, action.Object{"hostname": jsonMarshal(t, "WWW."+apex)}, rc, nil)
+	upd, err := backend.Update(
+		ctx,
+		"waf.zones",
+		zone.ID,
+		zone.Version,
+		action.Object{"hostname": jsonMarshal(t, "WWW."+apex)},
+		rc,
+		nil,
+	)
 	require.NoError(t, err)
 	assert.Equal(t, "www."+apex, jsonString0(upd.Data["hostname"]))
 	assert.JSONEq(t, `["prod","eu"]`, string(upd.Data["tags"]))
@@ -841,9 +1250,23 @@ func TestApplyPresetIsOneVersionAndIdempotent(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(
+			context.Background(),
+			"DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1",
+			apex,
+		)
 	})
-	zone, err := backend.Create(ctx, "waf.zones", action.Object{"hostname": jsonMarshal(t, "a."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor")}, rc, nil)
+	zone, err := backend.Create(
+		ctx,
+		"waf.zones",
+		action.Object{
+			"hostname":       jsonMarshal(t, "a."+apex),
+			"originAddress":  jsonMarshal(t, "1.2.3.4"),
+			"protectionMode": jsonMarshal(t, "monitor"),
+		},
+		rc,
+		nil,
+	)
 	require.NoError(t, err)
 
 	apply := func(key string) action.Object {
@@ -852,18 +1275,28 @@ func TestApplyPresetIsOneVersionAndIdempotent(t *testing.T) {
 		return jsonObjectOf(t, out)
 	}
 	count := func(entity string) int {
-		res, err := state.Crud.List(ctx, entity, query.ListInput{Limit: 50, Filters: [][2]string{{"zoneId", zone.ID.String()}}}, rc)
+		res, err := state.Crud.List(ctx, entity, query.ListInput{
+			Limit:   50,
+			Filters: [][2]string{{"zoneId", zone.ID.String()}},
+		}, rc)
 		require.NoError(t, err)
 		return len(res.Data)
 	}
 	versions := func() int {
-		res, err := state.Crud.List(ctx, "waf.policy_versions", query.ListInput{Limit: 50, Filters: [][2]string{{"zoneId", zone.ID.String()}}}, rc)
+		res, err := state.Crud.List(ctx, "waf.policy_versions", query.ListInput{
+			Limit:   50,
+			Filters: [][2]string{{"zoneId", zone.ID.String()}},
+		}, rc)
 		require.NoError(t, err)
 		return len(res.Data)
 	}
 
 	out := apply("api")
-	assert.JSONEq(t, `["DDoS policy","Block access to sensitive files","Rate limit sign-in"]`, string(out["added"]))
+	assert.JSONEq(
+		t,
+		`["DDoS policy","Block access to sensitive files","Rate limit sign-in"]`,
+		string(out["added"]),
+	)
 	assert.Equal(t, 1, count("waf.ddos_policies"))
 	assert.Equal(t, 2, count("waf.firewall_rules"))
 	assert.Equal(t, 2, versions(), "the zone as it was, and one version for the whole preset")
@@ -894,31 +1327,62 @@ func TestApplyPresetThatHitsAPlanLimitLeavesNothingBehind(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1", apex)
+		pool.Exec(
+			context.Background(),
+			"DELETE FROM waf_domains WHERE data->>'apexDomain' = $1 OR apex_domain = $1",
+			apex,
+		)
 	})
 
-	zone, err := zones.Guarded(state.Crud, nil, nil).Create(ctx, "waf.zones", action.Object{"hostname": jsonMarshal(t, "a."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor")}, rc, nil)
+	zone, err := zones.Guarded(state.Crud, nil, nil).
+		Create(ctx, "waf.zones", action.Object{"hostname": jsonMarshal(t, "a."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor")}, rc, nil)
 	require.NoError(t, err)
 
 	// One rule per zone: the "api" preset wants two.
 	oneRule := planLookupFunc(func(context.Context, uuid.UUID) (billing.Resolution, error) {
-		return billing.Resolution{Enforced: true, Plan: billing.Plan{Name: "Tiny", MaxZones: billing.Unlimited, MaxRulesPerZone: 1}}, nil
+		return billing.Resolution{
+			Enforced: true,
+			Plan: billing.Plan{
+				Name:            "Tiny",
+				MaxZones:        billing.Unlimited,
+				MaxRulesPerZone: 1,
+			},
+		}, nil
 	})
 	service := zoneService(state, oneRule)
 
 	count := func(entity string) int {
-		res, err := state.Crud.List(ctx, entity, query.ListInput{Limit: 50, Filters: [][2]string{{"zoneId", zone.ID.String()}}}, rc)
+		res, err := state.Crud.List(ctx, entity, query.ListInput{
+			Limit:   50,
+			Filters: [][2]string{{"zoneId", zone.ID.String()}},
+		}, rc)
 		require.NoError(t, err)
 		return len(res.Data)
 	}
-	rulesBefore, policiesBefore, versionsBefore := count("waf.firewall_rules"), count("waf.ddos_policies"), count("waf.policy_versions")
+	rulesBefore, policiesBefore, versionsBefore := count(
+		"waf.firewall_rules",
+	), count(
+		"waf.ddos_policies",
+	), count(
+		"waf.policy_versions",
+	)
 
 	_, err = service.ApplyPreset(ctx, rc, zone.ID, "api")
 	se, ok := action.AsError(err)
 	require.True(t, ok, "got %v", err)
-	assert.Equal(t, "plan_limit_reached", se.Code, "the plan's refusal reaches the caller with its own code")
+	assert.Equal(
+		t,
+		"plan_limit_reached",
+		se.Code,
+		"the plan's refusal reaches the caller with its own code",
+	)
 
-	assert.Equal(t, rulesBefore, count("waf.firewall_rules"), "the rule created before the refusal is gone")
+	assert.Equal(
+		t,
+		rulesBefore,
+		count("waf.firewall_rules"),
+		"the rule created before the refusal is gone",
+	)
 	assert.Equal(t, policiesBefore, count("waf.ddos_policies"), "so is the DDoS policy")
 	assert.Equal(t, versionsBefore, count("waf.policy_versions"), "and no version was recorded")
 }
@@ -937,10 +1401,19 @@ func TestConcurrentRuleChangesGetDistinctVersionNumbers(t *testing.T) {
 	ctx := context.Background()
 	apex := freshApex(t)
 	t.Cleanup(func() {
-		pool.Exec(context.Background(), "DELETE FROM waf_domains WHERE apex_domain = $1 OR data->>'apexDomain' = $1", apex)
+		pool.Exec(
+			context.Background(),
+			"DELETE FROM waf_domains WHERE apex_domain = $1 OR data->>'apexDomain' = $1",
+			apex,
+		)
 	})
 	zone, err := backend.Create(ctx, "waf.zones", action.Object{
-		"hostname": jsonMarshal(t, "race."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor"),
+		"hostname": jsonMarshal(
+			t,
+			"race."+apex,
+		),
+		"originAddress":  jsonMarshal(t, "1.2.3.4"),
+		"protectionMode": jsonMarshal(t, "monitor"),
 	}, rc, nil)
 	require.NoError(t, err)
 
@@ -951,16 +1424,29 @@ func TestConcurrentRuleChangesGetDistinctVersionNumbers(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			_, _ = backend.Create(ctx, "waf.firewall_rules", action.Object{
-				"zoneId": jsonMarshal(t, zone.ID.String()), "name": jsonMarshal(t, fmt.Sprintf("race%d", i)), "priority": jsonMarshal(t, i+1),
-				"matchCondition": jsonMarshal(t, map[string]any{"field": "uri.path", "op": "eq", "value": fmt.Sprintf("/%d", i)}),
-				"ruleType":       jsonMarshal(t, "waf"), "action": jsonMarshal(t, "block"),
+				"zoneId": jsonMarshal(
+					t,
+					zone.ID.String(),
+				),
+				"name":     jsonMarshal(t, fmt.Sprintf("race%d", i)),
+				"priority": jsonMarshal(t, i+1),
+				"matchCondition": jsonMarshal(
+					t,
+					map[string]any{"field": "uri.path", "op": "eq", "value": fmt.Sprintf("/%d", i)},
+				),
+				"ruleType": jsonMarshal(t, "waf"),
+				"action":   jsonMarshal(t, "block"),
 			}, rc, nil)
 		}(i)
 	}
 	wg.Wait()
 
 	sortAsc := "number"
-	res, err := state.Crud.List(ctx, "waf.policy_versions", query.ListInput{Limit: 50, Sort: &sortAsc, Filters: [][2]string{{"zoneId", zone.ID.String()}}}, rc)
+	res, err := state.Crud.List(ctx, "waf.policy_versions", query.ListInput{
+		Limit:   50,
+		Sort:    &sortAsc,
+		Filters: [][2]string{{"zoneId", zone.ID.String()}},
+	}, rc)
 	require.NoError(t, err)
 	seen := map[string]bool{}
 	for _, v := range res.Data {

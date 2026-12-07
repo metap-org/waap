@@ -12,5 +12,9 @@ import (
 // ApproverCounter says how many people could approve a change to an account's policy. accountID is
 // uuid.Nil for an account that does not exist yet.
 type ApproverCounter interface {
-	CountApprovers(ctx context.Context, accountID uuid.UUID, rc *permission.RequestContext) (int, error)
+	CountApprovers(
+		ctx context.Context,
+		accountID uuid.UUID,
+		rc *permission.RequestContext,
+	) (int, error)
 }

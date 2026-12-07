@@ -31,25 +31,33 @@ import (
 // still metap's: a record's audit events, workflow events and attachments.
 func Routes(cfg Config) web.Mount {
 	return func(r *web.Router, state *web.State) {
-		scans := Service{Records: state.Crud, Sink: action.NewSink(state.Router), Cfg: cfg}
+		scans := Service{
+			Records: state.Crud,
+			Sink:    action.NewSink(state.Router),
+			Cfg:     cfg,
+		}
 		authed := web.Authenticated(r, state) // everything below needs a signed-in caller
 
 		web.RecordRoutes(authed, state, model.ScanJobs)
 		web.RecordRoutes(authed, state, model.ScanFindings)
 
 		// "Run scan now".
-		authed.Group(web.CanRunAction(state, model.ScanJobs, model.ActionRun)).Post("/api/waf.scan_jobs/{id}/actions/run",
-			func(w http.ResponseWriter, r *http.Request) {
-				id, ok := web.RecordID(w, r)
-				if !ok || !web.DecodeActionInput(w, r, nil) {
-					return
-				}
-				out, err := scans.Run(r.Context(), web.RC(r), id)
-				web.Respond(w, http.StatusOK, out, err)
-			})
+		authed.Group(web.CanRunAction(state, model.ScanJobs, model.ActionRun)).
+			Post("/api/waf.scan_jobs/{id}/actions/run",
+				func(w http.ResponseWriter, r *http.Request) {
+					id, ok := web.RecordID(w, r)
+					if !ok || !web.DecodeActionInput(w, r, nil) {
+						return
+					}
+					out, err := scans.Run(r.Context(), web.RC(r), id)
+					web.Respond(w, http.StatusOK, out, err)
+				})
 
 		// The scanner posts as a signed-in caller (a service account); SubmitFindings still reads the
 		// job through the caller's own permissions.
-		authed.Post("/internal/scan-jobs/{id}/findings", func(w http.ResponseWriter, r *http.Request) { SubmitFindings(w, r, state) })
+		authed.Post(
+			"/internal/scan-jobs/{id}/findings",
+			func(w http.ResponseWriter, r *http.Request) { SubmitFindings(w, r, state) },
+		)
 	}
 }

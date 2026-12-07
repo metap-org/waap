@@ -21,8 +21,18 @@ import (
 
 // recentEvents reads events since cutoff (newest first, at most eventScanLimit). An Analytics
 // error keeps its own status (401 stays 401, 503 stays 503) instead of turning into a generic 500.
-func recentEvents(ctx context.Context, cfg Config, state *web.State, rc *permission.RequestContext, filters map[string]string, cutoff time.Time) ([]action.Record, error) {
-	tokens := &analytics.ReadTokens{Signer: state.TokenSigner, Tenant: uuid.MustParse(model.SingleTenantID)}
+func recentEvents(
+	ctx context.Context,
+	cfg Config,
+	state *web.State,
+	rc *permission.RequestContext,
+	filters map[string]string,
+	cutoff time.Time,
+) ([]action.Record, error) {
+	tokens := &analytics.ReadTokens{
+		Signer: state.TokenSigner,
+		Tenant: uuid.MustParse(model.SingleTenantID),
+	}
 	token, err := tokens.AllZones(rc)
 	if err != nil {
 		return nil, err
@@ -74,8 +84,18 @@ func strField(record action.Record, field string) string {
 // result into a plain error — every caller here treats a permission/validation failure as "abort
 // the sweep", not as an empty set, because silently proceeding on an empty read would create
 // nothing and look exactly like "there was nothing to do".
-func listRecords(ctx context.Context, records action.Backend, entity string, filters [][2]string, limit int64, rc *permission.RequestContext) ([]action.Record, error) {
-	result, err := records.List(ctx, entity, query.ListInput{Limit: limit, Filters: filters}, rc)
+func listRecords(
+	ctx context.Context,
+	records action.Backend,
+	entity string,
+	filters [][2]string,
+	limit int64,
+	rc *permission.RequestContext,
+) ([]action.Record, error) {
+	result, err := records.List(ctx, entity, query.ListInput{
+		Limit:   limit,
+		Filters: filters,
+	}, rc)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", entity, err)
 	}

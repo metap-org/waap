@@ -18,5 +18,8 @@ func LoadConfig() Config { return Config{Enforce: env.Bool("PLANS_ENFORCED")} }
 
 // PlanSource reads plans through backend; it is what the zones domain asks for an account's limits.
 func (c Config) PlanSource(backend action.Backend) *PlanSource {
-	return &PlanSource{Enforce: c.Enforce, Backend: backend}
+	return &PlanSource{
+		Enforce: c.Enforce,
+		Backend: backend,
+	}
 }

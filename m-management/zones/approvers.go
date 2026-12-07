@@ -20,7 +20,11 @@ func Approvers(state *web.State) guard.ApproverCounter { return approvers{state:
 
 type approvers struct{ state *web.State }
 
-func (a approvers) CountApprovers(ctx context.Context, accountID uuid.UUID, rc *permission.RequestContext) (int, error) {
+func (a approvers) CountApprovers(
+	ctx context.Context,
+	accountID uuid.UUID,
+	rc *permission.RequestContext,
+) (int, error) {
 	tenant, err := uuid.Parse(rc.TenantID)
 	if err != nil {
 		return 0, err
@@ -38,7 +42,13 @@ func (a approvers) CountApprovers(ctx context.Context, accountID uuid.UUID, rc *
 		roles[user.UserID] = append(roles[user.UserID], user.Roles...)
 	}
 	if accountID != uuid.Nil {
-		scoped, err := rolestore.MembersOfScope(ctx, pool, tenant, model.ScopeAccount, accountID.String())
+		scoped, err := rolestore.MembersOfScope(
+			ctx,
+			pool,
+			tenant,
+			model.ScopeAccount,
+			accountID.String(),
+		)
 		if err != nil {
 			return 0, err
 		}
@@ -49,7 +59,12 @@ func (a approvers) CountApprovers(ctx context.Context, accountID uuid.UUID, rc *
 
 	var may []uuid.UUID
 	for user, held := range roles {
-		as := &permission.RequestContext{TenantID: rc.TenantID, UserID: user.String(), Roles: held, HasRoles: true}
+		as := &permission.RequestContext{
+			TenantID: rc.TenantID,
+			UserID:   user.String(),
+			Roles:    held,
+			HasRoles: true,
+		}
 		decision, err := a.state.Permissions.CanUpdateEntity(ctx, as, model.FirewallRules)
 		if err != nil {
 			return 0, err
@@ -61,6 +76,15 @@ func (a approvers) CountApprovers(ctx context.Context, accountID uuid.UUID, rc *
 	if len(may) == 0 {
 		return 0, nil
 	}
-	_, total, err := identity.ListMembers(ctx, a.state.Router.SharedPool(), tenant, identity.ListQuery{IDs: may, Status: "active", Limit: 1})
+	_, total, err := identity.ListMembers(
+		ctx,
+		a.state.Router.SharedPool(),
+		tenant,
+		identity.ListQuery{
+			IDs:    may,
+			Status: "active",
+			Limit:  1,
+		},
+	)
 	return total, err
 }

@@ -27,11 +27,15 @@ func PlanEntity() metadata.EntityDefinition {
 		TableName: reconciler.TableNameFor(model.Plans),
 		Fields: []metadata.EntityField{
 			name,
-			metadata.NewField(model.FieldMaxZones, "Max zones (0 = unlimited)", metadata.KindNumber).Require(),
-			metadata.NewField(model.FieldMaxRulesPerZone, "Max firewall rules per zone (0 = unlimited)", metadata.KindNumber).Require(),
+			metadata.NewField(model.FieldMaxZones, "Max zones (0 = unlimited)", metadata.KindNumber).
+				Require(),
+			metadata.NewField(model.FieldMaxRulesPerZone, "Max firewall rules per zone (0 = unlimited)", metadata.KindNumber).
+				Require(),
 			// The plan a customer without a subscription gets.
 			metadata.NewField(model.FieldIsDefault, "Default plan", metadata.KindBoolean).Index(),
-			metadata.NewField(model.FieldEnabled, "Enabled", metadata.KindBoolean).Index().WithWidget(metadata.WidgetSwitch),
+			metadata.NewField(model.FieldEnabled, "Enabled", metadata.KindBoolean).
+				Index().
+				WithWidget(metadata.WidgetSwitch),
 		},
 		ListViews: []metadata.EntityListView{{
 			Name: "default", Label: "Default",
@@ -46,7 +50,9 @@ func PlanEntity() metadata.EntityDefinition {
 func SubscriptionEntity() metadata.EntityDefinition {
 	// One subscription per account. A plain string, not a Reference: closing an account must not be
 	// blocked by its subscription, and billing reads it by account id.
-	customer := metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Require().Index()
+	customer := metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).
+		Require().
+		Index()
 	customer.Unique = metadata.Ptr(true)
 	return metadata.EntityDefinition{
 		Name:      model.Subscriptions,
@@ -84,11 +90,16 @@ func PlanChangeRequestEntity() metadata.EntityDefinition {
 		Label:     "Plan change request",
 		TableName: reconciler.TableNameFor(model.PlanChanges),
 		Fields: []metadata.EntityField{
-			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Require().Index(),
+			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).
+				Require().
+				Index(),
 			// The account's name when it asked, so the operator's list reads without a lookup.
 			metadata.NewField(model.FieldCustomerName, "Customer", metadata.KindString),
-			metadata.RefField(model.FieldRequestedPlanID, "Requested plan", model.Plans, "name").Require().Index(),
-			metadata.EnumField(model.FieldStatus, "Status", "pending", "approved", "rejected").Index(),
+			metadata.RefField(model.FieldRequestedPlanID, "Requested plan", model.Plans, "name").
+				Require().
+				Index(),
+			metadata.EnumField(model.FieldStatus, "Status", "pending", "approved", "rejected").
+				Index(),
 			metadata.NewField(model.FieldNote, "Customer note", metadata.KindString),
 			metadata.NewField(model.FieldDecisionNote, "Reply", metadata.KindString),
 			openKey,
@@ -102,9 +113,27 @@ func PlanChangeRequestEntity() metadata.EntityDefinition {
 		}},
 		Audit: &metadata.EntityAuditConfig{Enabled: true},
 		Actions: []metadata.EntityAction{
-			{Name: model.ActionRequestPlan, Label: "Request a plan", Description: "Ask the service provider for another plan for an account.", Scope: metadata.ActionScopeEntity, AnyMember: true},
-			{Name: model.ActionMyPlanRequests, Label: "My requests", Description: "The plan change requests of an account the caller administers.", Scope: metadata.ActionScopeEntity, AnyMember: true},
-			{Name: model.ActionDecidePlan, Label: "Decide", Description: "Approve or reject a plan change request.", Scope: metadata.ActionScopeRecord, Roles: []string{permission.RoleAdmin}},
+			{
+				Name:        model.ActionRequestPlan,
+				Label:       "Request a plan",
+				Description: "Ask the service provider for another plan for an account.",
+				Scope:       metadata.ActionScopeEntity,
+				AnyMember:   true,
+			},
+			{
+				Name:        model.ActionMyPlanRequests,
+				Label:       "My requests",
+				Description: "The plan change requests of an account the caller administers.",
+				Scope:       metadata.ActionScopeEntity,
+				AnyMember:   true,
+			},
+			{
+				Name:        model.ActionDecidePlan,
+				Label:       "Decide",
+				Description: "Approve or reject a plan change request.",
+				Scope:       metadata.ActionScopeRecord,
+				Roles:       []string{permission.RoleAdmin},
+			},
 		},
 	}
 }

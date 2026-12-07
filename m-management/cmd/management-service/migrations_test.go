@@ -13,6 +13,11 @@ import (
 // `go run ./m-management/cmd/management-service migrate generate <name>` and commit the files.
 func TestTheMigrationsCoverTheEntities(t *testing.T) {
 	var out bytes.Buffer
-	err := app.MigrateCommand(context.Background(), options(), []string{"generate", "--check", "--dir", "../../migrations"}, &out)
+	err := app.MigrateCommand(
+		context.Background(),
+		options(),
+		[]string{"generate", "--check", "--dir", "../../migrations"},
+		&out,
+	)
 	require.NoError(t, err, out.String())
 }

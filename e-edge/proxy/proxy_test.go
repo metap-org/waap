@@ -22,13 +22,18 @@ func TestForwardBuffersABodyWithinTheLimit(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest("POST", "/x", strings.NewReader("hello"))
-	require.NoError(t, Forward(BuildClient(), rec, req, origin.URL, "203.0.113.1", "example.com", 5))
+	require.NoError(
+		t,
+		Forward(BuildClient(), rec, req, origin.URL, "203.0.113.1", "example.com", 5),
+	)
 	assert.Equal(t, "hello", got)
 }
 
 func TestForwardRefusesABodyOverTheLimitWithoutReachingTheOrigin(t *testing.T) {
 	reached := false
-	origin := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached = true }))
+	origin := httptest.NewServer(
+		http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached = true }),
+	)
 	defer origin.Close()
 
 	rec := httptest.NewRecorder()

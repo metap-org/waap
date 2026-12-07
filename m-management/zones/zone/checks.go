@@ -22,7 +22,11 @@ import (
 )
 
 // VerifyDNS asks DNS whether the zone's hostname is pointed at the edge, and keeps the answer.
-func (s *Service) VerifyDNS(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (netcheck.ZoneDNSCheck, error) {
+func (s *Service) VerifyDNS(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+) (netcheck.ZoneDNSCheck, error) {
 	// 1. The zone, and a hostname to look up.
 	zone, err := s.store.zone(ctx, who, id)
 	if err != nil {
@@ -46,12 +50,20 @@ func (s *Service) VerifyDNS(ctx context.Context, who *permission.RequestContext,
 	if err != nil {
 		return netcheck.ZoneDNSCheck{}, err
 	}
-	return netcheck.ZoneDNSCheck{Zone: updated, DNSRouted: routed, Checked: checked}, nil
+	return netcheck.ZoneDNSCheck{
+		Zone:      updated,
+		DNSRouted: routed,
+		Checked:   checked,
+	}, nil
 }
 
 // TestOrigin makes one request to the zone's own origin and keeps whether it answered, so onboarding
 // can show how far a person got. A failed save does not hide the answer.
-func (s *Service) TestOrigin(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (map[string]any, error) {
+func (s *Service) TestOrigin(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+) (map[string]any, error) {
 	// 1. The zone, and an origin to try.
 	zone, err := s.store.zone(ctx, who, id)
 	if err != nil {
@@ -69,7 +81,10 @@ func (s *Service) TestOrigin(ctx context.Context, who *permission.RequestContext
 	// 3. Keep the result.
 	reachable, _ := answer["reachable"].(bool)
 	_, err = s.store.save(ctx, who, id, zone.Version, action.Object{
-		model.FieldOriginCheckedAt: jx.String(standard.NowRFC3339()), model.FieldOriginReachable: jx.Bool(reachable),
+		model.FieldOriginCheckedAt: jx.String(
+			standard.NowRFC3339(),
+		),
+		model.FieldOriginReachable: jx.Bool(reachable),
 	}, nil)
 	if err != nil {
 		slog.Warn("origin check done but not saved on the zone", "zone", id, "error", err)
@@ -79,7 +94,12 @@ func (s *Service) TestOrigin(ctx context.Context, who *permission.RequestContext
 
 // ProbeOrigin tries an origin before any zone exists for it.
 func (s *Service) ProbeOrigin(ctx context.Context, in ProbeOriginInput) map[string]any {
-	spec := netcheck.OriginSpec{Address: in.OriginAddress, Protocol: in.OriginProtocol, Port: in.OriginPort, HostHeader: in.OriginHostHeader}
+	spec := netcheck.OriginSpec{
+		Address:    in.OriginAddress,
+		Protocol:   in.OriginProtocol,
+		Port:       in.OriginPort,
+		HostHeader: in.OriginHostHeader,
+	}
 	if spec.HostHeader == "" {
 		spec.HostHeader = in.Hostname
 	}
@@ -97,20 +117,35 @@ type ProbeOriginInput struct {
 }
 
 // ResolveHostname says what a typed hostname resolves to now.
-func (s *Service) ResolveHostname(ctx context.Context, hostname string) (netcheck.HostnameView, error) {
+func (s *Service) ResolveHostname(
+	ctx context.Context,
+	hostname string,
+) (netcheck.HostnameView, error) {
 	return s.net.ResolveHostname(ctx, hostname)
 }
 
 // ValidatePolicy checks the zone's rules, policies and lists for mistakes. It changes nothing.
-func (s *Service) ValidatePolicy(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (any, error) {
-	if _, err := s.store.zone(ctx, who, id); err != nil { // the zone exists and the caller may read it
+func (s *Service) ValidatePolicy(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+) (any, error) {
+	if _, err := s.store.zone(
+		ctx,
+		who,
+		id,
+	); err != nil { // the zone exists and the caller may read it
 		return nil, err
 	}
 	return policy.Validate(ctx, s.store.records, id, who)
 }
 
 // SyncConfigState recomputes hasConfig from the zone's records.
-func (s *Service) SyncConfigState(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (map[string]any, error) {
+func (s *Service) SyncConfigState(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+) (map[string]any, error) {
 	// The zone must exist and be readable: the sweep lists by zone id and would say "no config"
 	// about a zone that is not there.
 	if _, err := s.store.zone(ctx, who, id); err != nil {
@@ -120,19 +155,31 @@ func (s *Service) SyncConfigState(ctx context.Context, who *permission.RequestCo
 }
 
 // ExportData is everything configured, as one document.
-func (s *Service) ExportData(ctx context.Context, who *permission.RequestContext) (policy.ExportDocument, error) {
+func (s *Service) ExportData(
+	ctx context.Context,
+	who *permission.RequestContext,
+) (policy.ExportDocument, error) {
 	return policy.Export(ctx, s.store.records, who)
 }
 
 // PlanUsage is the account's plan, its limits and how much is used.
-func (s *Service) PlanUsage(ctx context.Context, who *permission.RequestContext, in policy.UsageIn) (policy.UsageView, error) {
+func (s *Service) PlanUsage(
+	ctx context.Context,
+	who *permission.RequestContext,
+	in policy.UsageIn,
+) (policy.UsageView, error) {
 	return policy.Usage(ctx, s.store.records, s.plans, who, in)
 }
 
 // ApplyPreset gives the zone a preset's protections. They are written through the guarded backend
 // (validation, plan limits, the zone's account, versions), as a person's own edits are, and all in
 // one step: the zone gets the whole preset and its single policy version, or nothing.
-func (s *Service) ApplyPreset(ctx context.Context, who *permission.RequestContext, id uuid.UUID, preset string) (presets.Result, error) {
+func (s *Service) ApplyPreset(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+	preset string,
+) (presets.Result, error) {
 	unit, err := action.NewUnit(s.sink, who)
 	if err != nil {
 		return presets.Result{}, err

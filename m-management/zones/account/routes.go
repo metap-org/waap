@@ -21,7 +21,9 @@ func Routes(approvers func(*web.State) guard.ApproverCounter) web.Mount {
 		read.Post("/api/waf.accounts/aggregate", web.AggregateRecords(state, model.Accounts))
 		authed.Group(web.CanCreate(state, model.Accounts)).Post("/api/waf.accounts", h.create)
 		authed.Group(web.CanUpdate(state, model.Accounts)).Patch("/api/waf.accounts/{id}", h.update)
-		authed.Group(web.CanDelete(state, model.Accounts)).Delete("/api/waf.accounts/{id}", h.delete)
-		authed.Group(web.CanTransition(state, model.Accounts)).Post("/api/waf.accounts/{id}/transitions/{action}", h.transition)
+		authed.Group(web.CanDelete(state, model.Accounts)).
+			Delete("/api/waf.accounts/{id}", h.delete)
+		authed.Group(web.CanTransition(state, model.Accounts)).
+			Post("/api/waf.accounts/{id}/transitions/{action}", h.transition)
 	}
 }

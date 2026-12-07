@@ -31,14 +31,26 @@ type Client struct {
 	token       *httpx.ServiceTokenSource
 }
 
-func New(httpClient *http.Client, baseURL, ingestToken string, token *httpx.ServiceTokenSource) *Client {
-	return &Client{url: strings.TrimSuffix(baseURL, "/") + "/v1/security-events/ingest", ingestToken: ingestToken, http: httpClient, token: token}
+func New(
+	httpClient *http.Client,
+	baseURL, ingestToken string,
+	token *httpx.ServiceTokenSource,
+) *Client {
+	return &Client{
+		url:         strings.TrimSuffix(baseURL, "/") + "/v1/security-events/ingest",
+		ingestToken: ingestToken,
+		http:        httpClient,
+		token:       token,
+	}
 }
 
 // WriteSecurityEvents sends one batch. Events the API rejects as invalid are reported back and
 // dropped (retrying them can't succeed); a transport or 5xx failure returns an error for the
 // whole batch.
-func (c *Client) WriteSecurityEvents(ctx context.Context, events []map[string]any) (rejected int, err error) {
+func (c *Client) WriteSecurityEvents(
+	ctx context.Context,
+	events []map[string]any,
+) (rejected int, err error) {
 	body, err := json.Marshal(map[string]any{"events": events})
 	if err != nil {
 		return 0, err
@@ -59,7 +71,12 @@ func (c *Client) WriteSecurityEvents(ctx context.Context, events []map[string]an
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode != http.StatusAccepted {
-		return 0, fmt.Errorf("POST %s returned %d: %s", c.url, resp.StatusCode, strings.TrimSpace(string(raw)))
+		return 0, fmt.Errorf(
+			"POST %s returned %d: %s",
+			c.url,
+			resp.StatusCode,
+			strings.TrimSpace(string(raw)),
+		)
 	}
 	var out struct {
 		Data struct {

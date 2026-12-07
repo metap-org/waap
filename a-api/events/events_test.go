@@ -18,8 +18,14 @@ var (
 func validIncoming() Incoming {
 	name := "Block bad bots"
 	return Incoming{
-		ZoneID: "zone-1", TriggeredBy: "firewallRule", TriggeredByID: "rule-1", TriggeredByName: &name,
-		Action: "blocked", SourceIP: "::ffff:203.0.113.7", RequestPath: "/login", OccurredAt: "2026-11-08T11:59:00.123Z",
+		ZoneID:          "zone-1",
+		TriggeredBy:     "firewallRule",
+		TriggeredByID:   "rule-1",
+		TriggeredByName: &name,
+		Action:          "blocked",
+		SourceIP:        "::ffff:203.0.113.7",
+		RequestPath:     "/login",
+		OccurredAt:      "2026-11-08T11:59:00.123Z",
 	}
 }
 
@@ -47,10 +53,17 @@ func TestPlanListIsTenantScopedAndParameterized(t *testing.T) {
 	since := now.Add(-time.Hour)
 	plan, err := PlanList("db.security_events", scoped, ListQuery{
 		Filters: map[string]string{"zoneId": "z1", "action": "blocked' OR 1=1 --"},
-		Range:   TimeRange{Since: &since}, Limit: 1000,
+		Range:   TimeRange{Since: &since},
+		Limit:   1000,
 	})
 	require.NoError(t, err)
-	require.True(t, strings.HasPrefix(plan.SQL, "SELECT "+SelectColumns+" FROM db.security_events WHERE 1 = 1 AND action = ? AND zone_id = ?"))
+	require.True(
+		t,
+		strings.HasPrefix(
+			plan.SQL,
+			"SELECT "+SelectColumns+" FROM db.security_events WHERE 1 = 1 AND action = ? AND zone_id = ?",
+		),
+	)
 	require.Contains(t, plan.SQL, "ORDER BY occurred_at DESC, id DESC LIMIT 201")
 	require.NotContains(t, plan.SQL, "OR 1=1", "values never reach the SQL text")
 	require.Equal(t, []any{"blocked' OR 1=1 --", "z1", since.UnixMilli()}, plan.Args)
@@ -61,10 +74,20 @@ func TestPlanListIsTenantScopedAndParameterized(t *testing.T) {
 }
 
 func TestCursorRoundTrip(t *testing.T) {
-	e := Event{ID: uuid.New(), OccurredAt: now}
-	plan, err := PlanList("t", scoped, ListQuery{Cursor: EncodeCursor(e), Ascending: true})
+	e := Event{
+		ID:         uuid.New(),
+		OccurredAt: now,
+	}
+	plan, err := PlanList("t", scoped, ListQuery{
+		Cursor:    EncodeCursor(e),
+		Ascending: true,
+	})
 	require.NoError(t, err)
-	require.Contains(t, plan.SQL, "(occurred_at, id) > (fromUnixTimestamp64Milli(?, 'UTC'), toUUID(?))")
+	require.Contains(
+		t,
+		plan.SQL,
+		"(occurred_at, id) > (fromUnixTimestamp64Milli(?, 'UTC'), toUUID(?))",
+	)
 	require.Contains(t, plan.SQL, "ORDER BY occurred_at ASC")
 	require.Equal(t, []any{now.UnixMilli(), e.ID.String()}, plan.Args)
 
@@ -74,16 +97,31 @@ func TestCursorRoundTrip(t *testing.T) {
 
 func TestPlanAggregate(t *testing.T) {
 	plan, err := PlanAggregate("t", scoped, AggregateQuery{
-		Bucket: "day", TimeField: "occurredAt", Since: "2026-11-01T00:00:00Z", Filters: map[string]string{"zoneId": "z1"},
+		Bucket:    "day",
+		TimeField: "occurredAt",
+		Since:     "2026-11-01T00:00:00Z",
+		Filters:   map[string]string{"zoneId": "z1"},
 	})
 	require.NoError(t, err)
-	require.Equal(t, "SELECT toDateTime(toStartOfDay(occurred_at), 'UTC') AS bucket, toFloat64(count()) AS m0 FROM t "+
-		"WHERE 1 = 1 AND zone_id = ? AND occurred_at >= fromUnixTimestamp64Milli(?, 'UTC') GROUP BY bucket ORDER BY bucket ASC LIMIT 100", plan.SQL)
+	require.Equal(
+		t,
+		"SELECT toDateTime(toStartOfDay(occurred_at), 'UTC') AS bucket, toFloat64(count()) AS m0 FROM t "+
+			"WHERE 1 = 1 AND zone_id = ? AND occurred_at >= fromUnixTimestamp64Milli(?, 'UTC') GROUP BY bucket ORDER BY bucket ASC LIMIT 100",
+		plan.SQL,
+	)
 	require.Equal(t, []string{"count"}, plan.Metrics)
 
-	plan, err = PlanAggregate("t", scoped, AggregateQuery{GroupBy: "sourceIp", Metrics: []string{"count", "count:triggeredByName"}, Limit: 10})
+	plan, err = PlanAggregate("t", scoped, AggregateQuery{
+		GroupBy: "sourceIp",
+		Metrics: []string{"count", "count:triggeredByName"},
+		Limit:   10,
+	})
 	require.NoError(t, err)
-	require.Contains(t, plan.SQL, "source_ip AS grp, toFloat64(count()) AS m0, toFloat64(countIf(triggered_by_name != '')) AS m1")
+	require.Contains(
+		t,
+		plan.SQL,
+		"source_ip AS grp, toFloat64(count()) AS m0, toFloat64(countIf(triggered_by_name != '')) AS m1",
+	)
 	require.Contains(t, plan.SQL, "GROUP BY grp ORDER BY m0 DESC LIMIT 10")
 	require.Equal(t, []string{"count", "count_triggeredByName"}, plan.Metrics)
 
@@ -106,7 +144,11 @@ func TestEveryReadIsBoundedByItsScope(t *testing.T) {
 	// The statement always starts from a condition, whatever else is asked.
 	stmt, err := PlanGet("t", scoped, uuid.MustParse("00000000-0000-0000-0000-000000000009"))
 	require.NoError(t, err)
-	require.Equal(t, "SELECT "+SelectColumns+" FROM t WHERE 1 = 1 AND id = toUUID(?) LIMIT 1", stmt.SQL)
+	require.Equal(
+		t,
+		"SELECT "+SelectColumns+" FROM t WHERE 1 = 1 AND id = toUUID(?) LIMIT 1",
+		stmt.SQL,
+	)
 	require.Equal(t, []any{"00000000-0000-0000-0000-000000000009"}, stmt.Args)
 
 	// The zero scope bounds nothing, so every read refuses it.
@@ -147,7 +189,11 @@ func TestAScopeWithNothingLeftToSeeNeverBecomesAQuery(t *testing.T) {
 	none := scoped.Limit("zone")
 	list, err := PlanList("t", none, ListQuery{})
 	require.NoError(t, err)
-	require.True(t, list.Empty, "an empty limit is closed: the answer is empty without asking the store")
+	require.True(
+		t,
+		list.Empty,
+		"an empty limit is closed: the answer is empty without asking the store",
+	)
 	agg, err := PlanAggregate("t", scoped.Limit("zone", "z1").Limit("zone", "z2"), AggregateQuery{})
 	require.NoError(t, err)
 	require.True(t, agg.Empty)
@@ -158,5 +204,10 @@ func TestAScopeWithNothingLeftToSeeNeverBecomesAQuery(t *testing.T) {
 
 func TestALimitOnADimensionTheStoreCannotFilterIsRefused(t *testing.T) {
 	_, err := PlanList("t", scoped.Limit("account", "a1"), ListQuery{})
-	require.ErrorAs(t, err, new(*InvalidQueryError), "a limit that cannot be applied is a hole, not something to skip")
+	require.ErrorAs(
+		t,
+		err,
+		new(*InvalidQueryError),
+		"a limit that cannot be applied is a hole, not something to skip",
+	)
 }

@@ -25,7 +25,12 @@ func newZones(t *testing.T) (action.Backend, *actionmock.Backend) {
 }
 
 func testRC() *permission.RequestContext {
-	return &permission.RequestContext{TenantID: uuid.NewString(), UserID: uuid.NewString(), Roles: []string{"admin"}, HasRoles: true}
+	return &permission.RequestContext{
+		TenantID: uuid.NewString(),
+		UserID:   uuid.NewString(),
+		Roles:    []string{"admin"},
+		HasRoles: true,
+	}
 }
 
 func obj(t *testing.T, pairs map[string]any) action.Object {
@@ -52,7 +57,13 @@ func TestCreateZoneReusesTheExistingDomainForItsApex(t *testing.T) {
 		return string(data["domainId"]) == `"`+domainID.String()+`"`
 	}), rc, (*string)(nil)).Return(action.Record{ID: uuid.New()}, nil)
 
-	_, err := g.Create(context.Background(), "waf.zones", obj(t, map[string]any{"hostname": "shop.example.com"}), rc, nil)
+	_, err := g.Create(
+		context.Background(),
+		"waf.zones",
+		obj(t, map[string]any{"hostname": "shop.example.com"}),
+		rc,
+		nil,
+	)
 	require.NoError(t, err)
 }
 
@@ -67,14 +78,22 @@ func TestCreateZoneUnderAVerifiedDomainStartsVerified(t *testing.T) {
 	expectDefaultAccount(inner, rc)
 	domainID := uuid.New()
 
-	inner.EXPECT().List(mock.Anything, "waf.domains", mock.Anything, rc).Return(action.ListResult{Data: []action.Record{{
-		ID: domainID, Data: obj(t, map[string]any{"verificationStatus": "verified"}),
-	}}}, nil)
+	inner.EXPECT().
+		List(mock.Anything, "waf.domains", mock.Anything, rc).
+		Return(action.ListResult{Data: []action.Record{{
+			ID: domainID, Data: obj(t, map[string]any{"verificationStatus": "verified"}),
+		}}}, nil)
 	inner.EXPECT().Create(mock.Anything, "waf.zones", mock.MatchedBy(func(data action.Object) bool {
 		return string(data["verificationStatus"]) == `"verified"`
 	}), rc, (*string)(nil)).Return(action.Record{ID: uuid.New()}, nil)
 
-	_, err := g.Create(context.Background(), "waf.zones", obj(t, map[string]any{"hostname": "www.example.com"}), rc, nil)
+	_, err := g.Create(
+		context.Background(),
+		"waf.zones",
+		obj(t, map[string]any{"hostname": "www.example.com"}),
+		rc,
+		nil,
+	)
 	require.NoError(t, err)
 }
 
@@ -83,15 +102,23 @@ func TestCreateZoneUnderAnUnverifiedDomainDoesNotMarkItVerified(t *testing.T) {
 	rc := testRC()
 	expectDefaultAccount(inner, rc)
 
-	inner.EXPECT().List(mock.Anything, "waf.domains", mock.Anything, rc).Return(action.ListResult{Data: []action.Record{{
-		ID: uuid.New(), Data: obj(t, map[string]any{"verificationStatus": "unverified"}),
-	}}}, nil)
+	inner.EXPECT().
+		List(mock.Anything, "waf.domains", mock.Anything, rc).
+		Return(action.ListResult{Data: []action.Record{{
+			ID: uuid.New(), Data: obj(t, map[string]any{"verificationStatus": "unverified"}),
+		}}}, nil)
 	inner.EXPECT().Create(mock.Anything, "waf.zones", mock.MatchedBy(func(data action.Object) bool {
 		_, set := data["verificationStatus"]
 		return !set
 	}), rc, (*string)(nil)).Return(action.Record{ID: uuid.New()}, nil)
 
-	_, err := g.Create(context.Background(), "waf.zones", obj(t, map[string]any{"hostname": "www.example.com"}), rc, nil)
+	_, err := g.Create(
+		context.Background(),
+		"waf.zones",
+		obj(t, map[string]any{"hostname": "www.example.com"}),
+		rc,
+		nil,
+	)
 	require.NoError(t, err)
 }
 
@@ -101,15 +128,26 @@ func TestCreateZoneCreatesAnUnverifiedDomainWhenNoneExists(t *testing.T) {
 	expectDefaultAccount(inner, rc)
 	newDomainID := uuid.New()
 
-	inner.EXPECT().List(mock.Anything, "waf.domains", mock.Anything, rc).Return(action.ListResult{Data: []action.Record{}}, nil)
-	inner.EXPECT().Create(mock.Anything, "waf.domains", mock.MatchedBy(func(data action.Object) bool {
-		return string(data["apexDomain"]) == `"example.com"` && string(data["verificationStatus"]) == `"unverified"`
-	}), rc, (*string)(nil)).Return(action.Record{ID: newDomainID}, nil)
+	inner.EXPECT().
+		List(mock.Anything, "waf.domains", mock.Anything, rc).
+		Return(action.ListResult{Data: []action.Record{}}, nil)
+	inner.EXPECT().
+		Create(mock.Anything, "waf.domains", mock.MatchedBy(func(data action.Object) bool {
+			return string(data["apexDomain"]) == `"example.com"` &&
+				string(data["verificationStatus"]) == `"unverified"`
+		}), rc, (*string)(nil)).
+		Return(action.Record{ID: newDomainID}, nil)
 	inner.EXPECT().Create(mock.Anything, "waf.zones", mock.MatchedBy(func(data action.Object) bool {
 		return string(data["domainId"]) == `"`+newDomainID.String()+`"`
 	}), rc, (*string)(nil)).Return(action.Record{ID: uuid.New()}, nil)
 
-	_, err := g.Create(context.Background(), "waf.zones", obj(t, map[string]any{"hostname": "example.com"}), rc, nil)
+	_, err := g.Create(
+		context.Background(),
+		"waf.zones",
+		obj(t, map[string]any{"hostname": "example.com"}),
+		rc,
+		nil,
+	)
 	require.NoError(t, err)
 }
 
@@ -119,7 +157,13 @@ func TestCreateZoneSurfacesADomainLookupFailureAsIs(t *testing.T) {
 	inner.EXPECT().List(mock.Anything, "waf.domains", mock.Anything, rc).
 		Return(action.ListResult{}, action.NewError(403, "forbidden", ""))
 
-	_, err := g.Create(context.Background(), "waf.zones", obj(t, map[string]any{"hostname": "example.com"}), rc, nil)
+	_, err := g.Create(
+		context.Background(),
+		"waf.zones",
+		obj(t, map[string]any{"hostname": "example.com"}),
+		rc,
+		nil,
+	)
 	se, ok := action.AsError(err)
 	require.True(t, ok, "got %v", err)
 	assert.EqualValues(t, 403, se.Status)
@@ -148,7 +192,10 @@ func TestDeleteZoneIsBlockedByWhatStillReferencesIt(t *testing.T) {
 			if entity == blocking {
 				result.Data = []action.Record{{ID: uuid.New()}}
 			}
-			inner.EXPECT().List(mock.Anything, entity, mock.Anything, rc).Return(result, nil).Maybe()
+			inner.EXPECT().
+				List(mock.Anything, entity, mock.Anything, rc).
+				Return(result, nil).
+				Maybe()
 		}
 
 		_, err := g.Delete(context.Background(), "waf.zones", uuid.New(), 1, rc, nil)
@@ -164,8 +211,12 @@ func TestDeleteZoneGoesThroughWhenNothingReferencesIt(t *testing.T) {
 	g, inner := newZones(t)
 	rc := testRC()
 	id := uuid.New()
-	inner.EXPECT().List(mock.Anything, mock.Anything, mock.Anything, rc).Return(action.ListResult{}, nil)
-	inner.EXPECT().Delete(mock.Anything, "waf.zones", id, int32(1), rc, (*string)(nil)).Return(action.Record{ID: id}, nil)
+	inner.EXPECT().
+		List(mock.Anything, mock.Anything, mock.Anything, rc).
+		Return(action.ListResult{}, nil)
+	inner.EXPECT().
+		Delete(mock.Anything, "waf.zones", id, int32(1), rc, (*string)(nil)).
+		Return(action.Record{ID: id}, nil)
 
 	_, err := g.Delete(context.Background(), "waf.zones", id, 1, rc, nil)
 	require.NoError(t, err)

@@ -43,7 +43,10 @@ func effectKey(entity string, data action.Object) string {
 
 func hasTemporary(snap versions.Snapshot, entity, key string) bool {
 	for _, item := range snap[entity] {
-		if expires, _ := jx.AsString(item.Data[model.FieldExpiresAt]); expires != "" && effectKey(entity, item.Data) == key {
+		if expires, _ := jx.AsString(
+			item.Data[model.FieldExpiresAt],
+		); expires != "" &&
+			effectKey(entity, item.Data) == key {
 			return true
 		}
 	}
@@ -53,7 +56,14 @@ func hasTemporary(snap versions.Snapshot, entity, key string) bool {
 // renewsTemporaryRule says whether a new temporary rule repeats one the zone already has, or had in
 // the last maxEmergencyRuleLife: adding it again directly would extend a measure that has to go the
 // normal way. Global records keep no history, so only the ones that still exist are seen.
-func renewsTemporaryRule(ctx context.Context, backend action.Backend, zoneID uuid.UUID, entity string, data action.Object, rc *permission.RequestContext) (bool, error) {
+func renewsTemporaryRule(
+	ctx context.Context,
+	backend action.Backend,
+	zoneID uuid.UUID,
+	entity string,
+	data action.Object,
+	rc *permission.RequestContext,
+) (bool, error) {
 	key := effectKey(entity, data)
 	if key == "" {
 		return false, nil
@@ -66,7 +76,13 @@ func renewsTemporaryRule(ctx context.Context, backend action.Backend, zoneID uui
 	if zoneID == uuid.Nil {
 		return false, nil
 	}
-	recent, err := versions.SnapshotsSince(ctx, backend, zoneID, time.Now().Add(-maxEmergencyRuleLife), rc)
+	recent, err := versions.SnapshotsSince(
+		ctx,
+		backend,
+		zoneID,
+		time.Now().Add(-maxEmergencyRuleLife),
+		rc,
+	)
 	if err != nil {
 		return false, err
 	}

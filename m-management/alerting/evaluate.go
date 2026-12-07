@@ -13,9 +13,19 @@ import (
 
 // Evaluate is the action waf.alert_policies.evaluate — every enabled AlertPolicy, evaluated against
 // the recent event stream, counted PER ZONE (never summed across zones).
-func (s Service) Evaluate(ctx context.Context, rc *permission.RequestContext) (map[string]any, error) {
+func (s Service) Evaluate(
+	ctx context.Context,
+	rc *permission.RequestContext,
+) (map[string]any, error) {
 	cfg, state := s.Cfg, s.State
-	policies, err := listRecords(ctx, s.Records, model.AlertPolicies, [][2]string{{model.FieldEnabled, "true"}}, recordScanLimit, rc)
+	policies, err := listRecords(
+		ctx,
+		s.Records,
+		model.AlertPolicies,
+		[][2]string{{model.FieldEnabled, "true"}},
+		recordScanLimit,
+		rc,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -26,7 +36,14 @@ func (s Service) Evaluate(ctx context.Context, rc *permission.RequestContext) (m
 			widest = m
 		}
 	}
-	events, err := recentEvents(ctx, cfg, state, rc, nil, time.Now().UTC().Add(-time.Duration(widest)*time.Minute))
+	events, err := recentEvents(
+		ctx,
+		cfg,
+		state,
+		rc,
+		nil,
+		time.Now().UTC().Add(-time.Duration(widest)*time.Minute),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +80,14 @@ func (s Service) Evaluate(ctx context.Context, rc *permission.RequestContext) (m
 				return nil, err
 			}
 			delivered, detail := cfg.deliver(ctx, channels, payload)
-			notificationID, err := recordNotification(ctx, s.Records, rc, policy, channelName(channels), delivered)
+			notificationID, err := recordNotification(
+				ctx,
+				s.Records,
+				rc,
+				policy,
+				channelName(channels),
+				delivered,
+			)
 			if err != nil {
 				return nil, err
 			}
@@ -84,7 +108,11 @@ func (s Service) Evaluate(ctx context.Context, rc *permission.RequestContext) (m
 // Test is the action waf.alert_policies.test — the "Send test alert" button. Runs
 // the real delivery path and writes a real AlertNotification, because a test that takes a
 // different path than production proves nothing about production.
-func (s Service) Test(ctx context.Context, rc *permission.RequestContext, id uuid.UUID) (map[string]any, error) {
+func (s Service) Test(
+	ctx context.Context,
+	rc *permission.RequestContext,
+	id uuid.UUID,
+) (map[string]any, error) {
 	cfg, state := s.Cfg, s.State
 	// The policy is read as the caller: one they may not read is not theirs to test.
 	getResult, err := s.Records.Get(ctx, model.AlertPolicies, id, rc)
@@ -103,9 +131,20 @@ func (s Service) Test(ctx context.Context, rc *permission.RequestContext, id uui
 		return nil, err
 	}
 	delivered, detail := cfg.deliver(ctx, channels, payload)
-	notificationID, err := recordNotification(ctx, s.Records, rc, policy, channelName(channels), delivered)
+	notificationID, err := recordNotification(
+		ctx,
+		s.Records,
+		rc,
+		policy,
+		channelName(channels),
+		delivered,
+	)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"notificationId": notificationID, "delivered": delivered, "detail": detail}, nil
+	return map[string]any{
+		"notificationId": notificationID,
+		"delivered":      delivered,
+		"detail":         detail,
+	}, nil
 }

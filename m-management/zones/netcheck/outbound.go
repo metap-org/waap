@@ -45,6 +45,9 @@ func (c Config) resolveAddrs(ctx context.Context, host string) ([]netip.Addr, er
 // when set.
 func (c Config) outboundClient(timeout time.Duration, serverName string) *http.Client {
 	return safehttp.NewClient(safehttp.Options{
-		Timeout: timeout, ServerName: serverName, AllowPrivate: c.AllowPrivateTargets, Resolve: c.resolveAddrs,
+		Timeout:      timeout,
+		ServerName:   serverName,
+		AllowPrivate: c.AllowPrivateTargets,
+		Resolve:      c.resolveAddrs,
 	})
 }

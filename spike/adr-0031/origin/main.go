@@ -65,10 +65,18 @@ func main() {
 			return
 		}
 		defer c.Close()
-		rw.WriteString("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
+		rw.WriteString(
+			"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n",
+		)
 		rw.Flush()
 		io.Copy(c, rw)
 	})
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("origin ok")) })
-	log.Fatal((&http.Server{Addr: *addr, Handler: mux}).ListenAndServe())
+	mux.HandleFunc(
+		"/",
+		func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("origin ok")) },
+	)
+	log.Fatal((&http.Server{
+		Addr:    *addr,
+		Handler: mux,
+	}).ListenAndServe())
 }

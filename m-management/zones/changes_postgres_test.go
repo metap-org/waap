@@ -46,9 +46,19 @@ func newChangeFixture(t *testing.T) *changeFixture {
 	state, _ := newTestState(t, pool, registry)
 
 	f := &changeFixture{
-		t: t, state: state, pool: pool, ctx: context.Background(), backend: zones.Guarded(state.Crud, nil, state.Router),
-		admin: adminContext(tenantID, userID), second: adminContext(tenantID, secondID),
-		viewer: &permission.RequestContext{TenantID: tenantID.String(), UserID: uuid.NewString(), Roles: []string{"viewer"}, HasRoles: true},
+		t:       t,
+		state:   state,
+		pool:    pool,
+		ctx:     context.Background(),
+		backend: zones.Guarded(state.Crud, nil, state.Router),
+		admin:   adminContext(tenantID, userID),
+		second:  adminContext(tenantID, secondID),
+		viewer: &permission.RequestContext{
+			TenantID: tenantID.String(),
+			UserID:   uuid.NewString(),
+			Roles:    []string{"viewer"},
+			HasRoles: true,
+		},
 	}
 	apex := freshApex(t)
 	t.Cleanup(func() {
@@ -56,7 +66,12 @@ func newChangeFixture(t *testing.T) *changeFixture {
 	})
 	var err error
 	f.zone, err = f.backend.Create(f.ctx, "waf.zones", action.Object{
-		"hostname": jsonMarshal(t, "shop."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor"),
+		"hostname": jsonMarshal(
+			t,
+			"shop."+apex,
+		),
+		"originAddress":  jsonMarshal(t, "1.2.3.4"),
+		"protectionMode": jsonMarshal(t, "monitor"),
 	}, f.admin, nil)
 	require.NoError(t, err)
 	f.account = uuid.MustParse(jsonString0(f.zone.Data["accountId"]))
@@ -67,20 +82,36 @@ func (f *changeFixture) control(mode string) {
 	f.t.Helper()
 	got, err := f.backend.Get(f.ctx, "waf.accounts", f.account, f.admin)
 	require.NoError(f.t, err)
-	_, err = f.backend.Update(f.ctx, "waf.accounts", f.account, got.Record.Version, action.Object{"changeControl": jsonMarshal(f.t, mode)}, f.admin, nil)
+	_, err = f.backend.Update(
+		f.ctx,
+		"waf.accounts",
+		f.account,
+		got.Record.Version,
+		action.Object{"changeControl": jsonMarshal(f.t, mode)},
+		f.admin,
+		nil,
+	)
 	require.NoError(f.t, err)
 }
 
 // changeService is the change request service the way routes.go builds it, over the fixture's backend.
 func (f *changeFixture) changeService() changes.Service {
 	return changes.Service{
-		Records: f.state.Crud, Policy: f.backend, Permissions: f.state.Permissions,
-		Locks: f.state.Router, Sink: action.NewSink(f.state.Router),
+		Records:     f.state.Crud,
+		Policy:      f.backend,
+		Permissions: f.state.Permissions,
+		Locks:       f.state.Router,
+		Sink:        action.NewSink(f.state.Router),
 	}
 }
 
 // invoke calls the change action name as rc, with input as the client would send it.
-func (f *changeFixture) invoke(entity, name string, id uuid.UUID, rc *permission.RequestContext, input any) (changes.Outcome, error) {
+func (f *changeFixture) invoke(
+	entity, name string,
+	id uuid.UUID,
+	rc *permission.RequestContext,
+	input any,
+) (changes.Outcome, error) {
 	f.t.Helper()
 	raw := []byte("{}")
 	if input != nil {
@@ -111,26 +142,48 @@ func (f *changeFixture) invoke(entity, name string, id uuid.UUID, rc *permission
 		var in changes.DecideInput
 		into(&in)
 		status, err := svc.Reject(f.ctx, rc, id, in)
-		return changes.Outcome{ID: status.ID, Status: status.Status}, err
+		return changes.Outcome{
+			ID:     status.ID,
+			Status: status.Status,
+		}, err
 	case model.ActionCancelChange:
 		status, err := svc.Cancel(f.ctx, rc, id)
-		return changes.Outcome{ID: status.ID, Status: status.Status}, err
+		return changes.Outcome{
+			ID:     status.ID,
+			Status: status.Status,
+		}, err
 	}
 	f.t.Fatalf("no change action %s on %s", name, entity)
 	return changes.Outcome{}, nil
 }
 
-func (f *changeFixture) propose(rc *permission.RequestContext, ops ...map[string]any) (changes.Outcome, error) {
-	return f.invoke("waf.zones", "createChangeRequest", f.zone.ID, rc, map[string]any{"title": "Block a source", "operations": ops})
+func (f *changeFixture) propose(
+	rc *permission.RequestContext,
+	ops ...map[string]any,
+) (changes.Outcome, error) {
+	return f.invoke(
+		"waf.zones",
+		"createChangeRequest",
+		f.zone.ID,
+		rc,
+		map[string]any{"title": "Block a source", "operations": ops},
+	)
 }
 
-func (f *changeFixture) act(name, id string, rc *permission.RequestContext, input any) (changes.Outcome, error) {
+func (f *changeFixture) act(
+	name, id string,
+	rc *permission.RequestContext,
+	input any,
+) (changes.Outcome, error) {
 	return f.invoke("waf.change_requests", name, uuid.MustParse(id), rc, input)
 }
 
 func (f *changeFixture) records(entity string) []action.Record {
 	f.t.Helper()
-	res, err := f.backend.List(f.ctx, entity, query.ListInput{Limit: 50, Filters: [][2]string{{"zoneId", f.zone.ID.String()}}}, f.admin)
+	res, err := f.backend.List(f.ctx, entity, query.ListInput{
+		Limit:   50,
+		Filters: [][2]string{{"zoneId", f.zone.ID.String()}},
+	}, f.admin)
 	require.NoError(f.t, err)
 	return res.Data
 }
@@ -143,7 +196,11 @@ func (f *changeFixture) changeRequest(id string) action.Record {
 }
 
 func blockOp(ip string) map[string]any {
-	return map[string]any{"op": "create", "entity": "waf.ip_access_lists", "data": map[string]any{"type": "blacklist", "value": ip, "enabled": true}}
+	return map[string]any{
+		"op":     "create",
+		"entity": "waf.ip_access_lists",
+		"data":   map[string]any{"type": "blacklist", "value": ip, "enabled": true},
+	}
 }
 
 func code(t *testing.T, err error) string {
@@ -192,7 +249,12 @@ func TestChangeRequestChangesNothingUntilItIsApproved(t *testing.T) {
 	assert.Equal(t, "approved", jsonString0(cr.Data["decision"]))
 	zone, err := f.backend.Get(f.ctx, "waf.zones", f.zone.ID, f.admin)
 	require.NoError(t, err)
-	assert.JSONEq(t, "false", string(orFalse(zone.Record.Data["hasConfig"])), "an IP entry alone is not configuration")
+	assert.JSONEq(
+		t,
+		"false",
+		string(orFalse(zone.Record.Data["hasConfig"])),
+		"an IP entry alone is not configuration",
+	)
 
 	_, err = f.act("approve", draft.ID, f.second, nil)
 	assert.Equal(t, "change_request_state", code(t, err), "published once")
@@ -216,7 +278,12 @@ func TestFourEyesNeedsSomeoneElse(t *testing.T) {
 	_, err = f.act("approve", draft.ID, f.admin, nil)
 	assert.Equal(t, "self_approval_refused", code(t, err))
 	// Nor by rewriting someone else's change and approving it: only the author may.
-	_, err = f.act("revise", draft.ID, f.second, map[string]any{"operations": []any{blockOp("203.0.113.9")}})
+	_, err = f.act(
+		"revise",
+		draft.ID,
+		f.second,
+		map[string]any{"operations": []any{blockOp("203.0.113.9")}},
+	)
 	assert.Equal(t, "forbidden", code(t, err))
 	assert.Empty(t, f.records("waf.ip_access_lists"))
 
@@ -269,12 +336,21 @@ func TestABadChangeStaysADraftWithTheReason(t *testing.T) {
 	assert.False(t, draft.Check.OK)
 	require.NotNil(t, draft.Check.Error)
 	assert.Equal(t, 1, draft.Check.Error.Operation)
-	assert.Empty(t, f.records("waf.ip_access_lists"), "the operation before the bad one is rolled back too")
+	assert.Empty(
+		t,
+		f.records("waf.ip_access_lists"),
+		"the operation before the bad one is rolled back too",
+	)
 
 	_, err = f.act("submit", draft.ID, f.admin, nil)
 	assert.Equal(t, "change_request_not_ready", code(t, err))
 
-	_, err = f.act("revise", draft.ID, f.admin, map[string]any{"operations": []any{blockOp("203.0.113.5")}})
+	_, err = f.act(
+		"revise",
+		draft.ID,
+		f.admin,
+		map[string]any{"operations": []any{blockOp("203.0.113.5")}},
+	)
 	require.NoError(t, err)
 	_, err = f.act("submit", draft.ID, f.admin, nil)
 	require.NoError(t, err)
@@ -306,7 +382,15 @@ func TestChangeRequestsAreNotWritableDirectly(t *testing.T) {
 	draft, err := f.propose(f.admin, blockOp("203.0.113.5"))
 	require.NoError(t, err)
 	cr := f.changeRequest(draft.ID)
-	_, err = f.backend.Update(f.ctx, "waf.change_requests", cr.ID, cr.Version, action.Object{"status": jsonMarshal(t, "pendingReview")}, f.admin, nil)
+	_, err = f.backend.Update(
+		f.ctx,
+		"waf.change_requests",
+		cr.ID,
+		cr.Version,
+		action.Object{"status": jsonMarshal(t, "pendingReview")},
+		f.admin,
+		nil,
+	)
 	assert.Equal(t, "forbidden", code(t, err))
 	_, err = f.backend.Create(f.ctx, "waf.change_requests", cr.Data, f.admin, nil)
 	assert.Equal(t, "forbidden", code(t, err))
@@ -318,7 +402,12 @@ func TestUnderChangeControlOnlyEmergencyRulesAreWrittenDirectly(t *testing.T) {
 	f := newChangeFixture(t)
 	zoneID := jsonMarshal(t, f.zone.ID.String())
 	entry := func(typ, ip string, life time.Duration) action.Object {
-		data := action.Object{"zoneId": zoneID, "type": jsonMarshal(t, typ), "value": jsonMarshal(t, ip), "enabled": jsonMarshal(t, true)}
+		data := action.Object{
+			"zoneId":  zoneID,
+			"type":    jsonMarshal(t, typ),
+			"value":   jsonMarshal(t, ip),
+			"enabled": jsonMarshal(t, true),
+		}
 		if life != 0 {
 			data["expiresAt"] = jsonMarshal(t, time.Now().Add(life).UTC().Format(time.RFC3339))
 		}
@@ -343,18 +432,47 @@ func TestUnderChangeControlOnlyEmergencyRulesAreWrittenDirectly(t *testing.T) {
 	temporary, err := create(entry("blacklist", "203.0.113.8", 24*time.Hour))
 	require.NoError(t, err)
 
-	_, err = f.backend.Update(f.ctx, "waf.ip_access_lists", temporary.ID, temporary.Version,
-		action.Object{"expiresAt": jsonMarshal(t, time.Now().Add(48*time.Hour).UTC().Format(time.RFC3339))}, f.admin, nil)
+	_, err = f.backend.Update(
+		f.ctx,
+		"waf.ip_access_lists",
+		temporary.ID,
+		temporary.Version,
+		action.Object{
+			"expiresAt": jsonMarshal(t, time.Now().Add(48*time.Hour).UTC().Format(time.RFC3339)),
+		},
+		f.admin,
+		nil,
+	)
 	assert.Equal(t, "change_request_required", code(t, err), "extending is not an emergency")
-	_, err = f.backend.Delete(f.ctx, "waf.ip_access_lists", permanent.ID, permanent.Version, f.admin, nil)
+	_, err = f.backend.Delete(
+		f.ctx,
+		"waf.ip_access_lists",
+		permanent.ID,
+		permanent.Version,
+		f.admin,
+		nil,
+	)
 	assert.Equal(t, "change_request_required", code(t, err))
-	_, err = f.backend.Delete(f.ctx, "waf.ip_access_lists", temporary.ID, temporary.Version, f.admin, nil)
+	_, err = f.backend.Delete(
+		f.ctx,
+		"waf.ip_access_lists",
+		temporary.ID,
+		temporary.Version,
+		f.admin,
+		nil,
+	)
 	require.NoError(t, err, "a temporary rule may be lifted")
 
 	// Through a change request, an update and a delete of a permanent entry go in together.
-	draft, err := f.propose(f.admin,
-		map[string]any{"op": "delete", "entity": "waf.ip_access_lists", "id": permanent.ID.String()},
-		blockOp("203.0.113.9"))
+	draft, err := f.propose(
+		f.admin,
+		map[string]any{
+			"op":     "delete",
+			"entity": "waf.ip_access_lists",
+			"id":     permanent.ID.String(),
+		},
+		blockOp("203.0.113.9"),
+	)
 	require.NoError(t, err)
 	require.True(t, draft.Check.OK, "%+v", draft.Check)
 	_, err = f.act("submit", draft.ID, f.admin, nil)
@@ -405,22 +523,41 @@ func TestSecurityAnalystsRunAFourEyesChange(t *testing.T) {
 	read := []permission.RoleActionGrant{{Role: "security_analyst", HasRole: true, Action: "read"}}
 	write := append([]permission.RoleActionGrant{}, read...)
 	for _, a := range []string{"create", "update", "delete"} {
-		write = append(write, permission.RoleActionGrant{Role: "security_analyst", HasRole: true, Action: a})
+		write = append(write, permission.RoleActionGrant{
+			Role:    "security_analyst",
+			HasRole: true,
+			Action:  a,
+		})
 	}
 	for entity, grants := range map[string][]permission.RoleActionGrant{
 		"waf.zones": read, "waf.accounts": read, "waf.policy_versions": read, "waf.change_requests": read,
 		"waf.ddos_policies": write, "waf.firewall_rules": write, "waf.ip_access_lists": write,
 	} {
-		_, err := f.state.Permissions.SyncBasicPolicies(f.ctx, uuid.MustParse(f.admin.TenantID), entity, grants, nil)
+		_, err := f.state.Permissions.SyncBasicPolicies(
+			f.ctx,
+			uuid.MustParse(f.admin.TenantID),
+			entity,
+			grants,
+			nil,
+		)
 		require.NoError(t, err, entity)
 	}
 	analyst := func() *permission.RequestContext {
-		return &permission.RequestContext{TenantID: f.admin.TenantID, UserID: uuid.NewString(), Roles: []string{"security_analyst"}, HasRoles: true}
+		return &permission.RequestContext{
+			TenantID: f.admin.TenantID,
+			UserID:   uuid.NewString(),
+			Roles:    []string{"security_analyst"},
+			HasRoles: true,
+		}
 	}
 	author, approver := analyst(), analyst()
 
 	rule := map[string]any{"op": "create", "entity": "waf.firewall_rules", "data": map[string]any{
-		"name": "Block admin", "priority": 10, "ruleType": "waf", "action": "block", "enabled": true,
+		"name":           "Block admin",
+		"priority":       10,
+		"ruleType":       "waf",
+		"action":         "block",
+		"enabled":        true,
 		"matchCondition": map[string]any{"field": "uri.path", "op": "contains", "value": "/admin"},
 	}}
 	draft, err := f.propose(author, rule)
@@ -442,20 +579,40 @@ func TestSecurityAnalystsRunAFourEyesChange(t *testing.T) {
 func TestGlobalRulesAreUnderTheStrictestAccount(t *testing.T) {
 	f := newChangeFixture(t)
 	entry := func(ip string) action.Object {
-		return action.Object{"type": jsonMarshal(t, "blacklist"), "value": jsonMarshal(t, ip), "enabled": jsonMarshal(t, true)}
+		return action.Object{
+			"type":    jsonMarshal(t, "blacklist"),
+			"value":   jsonMarshal(t, ip),
+			"enabled": jsonMarshal(t, true),
+		}
 	}
 	global := func() []action.Record {
-		res, err := f.backend.List(f.ctx, "waf.ip_access_lists", query.ListInput{Limit: 50, Filters: [][2]string{{"zoneId", ""}}}, f.admin)
+		res, err := f.backend.List(f.ctx, "waf.ip_access_lists", query.ListInput{
+			Limit:   50,
+			Filters: [][2]string{{"zoneId", ""}},
+		}, f.admin)
 		require.NoError(t, err)
 		return res.Data
 	}
-	permanent, err := f.backend.Create(f.ctx, "waf.ip_access_lists", entry("198.51.100.1"), f.admin, nil)
+	permanent, err := f.backend.Create(
+		f.ctx,
+		"waf.ip_access_lists",
+		entry("198.51.100.1"),
+		f.admin,
+		nil,
+	)
 	require.NoError(t, err, "off: written directly")
 	f.control("fourEyes")
 
 	_, err = f.backend.Create(f.ctx, "waf.ip_access_lists", entry("198.51.100.2"), f.admin, nil)
 	assert.Equal(t, "change_request_required", code(t, err))
-	_, err = f.backend.Delete(f.ctx, "waf.ip_access_lists", permanent.ID, permanent.Version, f.admin, nil)
+	_, err = f.backend.Delete(
+		f.ctx,
+		"waf.ip_access_lists",
+		permanent.ID,
+		permanent.Version,
+		f.admin,
+		nil,
+	)
 	assert.Equal(t, "change_request_required", code(t, err))
 	// Nor by taking a zone's rule out of its zone.
 	zoned := entry("198.51.100.3")
@@ -463,11 +620,25 @@ func TestGlobalRulesAreUnderTheStrictestAccount(t *testing.T) {
 	zoned["expiresAt"] = jsonMarshal(t, time.Now().Add(time.Hour).UTC().Format(time.RFC3339))
 	temporary, err := f.backend.Create(f.ctx, "waf.ip_access_lists", zoned, f.admin, nil)
 	require.NoError(t, err)
-	_, err = f.backend.Update(f.ctx, "waf.ip_access_lists", temporary.ID, temporary.Version, action.Object{"zoneId": json.RawMessage("null")}, f.admin, nil)
+	_, err = f.backend.Update(
+		f.ctx,
+		"waf.ip_access_lists",
+		temporary.ID,
+		temporary.Version,
+		action.Object{"zoneId": json.RawMessage("null")},
+		f.admin,
+		nil,
+	)
 	assert.Equal(t, "change_request_required", code(t, err))
 
 	propose := func(ops ...map[string]any) (changes.Outcome, error) {
-		return f.invoke("waf.change_requests", "createGlobalChangeRequest", uuid.Nil, f.admin, map[string]any{"title": "Block everywhere", "operations": ops})
+		return f.invoke(
+			"waf.change_requests",
+			"createGlobalChangeRequest",
+			uuid.Nil,
+			f.admin,
+			map[string]any{"title": "Block everywhere", "operations": ops},
+		)
 	}
 	// A global change cannot reach into a zone.
 	into := blockOp("198.51.100.4")
@@ -476,7 +647,14 @@ func TestGlobalRulesAreUnderTheStrictestAccount(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, bad.Check.OK)
 
-	draft, err := propose(blockOp("198.51.100.5"), map[string]any{"op": "delete", "entity": "waf.ip_access_lists", "id": permanent.ID.String()})
+	draft, err := propose(
+		blockOp("198.51.100.5"),
+		map[string]any{
+			"op":     "delete",
+			"entity": "waf.ip_access_lists",
+			"id":     permanent.ID.String(),
+		},
+	)
 	require.NoError(t, err)
 	require.True(t, draft.Check.OK, "%+v %+v", draft.Check, draft.Check.Error)
 	assert.Empty(t, draft.Check.Findings)
@@ -486,13 +664,28 @@ func TestGlobalRulesAreUnderTheStrictestAccount(t *testing.T) {
 
 	_, err = f.act("approve", draft.ID, f.admin, nil)
 	assert.Equal(t, "self_approval_refused", code(t, err))
-	analyst := &permission.RequestContext{TenantID: f.admin.TenantID, UserID: uuid.NewString(), Roles: []string{"security_analyst"}, HasRoles: true}
+	analyst := &permission.RequestContext{
+		TenantID: f.admin.TenantID,
+		UserID:   uuid.NewString(),
+		Roles:    []string{"security_analyst"},
+		HasRoles: true,
+	}
 	grants := []permission.RoleActionGrant{}
 	for _, a := range []string{"read", "create", "update", "delete"} {
-		grants = append(grants, permission.RoleActionGrant{Role: "security_analyst", HasRole: true, Action: a})
+		grants = append(grants, permission.RoleActionGrant{
+			Role:    "security_analyst",
+			HasRole: true,
+			Action:  a,
+		})
 	}
 	for _, entity := range []string{"waf.change_requests", "waf.ip_access_lists"} {
-		_, err = f.state.Permissions.SyncBasicPolicies(f.ctx, uuid.MustParse(f.admin.TenantID), entity, grants, nil)
+		_, err = f.state.Permissions.SyncBasicPolicies(
+			f.ctx,
+			uuid.MustParse(f.admin.TenantID),
+			entity,
+			grants,
+			nil,
+		)
 		require.NoError(t, err)
 	}
 	_, err = f.act("approve", draft.ID, analyst, nil)
@@ -519,7 +712,15 @@ func TestZoneTrafficSettingsAreUnderChangeControl(t *testing.T) {
 		return got.Record
 	}
 	update := func(data action.Object) error {
-		_, err := f.backend.Update(f.ctx, "waf.zones", f.zone.ID, zone().Version, data, f.admin, nil)
+		_, err := f.backend.Update(
+			f.ctx,
+			"waf.zones",
+			f.zone.ID,
+			zone().Version,
+			data,
+			f.admin,
+			nil,
+		)
 		return err
 	}
 	setting := func(name string) string { return jsonString0(zone().Data[name]) }
@@ -528,15 +729,32 @@ func TestZoneTrafficSettingsAreUnderChangeControl(t *testing.T) {
 	assert.Equal(t, "change_request_required", code(t, err))
 	err = update(action.Object{"protectionMode": jsonMarshal(t, "enforce")})
 	assert.Equal(t, "change_request_required", code(t, err))
-	require.NoError(t, update(action.Object{"originAddress": jsonMarshal(t, "1.2.3.4"), "tags": jsonMarshal(t, []string{"web"})}))
+	require.NoError(
+		t,
+		update(
+			action.Object{
+				"originAddress": jsonMarshal(t, "1.2.3.4"),
+				"tags":          jsonMarshal(t, []string{"web"}),
+			},
+		),
+	)
 
 	op := func(data map[string]any) map[string]any {
-		return map[string]any{"op": "update", "entity": "waf.zones", "id": f.zone.ID.String(), "data": data}
+		return map[string]any{
+			"op":     "update",
+			"entity": "waf.zones",
+			"id":     f.zone.ID.String(),
+			"data":   data,
+		}
 	}
 	_, err = f.propose(f.admin, op(map[string]any{"hasConfig": true}))
 	assert.Equal(t, "validation_failed", code(t, err), "only traffic settings")
 
-	draft, err := f.propose(f.admin, op(map[string]any{"protectionMode": "enforce", "originAddress": "5.6.7.8"}), blockOp("203.0.113.5"))
+	draft, err := f.propose(
+		f.admin,
+		op(map[string]any{"protectionMode": "enforce", "originAddress": "5.6.7.8"}),
+		blockOp("203.0.113.5"),
+	)
 	require.NoError(t, err)
 	require.True(t, draft.Check.OK, "%+v %+v", draft.Check, draft.Check.Error)
 	require.Len(t, draft.Diff, 2)
@@ -576,7 +794,18 @@ func TestZoneTrafficSettingsAreUnderChangeControl(t *testing.T) {
 func TestUnderChangeControlRollbackOnlyReturnsToApprovedStates(t *testing.T) {
 	f := newChangeFixture(t)
 	add := func(ip string) {
-		_, err := f.backend.Create(f.ctx, "waf.ip_access_lists", action.Object{"zoneId": jsonMarshal(t, f.zone.ID.String()), "type": jsonMarshal(t, "blacklist"), "value": jsonMarshal(t, ip), "enabled": jsonMarshal(t, true)}, f.admin, nil)
+		_, err := f.backend.Create(
+			f.ctx,
+			"waf.ip_access_lists",
+			action.Object{
+				"zoneId":  jsonMarshal(t, f.zone.ID.String()),
+				"type":    jsonMarshal(t, "blacklist"),
+				"value":   jsonMarshal(t, ip),
+				"enabled": jsonMarshal(t, true),
+			},
+			f.admin,
+			nil,
+		)
 		require.NoError(t, err)
 	}
 	// Versions 1 (empty), 2, 3 are written directly; 4 is published on top of 3.
@@ -595,7 +824,10 @@ func TestUnderChangeControlRollbackOnlyReturnsToApprovedStates(t *testing.T) {
 			var n int
 			require.NoError(t, json.Unmarshal(v.Data["number"], &n))
 			if n == number {
-				_, err := zones.Rollbacks{Records: f.state.Crud, Sink: action.NewSink(f.state.Router)}.Rollback(f.ctx, f.admin, v.ID)
+				_, err := zones.Rollbacks{
+					Records: f.state.Crud,
+					Sink:    action.NewSink(f.state.Router),
+				}.Rollback(f.ctx, f.admin, v.ID)
 				return err
 			}
 		}
@@ -617,8 +849,17 @@ func TestTheEmergencyChannelDoesNotRenew(t *testing.T) {
 	f.control("review")
 	temporary := func(ip string) (action.Record, error) {
 		return f.backend.Create(f.ctx, "waf.ip_access_lists", action.Object{
-			"zoneId": jsonMarshal(t, f.zone.ID.String()), "type": jsonMarshal(t, "blacklist"), "value": jsonMarshal(t, ip),
-			"enabled": jsonMarshal(t, true), "expiresAt": jsonMarshal(t, time.Now().Add(time.Hour).UTC().Format(time.RFC3339)),
+			"zoneId": jsonMarshal(
+				t,
+				f.zone.ID.String(),
+			),
+			"type":  jsonMarshal(t, "blacklist"),
+			"value": jsonMarshal(t, ip),
+			"enabled": jsonMarshal(
+				t,
+				true,
+			),
+			"expiresAt": jsonMarshal(t, time.Now().Add(time.Hour).UTC().Format(time.RFC3339)),
 		}, f.admin, nil)
 	}
 	first, err := temporary("203.0.113.5")
@@ -634,13 +875,30 @@ func TestTheEmergencyChannelDoesNotRenew(t *testing.T) {
 
 	rule := func(name string, condition map[string]any) error {
 		_, err := f.backend.Create(f.ctx, "waf.firewall_rules", action.Object{
-			"zoneId": jsonMarshal(t, f.zone.ID.String()), "name": jsonMarshal(t, name), "priority": jsonMarshal(t, 10),
-			"ruleType": jsonMarshal(t, "waf"), "action": jsonMarshal(t, "block"), "enabled": jsonMarshal(t, true),
-			"matchCondition": jsonMarshal(t, condition), "expiresAt": jsonMarshal(t, time.Now().Add(time.Hour).UTC().Format(time.RFC3339)),
+			"zoneId": jsonMarshal(
+				t,
+				f.zone.ID.String(),
+			),
+			"name":     jsonMarshal(t, name),
+			"priority": jsonMarshal(t, 10),
+			"ruleType": jsonMarshal(
+				t,
+				"waf",
+			),
+			"action":  jsonMarshal(t, "block"),
+			"enabled": jsonMarshal(t, true),
+			"matchCondition": jsonMarshal(
+				t,
+				condition,
+			),
+			"expiresAt": jsonMarshal(t, time.Now().Add(time.Hour).UTC().Format(time.RFC3339)),
 		}, f.admin, nil)
 		return err
 	}
-	require.NoError(t, rule("one", map[string]any{"field": "uri.path", "op": "contains", "value": "/admin"}))
+	require.NoError(
+		t,
+		rule("one", map[string]any{"field": "uri.path", "op": "contains", "value": "/admin"}),
+	)
 	err = rule("renamed", map[string]any{"value": "/admin", "op": "contains", "field": "uri.path"})
 	assert.Equal(t, "change_request_required", code(t, err), "the same measure under another name")
 }
@@ -650,7 +908,11 @@ func TestFourEyesNeedsTwoPeopleWhoCanApprove(t *testing.T) {
 	tenant := uuid.MustParse(f.admin.TenantID)
 	f.backend = zones.GuardedWith(f.state.Crud, nil, f.state.Router, zones.Approvers(f.state))
 	member := func(roles ...string) uuid.UUID {
-		m, _, err := identity.AddMember(f.ctx, f.pool, identity.NewMember{TenantID: tenant, Email: uuid.NewString() + "@example.test", Password: "A-long-test-password-1"})
+		m, _, err := identity.AddMember(f.ctx, f.pool, identity.NewMember{
+			TenantID: tenant,
+			Email:    uuid.NewString() + "@example.test",
+			Password: "A-long-test-password-1",
+		})
 		require.NoError(t, err)
 		for _, role := range roles {
 			require.NoError(t, rolestore.AssignRole(f.ctx, f.pool, tenant, m.ID, role, nil))
@@ -660,7 +922,15 @@ func TestFourEyesNeedsTwoPeopleWhoCanApprove(t *testing.T) {
 	setFourEyes := func() error {
 		got, err := f.backend.Get(f.ctx, "waf.accounts", f.account, f.admin)
 		require.NoError(t, err)
-		_, err = f.backend.Update(f.ctx, "waf.accounts", f.account, got.Record.Version, action.Object{"changeControl": jsonMarshal(t, "fourEyes")}, f.admin, nil)
+		_, err = f.backend.Update(
+			f.ctx,
+			"waf.accounts",
+			f.account,
+			got.Record.Version,
+			action.Object{"changeControl": jsonMarshal(t, "fourEyes")},
+			f.admin,
+			nil,
+		)
 		return err
 	}
 	member("admin")
@@ -669,13 +939,42 @@ func TestFourEyesNeedsTwoPeopleWhoCanApprove(t *testing.T) {
 
 	// A role held only in this account counts for it.
 	second := member()
-	_, err := f.state.Permissions.SyncBasicPolicies(f.ctx, tenant, "waf.firewall_rules", []permission.RoleActionGrant{{Role: "editor", HasRole: true, Action: "update"}}, nil)
+	_, err := f.state.Permissions.SyncBasicPolicies(
+		f.ctx,
+		tenant,
+		"waf.firewall_rules",
+		[]permission.RoleActionGrant{{Role: "editor", HasRole: true, Action: "update"}},
+		nil,
+	)
 	require.NoError(t, err)
-	require.NoError(t, rolestore.AssignScopedRole(f.ctx, f.pool, tenant, second, "editor", "account", f.account.String(), nil))
+	require.NoError(
+		t,
+		rolestore.AssignScopedRole(
+			f.ctx,
+			f.pool,
+			tenant,
+			second,
+			"editor",
+			"account",
+			f.account.String(),
+			nil,
+		),
+	)
 	require.NoError(t, setFourEyes())
 
 	got, err := f.backend.Get(f.ctx, "waf.accounts", f.account, f.admin)
 	require.NoError(t, err)
-	_, err = f.backend.Update(f.ctx, "waf.accounts", f.account, got.Record.Version, action.Object{"name": jsonMarshal(t, "Renamed"), "changeControl": jsonMarshal(t, "fourEyes")}, f.admin, nil)
+	_, err = f.backend.Update(
+		f.ctx,
+		"waf.accounts",
+		f.account,
+		got.Record.Version,
+		action.Object{
+			"name":          jsonMarshal(t, "Renamed"),
+			"changeControl": jsonMarshal(t, "fourEyes"),
+		},
+		f.admin,
+		nil,
+	)
 	require.NoError(t, err)
 }

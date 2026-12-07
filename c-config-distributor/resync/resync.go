@@ -108,7 +108,13 @@ func RunOnce(ctx context.Context, dp ports.ConfigSource, distributor ports.RuleS
 // burst to "catch up" — unlike tokio's default MissedTickBehavior::Burst, Go's time.Ticker
 // always drops a missed tick (its channel is buffered to exactly 1), which is already the
 // "Skip" behavior the Rust original had to opt into explicitly.
-func RunLoop(ctx context.Context, dp ports.ConfigSource, distributor ports.RuleSink, interval time.Duration, shutdown <-chan struct{}) {
+func RunLoop(
+	ctx context.Context,
+	dp ports.ConfigSource,
+	distributor ports.RuleSink,
+	interval time.Duration,
+	shutdown <-chan struct{},
+) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {

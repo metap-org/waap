@@ -29,7 +29,15 @@ func (h *handler) update(w http.ResponseWriter, r *http.Request) {
 	if !ok || !web.DecodeJSONBody(w, r, &body) {
 		return
 	}
-	rec, err := h.rules.Update(r.Context(), h.entity, web.RC(r), id, body.Version, body.Data, body.Reason)
+	rec, err := h.rules.Update(
+		r.Context(),
+		h.entity,
+		web.RC(r),
+		id,
+		body.Version,
+		body.Data,
+		body.Reason,
+	)
 	web.Respond(w, http.StatusOK, rec, err)
 }
 

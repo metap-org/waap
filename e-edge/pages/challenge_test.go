@@ -52,6 +52,19 @@ func TestTheChallengeScriptSolvesWhatTheEdgeAccepts(t *testing.T) {
 		out, err := cmd.CombinedOutput()
 		timer.Stop()
 		require.NoError(t, err, string(out))
-		assert.True(t, clearance.VerifySolution(strings.TrimSpace(string(out)), "waf_clearance", "secret", "zone-1", ip, 14), "%s: %s", ip, out)
+		assert.True(
+			t,
+			clearance.VerifySolution(
+				strings.TrimSpace(string(out)),
+				"waf_clearance",
+				"secret",
+				"zone-1",
+				ip,
+				14,
+			),
+			"%s: %s",
+			ip,
+			out,
+		)
 	}
 }

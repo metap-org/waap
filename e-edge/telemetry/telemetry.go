@@ -72,7 +72,14 @@ func (t *Telemetry) markSent(count uint64) {
 // RunShipper drains the queue into control-plane's ingest endpoint, batching by size or by
 // time — whichever comes first, so a quiet zone still reports promptly and a busy one still
 // batches.
-func RunShipper(t *Telemetry, ingestURL string, ingestToken *string, maxBatch int, flushInterval time.Duration, shutdown <-chan struct{}) {
+func RunShipper(
+	t *Telemetry,
+	ingestURL string,
+	ingestToken *string,
+	maxBatch int,
+	flushInterval time.Duration,
+	shutdown <-chan struct{},
+) {
 	client := &http.Client{Timeout: 10 * time.Second}
 	pending := make([]SecurityEvent, 0, maxBatch)
 	ticker := time.NewTicker(flushInterval)

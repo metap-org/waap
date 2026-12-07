@@ -66,12 +66,19 @@ type Client struct {
 }
 
 func NewClient(baseURL string) *Client {
-	return &Client{base: strings.TrimSuffix(baseURL, "/"), http: &http.Client{Timeout: requestTimeout}}
+	return &Client{
+		base: strings.TrimSuffix(baseURL, "/"),
+		http: &http.Client{Timeout: requestTimeout},
+	}
 }
 
 func (c *Client) do(ctx context.Context, token, method, path string, body any, out any) error {
 	if token == "" {
-		return &APIError{Status: http.StatusUnauthorized, Code: errcode.Unauthorized, Message: "no caller token to forward to Analytics"}
+		return &APIError{
+			Status:  http.StatusUnauthorized,
+			Code:    errcode.Unauthorized,
+			Message: "no caller token to forward to Analytics",
+		}
 	}
 	var reader io.Reader
 	if body != nil {
@@ -91,7 +98,11 @@ func (c *Client) do(ctx context.Context, token, method, path string, body any, o
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return &APIError{Status: http.StatusServiceUnavailable, Code: "analytics_unavailable", Message: "Analytics is unreachable"}
+		return &APIError{
+			Status:  http.StatusServiceUnavailable,
+			Code:    "analytics_unavailable",
+			Message: "Analytics is unreachable",
+		}
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
@@ -109,7 +120,11 @@ func (c *Client) do(ctx context.Context, token, method, path string, body any, o
 		if e.Error.Code == "" {
 			e.Error.Code, e.Error.Message = "analytics_error", http.StatusText(resp.StatusCode)
 		}
-		return &APIError{Status: resp.StatusCode, Code: e.Error.Code, Message: e.Error.Message}
+		return &APIError{
+			Status:  resp.StatusCode,
+			Code:    e.Error.Code,
+			Message: e.Error.Message,
+		}
 	}
 	var envelope struct {
 		Data json.RawMessage `json:"data"`
@@ -163,7 +178,11 @@ type AggregateSpec struct {
 	Limit     int               `json:"limit,omitempty"`
 }
 
-func (c *Client) Aggregate(ctx context.Context, token string, spec AggregateSpec) ([]json.RawMessage, error) {
+func (c *Client) Aggregate(
+	ctx context.Context,
+	token string,
+	spec AggregateSpec,
+) ([]json.RawMessage, error) {
 	var rows []json.RawMessage
 	err := c.do(ctx, token, http.MethodPost, "/v1/security-events/aggregate", spec, &rows)
 	return rows, err

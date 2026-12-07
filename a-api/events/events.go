@@ -50,8 +50,12 @@ type Incoming struct {
 }
 
 var (
-	triggeredByValues = map[string]bool{"ddosPolicy": true, "firewallRule": true, "underAttack": true}
-	actionValues      = map[string]bool{"logged": true, "challenged": true, "blocked": true}
+	triggeredByValues = map[string]bool{
+		"ddosPolicy":   true,
+		"firewallRule": true,
+		"underAttack":  true,
+	}
+	actionValues = map[string]bool{"logged": true, "challenged": true, "blocked": true}
 )
 
 const (
@@ -101,9 +105,16 @@ func (in Incoming) Validate(now time.Time) (Event, error) {
 		return Event{}, errors.New(strings.Join(problems, "; "))
 	}
 	return Event{
-		ID: uuid.New(), ZoneID: in.ZoneID, TriggeredBy: in.TriggeredBy, TriggeredByID: in.TriggeredByID,
-		TriggeredByName: name, Action: in.Action, SourceIP: ip.Unmap().String(), RequestPath: in.RequestPath,
-		OccurredAt: occurred.UTC(), IngestedAt: now.UTC(),
+		ID:              uuid.New(),
+		ZoneID:          in.ZoneID,
+		TriggeredBy:     in.TriggeredBy,
+		TriggeredByID:   in.TriggeredByID,
+		TriggeredByName: name,
+		Action:          in.Action,
+		SourceIP:        ip.Unmap().String(),
+		RequestPath:     in.RequestPath,
+		OccurredAt:      occurred.UTC(),
+		IngestedAt:      now.UTC(),
 	}, nil
 }
 

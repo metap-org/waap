@@ -33,29 +33,59 @@ func FirewallRuleEntity() metadata.EntityDefinition {
 			// reach it (a scope is read off the record itself). Empty on a global record.
 			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
 			metadata.NewField(model.FieldName, "Name", metadata.KindString).Require().Sort(),
-			metadata.NewField(model.FieldPriority, "Priority", metadata.KindNumber).Require().Sort(),
-			metadata.NewField(model.FieldMatchCondition, "Match Condition", metadata.KindJSON).Require(),
+			metadata.NewField(model.FieldPriority, "Priority", metadata.KindNumber).
+				Require().
+				Sort(),
+			metadata.NewField(model.FieldMatchCondition, "Match Condition", metadata.KindJSON).
+				Require(),
 			// ipFirewall/geoFirewall were removed once waf.ip_access_lists took over IP/CIDR
 			// whitelist and blacklist. Geo (country-code) access rules stay expressible as an
 			// ordinary ruleType "waf" rule with a matchCondition field of "country".
-			metadata.EnumField(model.FieldRuleType, "Rule Type", "waf", "rateLimit").Require().Index(),
-			metadata.NewField(model.FieldRateLimitThreshold, "Rate Limit Threshold", metadata.KindNumber),
-			metadata.NewField(model.FieldRateLimitWindow, "Rate Limit Window (s)", metadata.KindNumber),
-			metadata.EnumField(model.FieldAction, "Action", "allow", "block", "challenge", "log").Require(),
-			metadata.NewField(model.FieldEnabled, "Enabled", metadata.KindBoolean).Index().WithWidget(metadata.WidgetSwitch),
+			metadata.EnumField(model.FieldRuleType, "Rule Type", "waf", "rateLimit").
+				Require().
+				Index(),
+			metadata.NewField(
+				model.FieldRateLimitThreshold,
+				"Rate Limit Threshold",
+				metadata.KindNumber,
+			),
+			metadata.NewField(
+				model.FieldRateLimitWindow,
+				"Rate Limit Window (s)",
+				metadata.KindNumber,
+			),
+			metadata.EnumField(model.FieldAction, "Action", "allow", "block", "challenge", "log").
+				Require(),
+			metadata.NewField(model.FieldEnabled, "Enabled", metadata.KindBoolean).
+				Index().
+				WithWidget(metadata.WidgetSwitch),
 			// A temporary rule (UC-51): the control plane stops compiling it once this time has
 			// passed, so it lapses on its own at the next resync. Empty means permanent.
 			metadata.NewField(model.FieldExpiresAt, "Expires at", metadata.KindDatetime).Sort(),
 		},
-		ListViews: []metadata.EntityListView{{
-			Name: "default", Label: "Default",
-			Fields:      []string{model.FieldZoneID, "name", "priority", "ruleType", "action", "enabled", "expiresAt"},
-			Filters:     []string{model.FieldZoneID, "ruleType", "enabled"},
-			DefaultSort: metadata.Ptr("priority"),
-			MaxLimit:    model.LargeMaxListLimit,
-		}},
+		ListViews: []metadata.EntityListView{
+			{
+				Name:  "default",
+				Label: "Default",
+				Fields: []string{
+					model.FieldZoneID,
+					"name",
+					"priority",
+					"ruleType",
+					"action",
+					"enabled",
+					"expiresAt",
+				},
+				Filters:     []string{model.FieldZoneID, "ruleType", "enabled"},
+				DefaultSort: metadata.Ptr("priority"),
+				MaxLimit:    model.LargeMaxListLimit,
+			},
+		},
 		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
-		Audit:  &metadata.EntityAuditConfig{Enabled: true, Parent: model.FieldZoneID},
+		Audit: &metadata.EntityAuditConfig{
+			Enabled: true,
+			Parent:  model.FieldZoneID,
+		},
 	}
 }
 

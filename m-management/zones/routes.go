@@ -18,14 +18,18 @@ func Routes(r *web.Router, state *web.State) {
 	web.RecordRoutes(authed, state, model.PolicyVersions)
 
 	// Restore the zone's policy to this version.
-	restore := Rollbacks{Records: state.Crud, Sink: action.NewSink(state.Router)}
-	authed.Group(web.CanRunAction(state, model.PolicyVersions, model.ActionRollback)).Post("/api/waf.policy_versions/{id}/actions/rollback",
-		func(w http.ResponseWriter, r *http.Request) {
-			id, ok := web.RecordID(w, r)
-			if !ok || !web.DecodeActionInput(w, r, nil) {
-				return
-			}
-			out, err := restore.Rollback(r.Context(), web.RC(r), id)
-			web.Respond(w, http.StatusOK, out, err)
-		})
+	restore := Rollbacks{
+		Records: state.Crud,
+		Sink:    action.NewSink(state.Router),
+	}
+	authed.Group(web.CanRunAction(state, model.PolicyVersions, model.ActionRollback)).
+		Post("/api/waf.policy_versions/{id}/actions/rollback",
+			func(w http.ResponseWriter, r *http.Request) {
+				id, ok := web.RecordID(w, r)
+				if !ok || !web.DecodeActionInput(w, r, nil) {
+					return
+				}
+				out, err := restore.Rollback(r.Context(), web.RC(r), id)
+				web.Respond(w, http.StatusOK, out, err)
+			})
 }

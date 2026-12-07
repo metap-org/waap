@@ -37,7 +37,11 @@ type Plan struct {
 
 // FallbackPlan applies to an account with no subscription when the operator has defined no default
 // plan: small, so that forgetting to configure plans never means unlimited.
-var FallbackPlan = Plan{Name: "free", MaxZones: 1, MaxRulesPerZone: 5}
+var FallbackPlan = Plan{
+	Name:            "free",
+	MaxZones:        1,
+	MaxRulesPerZone: 5,
+}
 
 // PlanSource resolves plans and subscriptions.
 type PlanSource struct {
@@ -48,7 +52,11 @@ type PlanSource struct {
 
 // operatorRC reads and writes plan rows as the operator: an account's own admin may not edit them.
 func (p *PlanSource) operatorRC() *permission.RequestContext {
-	return &permission.RequestContext{TenantID: model.SingleTenantID, Roles: []string{permission.RoleAdmin}, HasRoles: true}
+	return &permission.RequestContext{
+		TenantID: model.SingleTenantID,
+		Roles:    []string{permission.RoleAdmin},
+		HasRoles: true,
+	}
 }
 
 func (p *PlanSource) enforced() bool { return p != nil && p.Enforce }
@@ -57,7 +65,12 @@ func planFromRecord(r action.Record) Plan {
 	name, _ := jsonAsString(r.Data[model.FieldName])
 	zones, _ := jsonAsFloat(r.Data[model.FieldMaxZones])
 	rules, _ := jsonAsFloat(r.Data[model.FieldMaxRulesPerZone])
-	return Plan{ID: r.ID.String(), Name: name, MaxZones: int(zones), MaxRulesPerZone: int(rules)}
+	return Plan{
+		ID:              r.ID.String(),
+		Name:            name,
+		MaxZones:        int(zones),
+		MaxRulesPerZone: int(rules),
+	}
 }
 
 // Enabled lists the plans an account can compare, cheapest first by zone allowance (unlimited last).
@@ -81,7 +94,10 @@ func (p *PlanSource) For(ctx context.Context, account uuid.UUID) (Plan, bool, er
 	}
 	rc := p.operatorRC()
 	if account != uuid.Nil {
-		subs, err := p.Backend.List(ctx, model.Subscriptions, query.ListInput{Limit: existenceCheckLimit, Filters: [][2]string{{model.FieldAccountID, account.String()}}}, rc)
+		subs, err := p.Backend.List(ctx, model.Subscriptions, query.ListInput{
+			Limit:   existenceCheckLimit,
+			Filters: [][2]string{{model.FieldAccountID, account.String()}},
+		}, rc)
 		if err != nil {
 			return Plan{}, false, err
 		}

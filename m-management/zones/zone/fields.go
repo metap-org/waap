@@ -31,7 +31,10 @@ func normalizeFields(data action.Object) (action.Object, error) {
 			out[model.FieldHostname] = jx.String(h)
 		}
 	}
-	if port, ok := jx.AsFloat(data[model.FieldOriginPort]); ok && (port < 1 || port > 65535 || port != float64(int(port))) {
+	if port, ok := jx.AsFloat(
+		data[model.FieldOriginPort],
+	); ok &&
+		(port < 1 || port > 65535 || port != float64(int(port))) {
 		fieldErrors[model.FieldOriginPort] = []string{"must be a port between 1 and 65535"}
 	}
 	if raw, ok := data[model.FieldTags]; ok && string(raw) != "null" {

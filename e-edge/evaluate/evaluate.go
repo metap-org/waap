@@ -189,7 +189,8 @@ func evalPredicate(ctx *RequestContext, predicate *ruleset.Predicate) bool {
 		return true
 	case ruleset.OpContainsCi:
 		// The only allocating branch, and only for rules that ask for it.
-		return predicate.Value != nil && strings.Contains(strings.ToLower(actual), strings.ToLower(*predicate.Value))
+		return predicate.Value != nil &&
+			strings.Contains(strings.ToLower(actual), strings.ToLower(*predicate.Value))
 	case ruleset.OpRegex:
 		if predicate.Value == nil {
 			return false
@@ -250,7 +251,11 @@ func InAccessList(zone *ruleset.CompiledZone, ctx *RequestContext) bool {
 // Returns (Decision{}, false) when nothing matched — the overwhelmingly common case, and the one
 // this function is optimised for: no allocation, no clone, just a walk down a short pre-sorted
 // list.
-func Evaluate(zone *ruleset.CompiledZone, ctx *RequestContext, limiter *ratelimit.RateLimiter) (Decision, bool) {
+func Evaluate(
+	zone *ruleset.CompiledZone,
+	ctx *RequestContext,
+	limiter *ratelimit.RateLimiter,
+) (Decision, bool) {
 	for i := range zone.Rules {
 		rule := &zone.Rules[i]
 		if !evalMatch(ctx, &rule.MatchExpr) {
@@ -271,7 +276,12 @@ func Evaluate(zone *ruleset.CompiledZone, ctx *RequestContext, limiter *ratelimi
 		}
 		// Allow is a real verdict, not "keep looking": an allow rule above a block rule is how
 		// an operator writes an exception, so it must stop evaluation like any other match.
-		return Decision{Action: rule.Action, TriggeredBy: "firewallRule", TriggeredByID: rule.ID, TriggeredByName: rule.Name}, true
+		return Decision{
+			Action:          rule.Action,
+			TriggeredBy:     "firewallRule",
+			TriggeredByID:   rule.ID,
+			TriggeredByName: rule.Name,
+		}, true
 	}
 
 	// Only reached when nothing above matched — see this package's doc comment for why DDoS is
@@ -290,7 +300,9 @@ func Evaluate(zone *ruleset.CompiledZone, ctx *RequestContext, limiter *ratelimi
 		)
 		if overBudget {
 			return Decision{
-				Action: ddos.Action, TriggeredBy: "ddosPolicy", TriggeredByID: ddos.ID,
+				Action:          ddos.Action,
+				TriggeredBy:     "ddosPolicy",
+				TriggeredByID:   ddos.ID,
 				TriggeredByName: "DDoS policy (" + ddos.Sensitivity + ")",
 			}, true
 		}

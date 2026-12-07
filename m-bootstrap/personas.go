@@ -39,23 +39,54 @@ func Personas() bootstrap.Bootstrap {
 			// Security Analyst / SOC: sees everything, edits rules and policies, handles
 			// incidents and alerts, cannot delete a Zone or touch its domain.
 			{Role: RoleSecurityAnalyst, Entities: []string{"waf.*"}, Actions: []string{"read"}},
-			{Role: RoleSecurityAnalyst, Entities: []string{model.FirewallRules, model.DdosPolicies, model.IPAccessLists},
-				Actions: []string{"create", "update", "delete"}},
-			{Role: RoleSecurityAnalyst, Entities: []string{model.Incidents, model.ScanFindings, model.FalsePositives}, Actions: []string{"update", "transition"}},
-			{Role: RoleSecurityAnalyst, Entities: []string{model.FalsePositives}, Actions: []string{"create"}},
-			{Role: RoleSecurityAnalyst, Entities: []string{model.AlertPolicies}, Actions: []string{"create", "update"}},
+			{
+				Role:     RoleSecurityAnalyst,
+				Entities: []string{model.FirewallRules, model.DdosPolicies, model.IPAccessLists},
+				Actions:  []string{"create", "update", "delete"},
+			},
+			{
+				Role:     RoleSecurityAnalyst,
+				Entities: []string{model.Incidents, model.ScanFindings, model.FalsePositives},
+				Actions:  []string{"update", "transition"},
+			},
+			{
+				Role:     RoleSecurityAnalyst,
+				Entities: []string{model.FalsePositives},
+				Actions:  []string{"create"},
+			},
+			{
+				Role:     RoleSecurityAnalyst,
+				Entities: []string{model.AlertPolicies},
+				Actions:  []string{"create", "update"},
+			},
 
 			// Developer: owns remediation of scan findings, no DDoS policy or firewall rule access.
-			{Role: RoleDeveloper, Entities: []string{model.ScanFindings}, Actions: []string{"read", "update", "transition"}},
+			{
+				Role:     RoleDeveloper,
+				Entities: []string{model.ScanFindings},
+				Actions:  []string{"read", "update", "transition"},
+			},
 			{Role: RoleDeveloper, Entities: []string{model.ScanJobs}, Actions: []string{"read"}},
 
 			// The events of one zone, for a role held only on that zone (the entity grants above cover
 			// every zone); read by analytics.ReadTokens through PermissionService.ScopeFor.
-			{Role: RoleSecurityAnalyst, Resources: []string{analytics.EventsResource}, Actions: []string{"read"}},
-			{Role: RoleViewer, Resources: []string{analytics.EventsResource}, Actions: []string{"read"}},
+			{
+				Role:      RoleSecurityAnalyst,
+				Resources: []string{analytics.EventsResource},
+				Actions:   []string{"read"},
+			},
+			{
+				Role:      RoleViewer,
+				Resources: []string{analytics.EventsResource},
+				Actions:   []string{"read"},
+			},
 
 			// Viewer: read-only incidents, alert history and the security-event analytics.
-			{Role: RoleViewer, Entities: []string{model.Incidents, model.AlertNotifications, model.SecurityEvents}, Actions: []string{"read"}},
+			{
+				Role:     RoleViewer,
+				Entities: []string{model.Incidents, model.AlertNotifications, model.SecurityEvents},
+				Actions:  []string{"read"},
+			},
 		},
 	}
 }

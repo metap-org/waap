@@ -83,10 +83,18 @@ func fail(w http.ResponseWriter, err error) {
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 	if err := s.Store.Ping(r.Context()); err != nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"status": "degraded", "checks": map[string]bool{"clickhouse": false}})
+		writeJSON(
+			w,
+			http.StatusServiceUnavailable,
+			map[string]any{"status": "degraded", "checks": map[string]bool{"clickhouse": false}},
+		)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"status": "ok", "checks": map[string]bool{"clickhouse": true}})
+	writeJSON(
+		w,
+		http.StatusOK,
+		map[string]any{"status": "ok", "checks": map[string]bool{"clickhouse": true}},
+	)
 }
 
 type rejection struct {
@@ -109,14 +117,24 @@ func (s *Server) ingest(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := httpx.DecodeJSON(w, r, &body, maxBodyBytes); err != nil {
 		if errors.Is(err, httpx.ErrBodyTooLarge) {
-			writeError(w, http.StatusRequestEntityTooLarge, errcode.PayloadTooLarge, "ingest body is too large")
+			writeError(
+				w,
+				http.StatusRequestEntityTooLarge,
+				errcode.PayloadTooLarge,
+				"ingest body is too large",
+			)
 			return
 		}
 		writeError(w, http.StatusBadRequest, "malformed_body", "body must be {\"events\": [...]}")
 		return
 	}
 	if len(body.Events) > MaxIngestEvents {
-		writeError(w, http.StatusRequestEntityTooLarge, "too_many_events", "at most "+strconv.Itoa(MaxIngestEvents)+" events per request")
+		writeError(
+			w,
+			http.StatusRequestEntityTooLarge,
+			"too_many_events",
+			"at most "+strconv.Itoa(MaxIngestEvents)+" events per request",
+		)
 		return
 	}
 	now := s.now()
@@ -125,17 +143,29 @@ func (s *Server) ingest(w http.ResponseWriter, r *http.Request) {
 	for i, in := range body.Events {
 		e, err := in.Validate(now)
 		if err != nil {
-			rejected = append(rejected, rejection{Index: i, Error: err.Error()})
+			rejected = append(rejected, rejection{
+				Index: i,
+				Error: err.Error(),
+			})
 			continue
 		}
 		valid = append(valid, e)
 	}
 	if err := s.Store.Insert(r.Context(), valid); err != nil {
 		slog.Error("inserting security events", standard.LogError, err, "count", len(valid))
-		writeError(w, http.StatusServiceUnavailable, "store_unavailable", "could not store events; retry")
+		writeError(
+			w,
+			http.StatusServiceUnavailable,
+			"store_unavailable",
+			"could not store events; retry",
+		)
 		return
 	}
-	writeJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{"accepted": len(valid), "rejected": rejected}})
+	writeJSON(
+		w,
+		http.StatusAccepted,
+		map[string]any{"data": map[string]any{"accepted": len(valid), "rejected": rejected}},
+	)
 }
 
 // listParams: every allowlisted field is an equality filter; since/until/sort/limit/cursor are
@@ -165,7 +195,9 @@ func listQuery(r *http.Request) (events.ListQuery, error) {
 				q.Ascending = true
 			case "-occurredAt", "":
 			default:
-				return q, &events.InvalidQueryError{Message: "sort must be occurredAt or -occurredAt"}
+				return q, &events.InvalidQueryError{
+					Message: "sort must be occurredAt or -occurredAt",
+				}
 			}
 		default:
 			q.Filters[key] = v
@@ -186,7 +218,12 @@ func readScope(w http.ResponseWriter, r *http.Request) (scope.Scope, bool) {
 	id, _ := auth.FromContext(r.Context())
 	sc, ok := id.Scope()
 	if !ok {
-		writeError(w, http.StatusForbidden, errcode.Forbidden, "events are read with a read token issued by management")
+		writeError(
+			w,
+			http.StatusForbidden,
+			errcode.Forbidden,
+			"events are read with a read token issued by management",
+		)
 		return scope.Scope{}, false
 	}
 	return sc, true
@@ -239,10 +276,20 @@ func (s *Server) aggregate(w http.ResponseWriter, r *http.Request) {
 	if err := dec.Decode(&q); err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			writeError(w, http.StatusRequestEntityTooLarge, errcode.PayloadTooLarge, "aggregate spec is too large")
+			writeError(
+				w,
+				http.StatusRequestEntityTooLarge,
+				errcode.PayloadTooLarge,
+				"aggregate spec is too large",
+			)
 			return
 		}
-		writeError(w, http.StatusBadRequest, "invalid_query", "malformed aggregate spec: "+strings.TrimPrefix(err.Error(), "json: "))
+		writeError(
+			w,
+			http.StatusBadRequest,
+			"invalid_query",
+			"malformed aggregate spec: "+strings.TrimPrefix(err.Error(), "json: "),
+		)
 		return
 	}
 	rows, err := s.Store.Aggregate(r.Context(), sc, q)

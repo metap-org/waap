@@ -93,7 +93,8 @@ func (c *RuleSetCache) refreshOnce(ctx context.Context) (int, error) {
 		versionStr, verErr := c.client.Get(ctx, ruleset.ZoneVersionKey(hostname)).Result()
 		if verErr == nil {
 			if version, err := strconv.ParseInt(versionStr, 10, 64); err == nil {
-				if existing, ok := previous.zones[hostname]; ok && existing.ConfigVersion == version {
+				if existing, ok := previous.zones[hostname]; ok &&
+					existing.ConfigVersion == version {
 					// Unchanged — carry the parsed value forward rather than re-downloading and
 					// re-parsing it. This is the case for almost every zone on almost every
 					// tick.
@@ -115,7 +116,13 @@ func (c *RuleSetCache) refreshOnce(ctx context.Context) (int, error) {
 
 		var zone ruleset.CompiledZone
 		if err := json.Unmarshal([]byte(raw), &zone); err != nil {
-			slog.Error("failed to parse rule-set, keeping previous", "hostname", hostname, standard.LogError, err)
+			slog.Error(
+				"failed to parse rule-set, keeping previous",
+				"hostname",
+				hostname,
+				standard.LogError,
+				err,
+			)
 			if existing, ok := previous.zones[hostname]; ok {
 				zones[hostname] = existing
 			}
@@ -125,8 +132,15 @@ func (c *RuleSetCache) refreshOnce(ctx context.Context) (int, error) {
 			// A newer control-plane wrote a contract this binary doesn't understand. Keeping
 			// the old snapshot for this zone is the only safe answer: parsing it partially
 			// could drop a rule the operator is relying on.
-			slog.Error("rule-set schema is newer than this build — keeping the previous snapshot for this zone",
-				"hostname", hostname, "schema_version", zone.SchemaVersion, "supported", ruleset.SchemaVersion)
+			slog.Error(
+				"rule-set schema is newer than this build — keeping the previous snapshot for this zone",
+				"hostname",
+				hostname,
+				"schema_version",
+				zone.SchemaVersion,
+				"supported",
+				ruleset.SchemaVersion,
+			)
 			if existing, ok := previous.zones[hostname]; ok {
 				zones[hostname] = existing
 			}
@@ -138,7 +152,10 @@ func (c *RuleSetCache) refreshOnce(ctx context.Context) (int, error) {
 
 	// Hostnames that left the index are simply absent from the new map — that is how a deleted
 	// or suspended zone stops being served, without a separate eviction path.
-	c.current.Store(&snapshot{zones: zones, epoch: epoch})
+	c.current.Store(&snapshot{
+		zones: zones,
+		epoch: epoch,
+	})
 	return fetched, nil
 }
 
@@ -150,12 +167,24 @@ func (c *RuleSetCache) LoadInitial(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	slog.Info("initial rule-sets loaded", "zones", c.ZoneCount(), "fetched", fetched, "epoch", c.Epoch())
+	slog.Info(
+		"initial rule-sets loaded",
+		"zones",
+		c.ZoneCount(),
+		"fetched",
+		fetched,
+		"epoch",
+		c.Epoch(),
+	)
 	return nil
 }
 
 // RunRefreshLoop runs refreshOnce on interval until shutdown is closed.
-func (c *RuleSetCache) RunRefreshLoop(ctx context.Context, interval time.Duration, shutdown <-chan struct{}) {
+func (c *RuleSetCache) RunRefreshLoop(
+	ctx context.Context,
+	interval time.Duration,
+	shutdown <-chan struct{},
+) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
@@ -169,7 +198,11 @@ func (c *RuleSetCache) RunRefreshLoop(ctx context.Context, interval time.Duratio
 				// Never fatal, and deliberately not escalating: the previous snapshot is still
 				// serving traffic correctly. Redis being down degrades config freshness, not
 				// availability.
-				slog.Warn("rule-set refresh failed, serving previous snapshot", standard.LogError, err)
+				slog.Warn(
+					"rule-set refresh failed, serving previous snapshot",
+					standard.LogError,
+					err,
+				)
 				continue
 			}
 			if fetched > 0 {

@@ -20,7 +20,13 @@ import (
 // requireChangeRequestForCreate refuses a new rule while the zone's account has change control on,
 // unless it is the emergency channel (BR-6): a temporary rule that only restricts and does not
 // repeat one the zone had in the last 72 hours.
-func (s *Service) requireChangeRequestForCreate(ctx context.Context, entity string, zoneID uuid.UUID, data action.Object, who *permission.RequestContext) error {
+func (s *Service) requireChangeRequestForCreate(
+	ctx context.Context,
+	entity string,
+	zoneID uuid.UUID,
+	data action.Object,
+	who *permission.RequestContext,
+) error {
 	if guard.IsPublishing(ctx) {
 		return nil
 	}
@@ -37,7 +43,13 @@ func (s *Service) requireChangeRequestForCreate(ctx context.Context, entity stri
 // requireChangeRequestForUpdate checks both ends of an update: the zone the rule is in, and the one
 // it would move to. Extending a temporary rule is not an emergency (BR-6), so no update is. It
 // returns the zone the rule is in.
-func (s *Service) requireChangeRequestForUpdate(ctx context.Context, entity string, id uuid.UUID, data action.Object, who *permission.RequestContext) (uuid.UUID, error) {
+func (s *Service) requireChangeRequestForUpdate(
+	ctx context.Context,
+	entity string,
+	id uuid.UUID,
+	data action.Object,
+	who *permission.RequestContext,
+) (uuid.UUID, error) {
 	got, err := s.records.Get(ctx, entity, id, who)
 	if err != nil {
 		return uuid.Nil, err
@@ -59,7 +71,12 @@ func (s *Service) requireChangeRequestForUpdate(ctx context.Context, entity stri
 
 // requireChangeRequestForDelete refuses removing a rule, except a temporary one: that lifts a
 // measure. It returns the zone the rule is in.
-func (s *Service) requireChangeRequestForDelete(ctx context.Context, entity string, id uuid.UUID, who *permission.RequestContext) (uuid.UUID, error) {
+func (s *Service) requireChangeRequestForDelete(
+	ctx context.Context,
+	entity string,
+	id uuid.UUID,
+	who *permission.RequestContext,
+) (uuid.UUID, error) {
 	got, err := s.records.Get(ctx, entity, id, who)
 	if err != nil {
 		return uuid.Nil, err
@@ -78,7 +95,12 @@ func (s *Service) requireChangeRequestForDelete(ctx context.Context, entity stri
 // exemption says whether a write may skip the change request; asked only when control is on.
 type exemption func() (bool, error)
 
-func (s *Service) require(ctx context.Context, zoneID uuid.UUID, who *permission.RequestContext, exempt exemption) error {
+func (s *Service) require(
+	ctx context.Context,
+	zoneID uuid.UUID,
+	who *permission.RequestContext,
+	exempt exemption,
+) error {
 	mode, err := guard.ChangeControl(ctx, s.records, zoneID, who)
 	if err != nil || mode == model.ChangeControlOff {
 		return err

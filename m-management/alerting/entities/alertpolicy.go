@@ -18,10 +18,14 @@ func AlertPolicyEntity() metadata.EntityDefinition {
 		TableName: reconciler.TableNameFor(model.AlertPolicies),
 		Fields: []metadata.EntityField{
 			metadata.NewField(model.FieldName, "Name", metadata.KindString).Require().Sort(),
-			metadata.NewField(model.FieldThresholdCount, "Threshold Count", metadata.KindNumber).Require(),
-			metadata.NewField(model.FieldWindowMinutes, "Window (minutes)", metadata.KindNumber).Require(),
+			metadata.NewField(model.FieldThresholdCount, "Threshold Count", metadata.KindNumber).
+				Require(),
+			metadata.NewField(model.FieldWindowMinutes, "Window (minutes)", metadata.KindNumber).
+				Require(),
 			metadata.NewField(model.FieldChannels, "Channels", metadata.KindJSON).Require(),
-			metadata.NewField(model.FieldEnabled, "Enabled", metadata.KindBoolean).Index().WithWidget(metadata.WidgetSwitch),
+			metadata.NewField(model.FieldEnabled, "Enabled", metadata.KindBoolean).
+				Index().
+				WithWidget(metadata.WidgetSwitch),
 		},
 		ListViews: []metadata.EntityListView{{
 			Name:        "default",
@@ -33,8 +37,20 @@ func AlertPolicyEntity() metadata.EntityDefinition {
 		}},
 		Audit: &metadata.EntityAuditConfig{Enabled: true},
 		Actions: []metadata.EntityAction{
-			{Name: model.ActionTest, Label: "Send test alert", Description: "Runs the real delivery path and records a notification.", Scope: metadata.ActionScopeRecord, Requires: "update"},
-			{Name: model.ActionEvaluate, Label: "Evaluate alert policies", Description: "Evaluates every enabled policy against recent events.", Scope: metadata.ActionScopeEntity, Requires: "update"},
+			{
+				Name:        model.ActionTest,
+				Label:       "Send test alert",
+				Description: "Runs the real delivery path and records a notification.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "update",
+			},
+			{
+				Name:        model.ActionEvaluate,
+				Label:       "Evaluate alert policies",
+				Description: "Evaluates every enabled policy against recent events.",
+				Scope:       metadata.ActionScopeEntity,
+				Requires:    "update",
+			},
 		},
 	}
 }

@@ -27,8 +27,12 @@ func ToRecord(e Event) action.Record {
 		data[model.FieldTriggeredByName] = str(e.TriggeredByName)
 	}
 	return action.Record{
-		ID: e.ID, Entity: SecurityEvents, Data: data, Version: 1,
-		CreatedAt: e.IngestedAt, UpdatedAt: e.IngestedAt,
+		ID:        e.ID,
+		Entity:    SecurityEvents,
+		Data:      data,
+		Version:   1,
+		CreatedAt: e.IngestedAt,
+		UpdatedAt: e.IngestedAt,
 	}
 }
 
@@ -46,8 +50,18 @@ func failure(err error) error {
 // domain's correlation and alert evaluation read. The time bound is pushed to Analytics rather than
 // filtered after the fact, so a busy zone can't push in-window events past the limit with
 // out-of-window ones.
-func (c *Client) Window(ctx context.Context, token string, filters map[string]string, since time.Time, limit int) ([]action.Record, error) {
-	page, err := c.List(ctx, token, ListParams{Filters: filters, Since: &since, Limit: limit})
+func (c *Client) Window(
+	ctx context.Context,
+	token string,
+	filters map[string]string,
+	since time.Time,
+	limit int,
+) ([]action.Record, error) {
+	page, err := c.List(ctx, token, ListParams{
+		Filters: filters,
+		Since:   &since,
+		Limit:   limit,
+	})
 	if err != nil {
 		return nil, err
 	}

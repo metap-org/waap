@@ -41,16 +41,34 @@ type domainFixture struct {
 }
 
 func newDomain(token string) domainFixture {
-	f := domainFixture{id: uuid.New(), zones: []uuid.UUID{uuid.New(), uuid.New()}, records: &actiontest.Records{}, sink: &actiontest.Sink{}}
-	f.records.Store(model.Domains, f.id, map[string]any{"apexDomain": "example.com", "verificationToken": token})
+	f := domainFixture{
+		id:      uuid.New(),
+		zones:   []uuid.UUID{uuid.New(), uuid.New()},
+		records: &actiontest.Records{},
+		sink:    &actiontest.Sink{},
+	}
+	f.records.Store(
+		model.Domains,
+		f.id,
+		map[string]any{"apexDomain": "example.com", "verificationToken": token},
+	)
 	f.records.Listed = map[string][]action.Record{model.Zones: {
-		{ID: f.zones[0], Entity: model.Zones, Version: 4}, {ID: f.zones[1], Entity: model.Zones, Version: 7},
+		{
+			ID:      f.zones[0],
+			Entity:  model.Zones,
+			Version: 4,
+		},
+		{ID: f.zones[1], Entity: model.Zones, Version: 7},
 	}}
 	return f
 }
 
 func (f domainFixture) verify(cfg netcheck.Config, in VerifyInput) (Verification, error) {
-	return NewService(Deps{Records: f.records, Net: cfg, Sink: f.sink}).Verify(context.Background(), actiontest.Caller("analyst"), f.id, in)
+	return NewService(Deps{
+		Records: f.records,
+		Net:     cfg,
+		Sink:    f.sink,
+	}).Verify(context.Background(), actiontest.Caller("analyst"), f.id, in)
 }
 
 func TestVerifyMarksTheDomainAndItsZonesWhenTheTokenIsPublished(t *testing.T) {
@@ -149,7 +167,11 @@ func TestVerifyRefusesInputItDoesNotHave(t *testing.T) {
 	for name, input := range map[string]string{"a token": `{"input":{"expectedToken":"x"}}`, "a typo": `{"input":{"methd":"dnsTxt"}}`} {
 		t.Run(name, func(t *testing.T) {
 			f := newDomain("tok-123")
-			h := &handler{domains: NewService(Deps{Records: f.records, Net: dohAnswering(t, "x"), Sink: f.sink})}
+			h := &handler{domains: NewService(Deps{
+				Records: f.records,
+				Net:     dohAnswering(t, "x"),
+				Sink:    f.sink,
+			})}
 			req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(input))
 			req.SetPathValue("id", f.id.String())
 			rec := httptest.NewRecorder()

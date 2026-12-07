@@ -44,7 +44,10 @@ func newOwnershipFixture(t *testing.T) ownershipFixture {
 		return out
 	}
 	return ownershipFixture{
-		t: t, api: api, rc: rc, direct: state.Crud,
+		t:      t,
+		api:    api,
+		rc:     rc,
+		direct: state.Crud,
 		create: func(entity string, data map[string]any) (action.Record, error) {
 			return api.Create(context.Background(), entity, object(data), rc, nil)
 		},
@@ -56,8 +59,10 @@ func newOwnershipFixture(t *testing.T) ownershipFixture {
 
 func domainData(apex string, extra map[string]any) map[string]any {
 	data := map[string]any{
-		model.FieldApexDomain: apex, model.FieldVerificationToken: "client-chosen-token",
-		model.FieldVerificationMethod: model.VerificationMethodDNSTxt, model.FieldVerificationStatus: model.VerificationUnverified,
+		model.FieldApexDomain:         apex,
+		model.FieldVerificationToken:  "client-chosen-token",
+		model.FieldVerificationMethod: model.VerificationMethodDNSTxt,
+		model.FieldVerificationStatus: model.VerificationUnverified,
 	}
 	for k, v := range extra {
 		data[k] = v
@@ -91,7 +96,13 @@ func text(r action.Record, field string) string { return jsonString0(r.Data[fiel
 func TestAClientCannotCreateAVerifiedDomainOrChooseItsToken(t *testing.T) {
 	f := newOwnershipFixture(t)
 
-	_, err := f.create(model.Domains, domainData(freshApex(t), map[string]any{model.FieldVerificationStatus: model.VerificationVerified}))
+	_, err := f.create(
+		model.Domains,
+		domainData(
+			freshApex(t),
+			map[string]any{model.FieldVerificationStatus: model.VerificationVerified},
+		),
+	)
 	assertRefused(t, err, model.FieldVerificationStatus)
 
 	// A chosen token would let any TXT value already published under _waf-verify prove ownership.
@@ -121,8 +132,13 @@ func TestAClientCannotChangeWhatProvesADomain(t *testing.T) {
 
 	// A form that sends the record back unchanged still saves.
 	kept, err := f.update(made, model.Domains, map[string]any{
-		model.FieldApexDomain: text(made, model.FieldApexDomain), model.FieldVerificationToken: text(made, model.FieldVerificationToken),
-		model.FieldVerificationStatus: model.VerificationUnverified, model.FieldVerificationMethod: "httpFile",
+		model.FieldApexDomain: text(
+			made,
+			model.FieldApexDomain,
+		),
+		model.FieldVerificationToken:  text(made, model.FieldVerificationToken),
+		model.FieldVerificationStatus: model.VerificationUnverified,
+		model.FieldVerificationMethod: "httpFile",
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "httpFile", text(kept, model.FieldVerificationMethod))
@@ -132,14 +148,24 @@ func TestAClientCannotMakeAZoneVerifiedOrMoveItOffItsDomain(t *testing.T) {
 	f := newOwnershipFixture(t)
 	apex := freshApex(t)
 
-	_, err := f.create(model.Zones, zoneData("a."+apex, map[string]any{model.FieldVerificationStatus: model.VerificationVerified}))
+	_, err := f.create(
+		model.Zones,
+		zoneData(
+			"a."+apex,
+			map[string]any{model.FieldVerificationStatus: model.VerificationVerified},
+		),
+	)
 	assertRefused(t, err, model.FieldVerificationStatus)
 
 	zone, err := f.create(model.Zones, zoneData("a."+apex, nil))
 	require.NoError(t, err)
 	assert.NotEqual(t, model.VerificationVerified, text(zone, model.FieldVerificationStatus))
 
-	_, err = f.update(zone, model.Zones, map[string]any{model.FieldVerificationStatus: model.VerificationVerified})
+	_, err = f.update(
+		zone,
+		model.Zones,
+		map[string]any{model.FieldVerificationStatus: model.VerificationVerified},
+	)
 	assertRefused(t, err, model.FieldVerificationStatus)
 	// A verified zone must not be renamed to a name under a domain it was not verified for.
 	_, err = f.update(zone, model.Zones, map[string]any{model.FieldHostname: "a." + freshApex(t)})
@@ -150,8 +176,18 @@ func TestAClientCannotMakeAZoneVerifiedOrMoveItOffItsDomain(t *testing.T) {
 	assertRefused(t, err, model.FieldDomainID)
 
 	// A transition's data is a write too.
-	_, err = f.api.Transition(context.Background(), model.Zones, zone.ID, "activate", zone.Version,
-		action.Object{model.FieldVerificationStatus: jsonMarshal(t, model.VerificationVerified)}, f.rc, nil)
+	_, err = f.api.Transition(
+		context.Background(),
+		model.Zones,
+		zone.ID,
+		"activate",
+		zone.Version,
+		action.Object{
+			model.FieldVerificationStatus: jsonMarshal(t, model.VerificationVerified),
+		},
+		f.rc,
+		nil,
+	)
 	assertRefused(t, err, model.FieldVerificationStatus)
 
 	// Renaming under the same domain, and sending unchanged values back, still work.
@@ -170,8 +206,17 @@ func proveDomain(t *testing.T, f ownershipFixture, zone action.Record) {
 	id := uuid.MustParse(text(zone, model.FieldDomainID))
 	domain, err := f.direct.Get(context.Background(), model.Domains, id, f.rc)
 	require.NoError(t, err)
-	_, err = f.direct.Update(context.Background(), model.Domains, id, domain.Record.Version,
-		action.Object{model.FieldVerificationStatus: jsonMarshal(t, model.VerificationVerified)}, f.rc, nil)
+	_, err = f.direct.Update(
+		context.Background(),
+		model.Domains,
+		id,
+		domain.Record.Version,
+		action.Object{
+			model.FieldVerificationStatus: jsonMarshal(t, model.VerificationVerified),
+		},
+		f.rc,
+		nil,
+	)
 	require.NoError(t, err)
 }
 
@@ -184,7 +229,13 @@ func TestAZoneUnderAProvedDomainStartsVerified(t *testing.T) {
 	require.NoError(t, err)
 	proveDomain(t, f, first)
 
-	second, err := f.create(model.Zones, zoneData("b."+apex, map[string]any{model.FieldVerificationStatus: model.VerificationUnverified}))
+	second, err := f.create(
+		model.Zones,
+		zoneData(
+			"b."+apex,
+			map[string]any{model.FieldVerificationStatus: model.VerificationUnverified},
+		),
+	)
 	require.NoError(t, err)
 	assert.Equal(t, model.VerificationVerified, text(second, model.FieldVerificationStatus))
 }
@@ -198,7 +249,10 @@ func TestAClientCannotClaimAZoneHasProtection(t *testing.T) {
 	assertRefused(t, err, model.FieldHasConfig)
 
 	// The portal sends false when it creates a zone, and may send it back unchanged.
-	zone, err := f.create(model.Zones, zoneData("a."+apex, map[string]any{model.FieldHasConfig: false}))
+	zone, err := f.create(
+		model.Zones,
+		zoneData("a."+apex, map[string]any{model.FieldHasConfig: false}),
+	)
 	require.NoError(t, err)
 	_, err = f.update(zone, model.Zones, map[string]any{model.FieldHasConfig: true})
 	assertRefused(t, err, model.FieldHasConfig)
@@ -216,7 +270,12 @@ func TestZonesUnderAMultiLabelSuffixGetTheirOwnDomain(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEqual(t, text(first, model.FieldDomainID), text(second, model.FieldDomainID))
 
-	domain, err := f.direct.Get(context.Background(), model.Domains, uuid.MustParse(text(first, model.FieldDomainID)), f.rc)
+	domain, err := f.direct.Get(
+		context.Background(),
+		model.Domains,
+		uuid.MustParse(text(first, model.FieldDomainID)),
+		f.rc,
+	)
 	require.NoError(t, err)
 	assert.Equal(t, one, text(domain.Record, model.FieldApexDomain))
 	// And a zone cannot be renamed from one customer's domain to the other's.

@@ -37,7 +37,8 @@ func (c *ClickHouse) ledger() string { return c.database() + ".schema_migrations
 
 // statements splits a file, fills the placeholders and drops the parts with only comments.
 func (c *ClickHouse) statements(script string, retentionDays int) []string {
-	script = strings.NewReplacer("{{database}}", c.database(), "{{retention_days}}", strconv.Itoa(retentionDays)).Replace(script)
+	script = strings.NewReplacer("{{database}}", c.database(), "{{retention_days}}", strconv.Itoa(retentionDays)).
+		Replace(script)
 	var out []string
 	for _, part := range strings.Split(script, statementBreak) {
 		var code []string
@@ -66,7 +67,10 @@ func (c *ClickHouse) Migrations(retentionDays int) ([]Migration, error) {
 	for _, e := range entries {
 		m := migrationFile.FindStringSubmatch(e.Name())
 		if m == nil {
-			return nil, fmt.Errorf("%s: a migration file is NNNN_name.up.sql or .down.sql", e.Name())
+			return nil, fmt.Errorf(
+				"%s: a migration file is NNNN_name.up.sql or .down.sql",
+				e.Name(),
+			)
 		}
 		parsed, err := strconv.ParseUint(m[1], 10, 32)
 		if err != nil {
@@ -79,10 +83,18 @@ func (c *ClickHouse) Migrations(retentionDays int) ([]Migration, error) {
 		}
 		entry := byVersion[version]
 		if entry == nil {
-			entry = &Migration{Version: version, Name: m[2]}
+			entry = &Migration{
+				Version: version,
+				Name:    m[2],
+			}
 			byVersion[version] = entry
 		} else if entry.Name != m[2] {
-			return nil, fmt.Errorf("two migrations numbered %d: %s and %s", version, entry.Name, m[2])
+			return nil, fmt.Errorf(
+				"two migrations numbered %d: %s and %s",
+				version,
+				entry.Name,
+				m[2],
+			)
 		}
 		if m[3] == "up" {
 			entry.Up = c.statements(string(script), retentionDays)
@@ -102,7 +114,12 @@ func (c *ClickHouse) Migrations(retentionDays int) ([]Migration, error) {
 }
 
 func (c *ClickHouse) tableDDL(ctx context.Context, name string) (string, error) {
-	rows, err := c.conn.Query(ctx, "SELECT create_table_query FROM system.tables WHERE database = ? AND name = ?", c.database(), name)
+	rows, err := c.conn.Query(
+		ctx,
+		"SELECT create_table_query FROM system.tables WHERE database = ? AND name = ?",
+		c.database(),
+		name,
+	)
 	if err != nil {
 		return "", err
 	}
@@ -175,7 +192,11 @@ func (c *ClickHouse) RetentionDays(ctx context.Context) (int, error) {
 // RetentionSQL sets the table's TTL. Shortening it makes ClickHouse delete the events that are
 // now too old.
 func (c *ClickHouse) RetentionSQL(retentionDays int) string {
-	return fmt.Sprintf("ALTER TABLE %s MODIFY TTL toDateTime(occurred_at) + INTERVAL %d DAY", c.table, retentionDays)
+	return fmt.Sprintf(
+		"ALTER TABLE %s MODIFY TTL toDateTime(occurred_at) + INTERVAL %d DAY",
+		c.table,
+		retentionDays,
+	)
 }
 
 // SetRetention runs RetentionSQL.
@@ -193,19 +214,32 @@ func (c *ClickHouse) CheckSchema(ctx context.Context, retentionDays int) error {
 		return err
 	}
 	if len(pending) > 0 {
-		return fmt.Errorf("%w: %d migration(s) not applied, the first is %04d_%s: run `analytics-api migrate up`",
-			ErrSchemaNotReady, len(pending), pending[0].Version, pending[0].Name)
+		return fmt.Errorf(
+			"%w: %d migration(s) not applied, the first is %04d_%s: run `analytics-api migrate up`",
+			ErrSchemaNotReady,
+			len(pending),
+			pending[0].Version,
+			pending[0].Name,
+		)
 	}
 	have, err := c.RetentionDays(ctx)
 	if err != nil {
 		return err
 	}
 	if have == 0 {
-		return fmt.Errorf("%w: table %s does not exist although its migration is recorded", ErrSchemaNotReady, c.table)
+		return fmt.Errorf(
+			"%w: table %s does not exist although its migration is recorded",
+			ErrSchemaNotReady,
+			c.table,
+		)
 	}
 	if have != retentionDays {
-		return fmt.Errorf("%w: the table keeps events %d days and ANALYTICS_RETENTION_DAYS is %d: run `analytics-api migrate retention`",
-			ErrSchemaNotReady, have, retentionDays)
+		return fmt.Errorf(
+			"%w: the table keeps events %d days and ANALYTICS_RETENTION_DAYS is %d: run `analytics-api migrate retention`",
+			ErrSchemaNotReady,
+			have,
+			retentionDays,
+		)
 	}
 	return nil
 }
@@ -230,10 +264,21 @@ func (c *ClickHouse) Up(ctx context.Context, retentionDays int) ([]uint32, error
 	for _, m := range pending {
 		for i, s := range m.Up {
 			if err := c.conn.Exec(ctx, s); err != nil {
-				return done, fmt.Errorf("migration %04d_%s, statement %d: %w", m.Version, m.Name, i+1, err)
+				return done, fmt.Errorf(
+					"migration %04d_%s, statement %d: %w",
+					m.Version,
+					m.Name,
+					i+1,
+					err,
+				)
 			}
 		}
-		if err := c.conn.Exec(ctx, "INSERT INTO "+c.ledger()+" (version, name) VALUES (?, ?)", m.Version, m.Name); err != nil {
+		if err := c.conn.Exec(
+			ctx,
+			"INSERT INTO "+c.ledger()+" (version, name) VALUES (?, ?)",
+			m.Version,
+			m.Name,
+		); err != nil {
 			return done, err
 		}
 		done = append(done, m.Version)
@@ -242,7 +287,10 @@ func (c *ClickHouse) Up(ctx context.Context, retentionDays int) ([]uint32, error
 }
 
 // LastApplied are the newest steps applied migrations, newest first.
-func (c *ClickHouse) LastApplied(ctx context.Context, retentionDays, steps int) ([]Migration, error) {
+func (c *ClickHouse) LastApplied(
+	ctx context.Context,
+	retentionDays, steps int,
+) ([]Migration, error) {
 	if steps < 1 {
 		return nil, fmt.Errorf("rollback needs at least 1 step, got %d", steps)
 	}
@@ -265,7 +313,10 @@ func (c *ClickHouse) LastApplied(ctx context.Context, retentionDays, steps int) 
 	}
 	for v := range done {
 		if len(out) < steps && v > all[len(all)-1].Version {
-			return nil, fmt.Errorf("version %d is applied but this build does not have it: roll back with the build that applied it", v)
+			return nil, fmt.Errorf(
+				"version %d is applied but this build does not have it: roll back with the build that applied it",
+				v,
+			)
 		}
 	}
 	return out, nil
@@ -276,10 +327,20 @@ func (c *ClickHouse) Down(ctx context.Context, targets []Migration) error {
 	for _, m := range targets {
 		for i, s := range m.Down {
 			if err := c.conn.Exec(ctx, s); err != nil {
-				return fmt.Errorf("rolling back %04d_%s, statement %d: %w", m.Version, m.Name, i+1, err)
+				return fmt.Errorf(
+					"rolling back %04d_%s, statement %d: %w",
+					m.Version,
+					m.Name,
+					i+1,
+					err,
+				)
 			}
 		}
-		if err := c.conn.Exec(ctx, "ALTER TABLE "+c.ledger()+" DELETE WHERE version = ? SETTINGS mutations_sync = 1", m.Version); err != nil {
+		if err := c.conn.Exec(
+			ctx,
+			"ALTER TABLE "+c.ledger()+" DELETE WHERE version = ? SETTINGS mutations_sync = 1",
+			m.Version,
+		); err != nil {
 			return err
 		}
 	}

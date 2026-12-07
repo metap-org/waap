@@ -31,7 +31,13 @@ type Quota struct {
 
 // Within runs write if the plan allows what data adds to entity, holding the lock of the count it
 // was judged by until write returns.
-func (q Quota) Within(ctx context.Context, entity string, data action.Object, rc *permission.RequestContext, write func(ctx context.Context) error) error {
+func (q Quota) Within(
+	ctx context.Context,
+	entity string,
+	data action.Object,
+	rc *permission.RequestContext,
+	write func(ctx context.Context) error,
+) error {
 	return q.locked(ctx, quotaScope(entity, data, rc), rc, func(ctx context.Context) error {
 		if err := q.checkQuota(ctx, entity, data, rc); err != nil {
 			return err
@@ -45,7 +51,12 @@ func (q Quota) Within(ctx context.Context, entity string, data action.Object, rc
 // the transaction fn's reads and writes join, so it holds across replicas and takes no second
 // connection while it waits.
 type Locker interface {
-	WithKeyLock(ctx context.Context, tenantID uuid.UUID, key string, fn func(ctx context.Context) error) error
+	WithKeyLock(
+		ctx context.Context,
+		tenantID uuid.UUID,
+		key string,
+		fn func(ctx context.Context) error,
+	) error
 }
 
 // processLocks is the Locker a guard has until it is given a database one (tests, and anything that
@@ -54,7 +65,12 @@ type Locker interface {
 // why the service passes the router instead.
 type processLocks struct{ m sync.Map }
 
-func (p *processLocks) WithKeyLock(ctx context.Context, _ uuid.UUID, key string, fn func(ctx context.Context) error) error {
+func (p *processLocks) WithKeyLock(
+	ctx context.Context,
+	_ uuid.UUID,
+	key string,
+	fn func(ctx context.Context) error,
+) error {
 	v, _ := p.m.LoadOrStore(key, &sync.Mutex{})
 	mu := v.(*sync.Mutex)
 	mu.Lock()
@@ -68,7 +84,12 @@ var quotaLocks Locker = &processLocks{}
 // locked runs fn holding the lock of the quota scope the create counts against: without it N
 // concurrent creates all read the same count and overshoot the limit by N-1. It is a plain call
 // when nothing is enforced or the entity has no quota.
-func (q Quota) locked(ctx context.Context, scope string, rc *permission.RequestContext, fn func(ctx context.Context) error) error {
+func (q Quota) locked(
+	ctx context.Context,
+	scope string,
+	rc *permission.RequestContext,
+	fn func(ctx context.Context) error,
+) error {
 	if q.Plans == nil || scope == "" {
 		return fn(ctx)
 	}
@@ -99,7 +120,12 @@ func quotaScope(entity string, data action.Object, rc *permission.RequestContext
 // accountOf is the account a create counts against: for a zone the account named in data, else the
 // default account (uuid.Nil while it does not exist yet, which resolves to the default plan); for a
 // rule the account of the zone it is created for.
-func (q Quota) accountOf(ctx context.Context, entity string, data action.Object, rc *permission.RequestContext) uuid.UUID {
+func (q Quota) accountOf(
+	ctx context.Context,
+	entity string,
+	data action.Object,
+	rc *permission.RequestContext,
+) uuid.UUID {
 	if entity == model.FirewallRules {
 		zone := versions.ZoneOfRule(data)
 		if zone == uuid.Nil {
@@ -117,7 +143,10 @@ func (q Quota) accountOf(ctx context.Context, entity string, data action.Object,
 		id, _ := uuid.Parse(raw)
 		return id
 	}
-	existing, err := q.Records.List(ctx, model.Accounts, query.ListInput{Limit: jx.ExistenceLimit, Filters: [][2]string{{model.FieldSlug, model.DefaultAccountSlug}}}, rc)
+	existing, err := q.Records.List(ctx, model.Accounts, query.ListInput{
+		Limit:   jx.ExistenceLimit,
+		Filters: [][2]string{{model.FieldSlug, model.DefaultAccountSlug}},
+	}, rc)
 	if err != nil || len(existing.Data) == 0 {
 		return uuid.Nil
 	}
@@ -126,7 +155,12 @@ func (q Quota) accountOf(ctx context.Context, entity string, data action.Object,
 
 // checkQuota refuses a create that would take the account past its plan. Zones are counted within
 // the account, firewall rules within the zone they are created for.
-func (q Quota) checkQuota(ctx context.Context, entity string, data action.Object, rc *permission.RequestContext) error {
+func (q Quota) checkQuota(
+	ctx context.Context,
+	entity string,
+	data action.Object,
+	rc *permission.RequestContext,
+) error {
 	if q.Plans == nil || (entity != model.Zones && entity != model.FirewallRules) {
 		return nil
 	}
@@ -135,7 +169,13 @@ func (q Quota) checkQuota(ctx context.Context, entity string, data action.Object
 	if err != nil {
 		// Fail open on purpose (pinned by TestPlanQuotasFollowWhatTheBillingDomainSays): a billing
 		// hiccup must not block onboarding. Logged at error level so it is seen and alerted on.
-		slog.Error("plan limit not checked: plans could not be resolved", "account", account, "error", err)
+		slog.Error(
+			"plan limit not checked: plans could not be resolved",
+			"account",
+			account,
+			"error",
+			err,
+		)
 		return nil
 	}
 	if !res.Enforced {
@@ -167,7 +207,16 @@ func (q Quota) checkQuota(ctx context.Context, entity string, data action.Object
 		return err
 	}
 	if used >= int64(limit) {
-		return action.Conflict(model.ErrPlanLimitReached, fmt.Sprintf("The %s plan allows %d %s and this account already has %d. Ask your service provider to upgrade the plan.", plan.Name, limit, what, used))
+		return action.Conflict(
+			model.ErrPlanLimitReached,
+			fmt.Sprintf(
+				"The %s plan allows %d %s and this account already has %d. Ask your service provider to upgrade the plan.",
+				plan.Name,
+				limit,
+				what,
+				used,
+			),
+		)
 	}
 	return nil
 }

@@ -36,5 +36,10 @@ func TestApexDomainKnowsMultiLabelSuffixes(t *testing.T) {
 	} {
 		assert.Equal(t, want, ApexDomain(host), host)
 	}
-	assert.NotEqual(t, ApexDomain("a.one.com.vn"), ApexDomain("a.two.com.vn"), "two customers, two domains")
+	assert.NotEqual(
+		t,
+		ApexDomain("a.one.com.vn"),
+		ApexDomain("a.two.com.vn"),
+		"two customers, two domains",
+	)
 }

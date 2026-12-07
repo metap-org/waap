@@ -18,7 +18,10 @@ func TestRecordCarriesTheLoggedInTenant(t *testing.T) {
 	assert.Empty(t, tenantFromToken("not-a-jwt"))
 	assert.Empty(t, tenantFromToken("a.!!!.c"))
 
-	rec := recordFrom(action.Record{ID: uuid.New(), Data: action.Object{"hostname": json.RawMessage(`"h"`)}}, []string{"hostname"}, "t1")
+	rec := recordFrom(action.Record{
+		ID:   uuid.New(),
+		Data: action.Object{"hostname": json.RawMessage(`"h"`)},
+	}, []string{"hostname"}, "t1")
 	tenant, ok := rec.Str("tenantId")
 	assert.True(t, ok)
 	assert.Equal(t, "t1", tenant)

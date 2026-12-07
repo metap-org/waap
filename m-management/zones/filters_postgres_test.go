@@ -46,18 +46,39 @@ func TestVerifyingADomainLeavesOtherDomainsZonesUnverified(t *testing.T) {
 	rc := adminContext(tenantID, userID)
 	ctx := context.Background()
 	zone := func(host string) action.Record {
-		r, err := api.Create(ctx, model.Zones, action.Object{"hostname": jsonMarshal(t, host),
-			"originAddress": jsonMarshal(t, "203.0.114.10"), "protectionMode": jsonMarshal(t, "monitor")}, rc, nil)
+		r, err := api.Create(ctx, model.Zones, action.Object{
+			"hostname": jsonMarshal(t, host),
+			"originAddress": jsonMarshal(
+				t,
+				"203.0.114.10",
+			),
+			"protectionMode": jsonMarshal(t, "monitor"),
+		}, rc, nil)
 		require.NoError(t, err)
 		return r
 	}
 	mine, notMine := freshApex(t), freshApex(t)
 	under, other := zone("a."+mine), zone("a."+notMine)
 
-	owned, err := state.Crud.Get(ctx, model.Domains, uuid.MustParse(text(under, model.FieldDomainID)), rc)
+	owned, err := state.Crud.Get(
+		ctx,
+		model.Domains,
+		uuid.MustParse(text(under, model.FieldDomainID)),
+		rc,
+	)
 	require.NoError(t, err)
-	cfg := zones.Config{DoHURL: txtResolver(t, "_waf-verify."+mine, text(owned.Record, model.FieldVerificationToken))}
-	verifier := domain.NewService(domain.Deps{Records: state.Crud, Net: cfg, Sink: action.NewSink(state.Router)})
+	cfg := zones.Config{
+		DoHURL: txtResolver(
+			t,
+			"_waf-verify."+mine,
+			text(owned.Record, model.FieldVerificationToken),
+		),
+	}
+	verifier := domain.NewService(domain.Deps{
+		Records: state.Crud,
+		Net:     cfg,
+		Sink:    action.NewSink(state.Router),
+	})
 	_, err = verifier.Verify(ctx, rc, owned.Record.ID, domain.VerifyInput{})
 	require.NoError(t, err)
 
@@ -66,33 +87,80 @@ func TestVerifyingADomainLeavesOtherDomainsZonesUnverified(t *testing.T) {
 		require.NoError(t, err)
 		return text(got.Record, model.FieldVerificationStatus)
 	}
-	assert.Equal(t, model.VerificationVerified, status(under.ID), "the zone under the proved domain")
-	assert.NotEqual(t, model.VerificationVerified, status(other.ID), "a zone under a domain nobody proved")
+	assert.Equal(
+		t,
+		model.VerificationVerified,
+		status(under.ID),
+		"the zone under the proved domain",
+	)
+	assert.NotEqual(
+		t,
+		model.VerificationVerified,
+		status(other.ID),
+		"a zone under a domain nobody proved",
+	)
 }
 
 // A zone with no account named goes to the tenant's default account, not to whichever account
 // happens to be listed first.
 func TestANewZoneGoesToTheDefaultAccount(t *testing.T) {
 	f := newOwnershipFixture(t)
-	other, err := f.create(model.Accounts, map[string]any{model.FieldName: "Client A", model.FieldSlug: "client-a"})
+	other, err := f.create(
+		model.Accounts,
+		map[string]any{model.FieldName: "Client A", model.FieldSlug: "client-a"},
+	)
 	require.NoError(t, err)
 	zone, err := f.create(model.Zones, zoneData("a."+freshApex(t), nil))
 	require.NoError(t, err)
 	assert.NotEqual(t, other.ID.String(), text(zone, model.FieldAccountID))
 
-	account, err := f.direct.Get(context.Background(), model.Accounts, uuid.MustParse(text(zone, model.FieldAccountID)), f.rc)
+	account, err := f.direct.Get(
+		context.Background(),
+		model.Accounts,
+		uuid.MustParse(text(zone, model.FieldAccountID)),
+		f.rc,
+	)
 	require.NoError(t, err)
 	assert.Equal(t, "default", text(account.Record, model.FieldSlug))
 
 	// And an account with no zone running can be closed, whatever runs in the others.
 	got, err := f.direct.Get(context.Background(), model.Zones, zone.ID, f.rc)
 	require.NoError(t, err)
-	_, err = f.direct.Update(context.Background(), model.Zones, zone.ID, got.Record.Version, action.Object{"hasConfig": jsonMarshal(t, true), "verificationStatus": jsonMarshal(t, "verified")}, f.rc, nil)
+	_, err = f.direct.Update(
+		context.Background(),
+		model.Zones,
+		zone.ID,
+		got.Record.Version,
+		action.Object{
+			"hasConfig":          jsonMarshal(t, true),
+			"verificationStatus": jsonMarshal(t, "verified"),
+		},
+		f.rc,
+		nil,
+	)
 	require.NoError(t, err)
 	got, err = f.direct.Get(context.Background(), model.Zones, zone.ID, f.rc)
 	require.NoError(t, err)
-	_, err = f.api.Transition(context.Background(), model.Zones, zone.ID, model.ZoneActivate, got.Record.Version, nil, f.rc, nil)
+	_, err = f.api.Transition(
+		context.Background(),
+		model.Zones,
+		zone.ID,
+		model.ZoneActivate,
+		got.Record.Version,
+		nil,
+		f.rc,
+		nil,
+	)
 	require.NoError(t, err)
-	_, err = f.api.Transition(context.Background(), model.Accounts, other.ID, "close", other.Version, nil, f.rc, nil)
+	_, err = f.api.Transition(
+		context.Background(),
+		model.Accounts,
+		other.ID,
+		"close",
+		other.Version,
+		nil,
+		f.rc,
+		nil,
+	)
 	assert.NoError(t, err, "no zone of this account is running")
 }

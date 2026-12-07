@@ -32,22 +32,50 @@ func SecurityEventEntity() metadata.EntityDefinition {
 		// reconciles this entity, so no such Postgres table exists — the data is in ClickHouse.
 		TableName: "analytics.security_events",
 		Fields: []metadata.EntityField{
-			metadata.NewField(model.FieldZoneID, "Zone", metadata.KindString).Require().Index().RefersTo(model.Zones),
-			metadata.EnumField(model.FieldTriggeredBy, "Triggered By", "ddosPolicy", "firewallRule", "underAttack").Require().Index(),
-			metadata.NewField(model.FieldTriggeredByID, "Triggered By Id", metadata.KindString).Require(),
+			metadata.NewField(model.FieldZoneID, "Zone", metadata.KindString).
+				Require().
+				Index().
+				RefersTo(model.Zones),
+			metadata.EnumField(model.FieldTriggeredBy, "Triggered By", "ddosPolicy", "firewallRule", "underAttack").
+				Require().
+				Index(),
+			metadata.NewField(model.FieldTriggeredByID, "Triggered By Id", metadata.KindString).
+				Require(),
 			name,
-			metadata.EnumField(model.FieldAction, "Action", "logged", "challenged", "blocked").Require().Index(),
-			metadata.NewField(model.FieldSourceIP, "Source IP", metadata.KindString).Require().Index(),
-			metadata.NewField(model.FieldRequestPath, "Request Path", metadata.KindString).Require(),
-			metadata.NewField(model.FieldOccurredAt, "Occurred At", metadata.KindDatetime).Require().Index().Sort(),
+			metadata.EnumField(model.FieldAction, "Action", "logged", "challenged", "blocked").
+				Require().
+				Index(),
+			metadata.NewField(model.FieldSourceIP, "Source IP", metadata.KindString).
+				Require().
+				Index(),
+			metadata.NewField(model.FieldRequestPath, "Request Path", metadata.KindString).
+				Require(),
+			metadata.NewField(model.FieldOccurredAt, "Occurred At", metadata.KindDatetime).
+				Require().
+				Index().
+				Sort(),
 		},
-		ListViews: []metadata.EntityListView{{
-			Name:        "default",
-			Label:       "Default",
-			Fields:      []string{model.FieldZoneID, model.FieldTriggeredByName, model.FieldAction, model.FieldSourceIP, model.FieldRequestPath, model.FieldOccurredAt},
-			Filters:     []string{model.FieldZoneID, model.FieldTriggeredBy, model.FieldAction, model.FieldSourceIP},
-			DefaultSort: metadata.Ptr("-occurredAt"),
-			MaxLimit:    model.DefaultMaxListLimit,
-		}},
+		ListViews: []metadata.EntityListView{
+			{
+				Name:  "default",
+				Label: "Default",
+				Fields: []string{
+					model.FieldZoneID,
+					model.FieldTriggeredByName,
+					model.FieldAction,
+					model.FieldSourceIP,
+					model.FieldRequestPath,
+					model.FieldOccurredAt,
+				},
+				Filters: []string{
+					model.FieldZoneID,
+					model.FieldTriggeredBy,
+					model.FieldAction,
+					model.FieldSourceIP,
+				},
+				DefaultSort: metadata.Ptr("-occurredAt"),
+				MaxLimit:    model.DefaultMaxListLimit,
+			},
+		},
 	}
 }

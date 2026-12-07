@@ -51,7 +51,17 @@ func SubmitFindings(w http.ResponseWriter, r *http.Request, state *web.State) {
 	}
 
 	if len(body.Findings) > maxFindingsPerCall {
-		web.Error(w, action.NewError(http.StatusRequestEntityTooLarge, model.ErrTooManyFindings, fmt.Sprintf("At most %d findings per call; send the rest in further calls.", maxFindingsPerCall)))
+		web.Error(
+			w,
+			action.NewError(
+				http.StatusRequestEntityTooLarge,
+				model.ErrTooManyFindings,
+				fmt.Sprintf(
+					"At most %d findings per call; send the rest in further calls.",
+					maxFindingsPerCall,
+				),
+			),
+		)
 		return
 	}
 
@@ -62,8 +72,12 @@ func SubmitFindings(w http.ResponseWriter, r *http.Request, state *web.State) {
 	// Only a job that is waiting for or running a scan takes results. Checked before anything is
 	// written: a repeated callback, or one for an idle/finished job, must not add findings and then
 	// fail on the transition.
-	if job.Status == nil || (*job.Status != model.ScanJobQueued && *job.Status != model.ScanJobRunning) {
-		web.Error(w, action.Conflict(model.ErrScanNotRunnable, "This scan job is not waiting for results."))
+	if job.Status == nil ||
+		(*job.Status != model.ScanJobQueued && *job.Status != model.ScanJobRunning) {
+		web.Error(
+			w,
+			action.Conflict(model.ErrScanNotRunnable, "This scan job is not waiting for results."),
+		)
 		return
 	}
 
@@ -82,9 +96,16 @@ func SubmitFindings(w http.ResponseWriter, r *http.Request, state *web.State) {
 		created = make([]uuid.UUID, 0, len(body.Findings))
 		for _, finding := range body.Findings {
 			data := action.Object{
-				model.FieldScanJobID: jsonStr(job.ID.String()), model.FieldSeverity: jsonStr(finding.Severity),
-				model.FieldCategory: jsonStr(finding.Category), model.FieldEndpoint: jsonStr(finding.Endpoint),
-				model.FieldFirstSeenAt: jsonStr(now), model.FieldLastSeenAt: jsonStr(now),
+				model.FieldScanJobID: jsonStr(
+					job.ID.String(),
+				),
+				model.FieldSeverity: jsonStr(finding.Severity),
+				model.FieldCategory: jsonStr(
+					finding.Category,
+				),
+				model.FieldEndpoint:    jsonStr(finding.Endpoint),
+				model.FieldFirstSeenAt: jsonStr(now),
+				model.FieldLastSeenAt:  jsonStr(now),
 			}
 			if finding.Description != nil {
 				data[model.FieldDescription] = jsonStr(*finding.Description)
@@ -101,7 +122,13 @@ func SubmitFindings(w http.ResponseWriter, r *http.Request, state *web.State) {
 		current := job
 		if current.Status != nil && *current.Status == model.ScanJobQueued {
 			var err error
-			if current, err = doTransition(ctx, records, current, model.ScanJobStart, rc); err != nil {
+			if current, err = doTransition(
+				ctx,
+				records,
+				current,
+				model.ScanJobStart,
+				rc,
+			); err != nil {
 				return err
 			}
 		}
@@ -117,7 +144,15 @@ func SubmitFindings(w http.ResponseWriter, r *http.Request, state *web.State) {
 		// lastRunAt isn't part of any transition's SetFields, so it's written here — the one field
 		// this flow owns that the workflow itself doesn't.
 		patch := action.Object{model.FieldLastRunAt: jsonStr(now)}
-		jobAfter, err = records.Update(ctx, model.ScanJobs, finished.ID, finished.Version, patch, rc, nil)
+		jobAfter, err = records.Update(
+			ctx,
+			model.ScanJobs,
+			finished.ID,
+			finished.Version,
+			patch,
+			rc,
+			nil,
+		)
 		return err
 	})
 	if err != nil {

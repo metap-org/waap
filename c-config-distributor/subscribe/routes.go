@@ -28,8 +28,16 @@ var watched = map[string]bool{
 // Run consumes every record event of the waf.* entities (one queue, the handler filters to the
 // watched ones: a queue per entity would be three consumers for no gain) until ctx ends, reconnecting
 // with backoff (eventbus.RunResilientConsumer).
-func Run(ctx context.Context, amqpURL, queue string, source ports.ConfigSource, sink ports.RuleSink) error {
-	h := handler{source: source, sink: sink}
+func Run(
+	ctx context.Context,
+	amqpURL, queue string,
+	source ports.ConfigSource,
+	sink ports.RuleSink,
+) error {
+	h := handler{
+		source: source,
+		sink:   sink,
+	}
 	return eventbus.RunResilientConsumer(ctx, queue, events.RecordPattern("waf.*", ""), nil,
 		func() (eventbus.EventBus, error) { return eventbus.ConnectRabbitEventBus(amqpURL) },
 		eventbus.Handle(h.recordChanged),

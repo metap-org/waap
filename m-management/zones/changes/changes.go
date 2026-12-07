@@ -112,7 +112,11 @@ type Service struct {
 }
 
 func invalid(format string, args ...any) error {
-	return action.NewError(http.StatusUnprocessableEntity, errcode.ValidationFailed, fmt.Sprintf(format, args...))
+	return action.NewError(
+		http.StatusUnprocessableEntity,
+		errcode.ValidationFailed,
+		fmt.Sprintf(format, args...),
+	)
 }
 
 func forbidden(code, message string) error {
@@ -122,7 +126,11 @@ func forbidden(code, message string) error {
 // authorize refuses a caller who may not make every kind of write the operations make. Applying them
 // checks each record as well; this is what stops someone with no right to the policy at all, whose
 // operations would otherwise fail on something else first.
-func (s Service) authorize(ctx context.Context, ops []Operation, rc *permission.RequestContext) error {
+func (s Service) authorize(
+	ctx context.Context,
+	ops []Operation,
+	rc *permission.RequestContext,
+) error {
 	checks := map[string]func(context.Context, *permission.RequestContext, string) (permission.PermissionDecision, error){
 		OpCreate: s.Permissions.CanCreateEntity,
 		OpUpdate: s.Permissions.CanUpdateEntity,
@@ -224,7 +232,12 @@ func (st state) hash() (string, error) {
 }
 
 // read is the state of the change's zone, and the lock version of each policy record.
-func (s Service) read(ctx context.Context, zoneID uuid.UUID, withZone bool, rc *permission.RequestContext) (state, map[string]int32, error) {
+func (s Service) read(
+	ctx context.Context,
+	zoneID uuid.UUID,
+	withZone bool,
+	rc *permission.RequestContext,
+) (state, map[string]int32, error) {
 	policy, lockVersions, err := versions.ReadZoneState(ctx, s.Records, zoneID, rc)
 	if err != nil || !withZone {
 		return state{policy: policy}, lockVersions, err
@@ -239,7 +252,10 @@ func (s Service) read(ctx context.Context, zoneID uuid.UUID, withZone bool, rc *
 			settings[field] = value
 		}
 	}
-	return state{policy: policy, settings: settings}, lockVersions, nil
+	return state{
+		policy:   policy,
+		settings: settings,
+	}, lockVersions, nil
 }
 
 // operationError carries which operation failed.
@@ -253,7 +269,12 @@ func (e *operationError) Unwrap() error { return e.err }
 
 // apply runs ops on the zone as rc. ctx must be inside a Step. It returns the zone's policy before
 // and after.
-func (s Service) apply(ctx context.Context, zoneID uuid.UUID, ops []Operation, rc *permission.RequestContext) (before, after state, err error) {
+func (s Service) apply(
+	ctx context.Context,
+	zoneID uuid.UUID,
+	ops []Operation,
+	rc *permission.RequestContext,
+) (before, after state, err error) {
 	before, lockVersions, err := s.read(ctx, zoneID, touchesZone(ops), rc)
 	if err != nil {
 		return state{}, state{}, err
@@ -268,7 +289,10 @@ func (s Service) apply(ctx context.Context, zoneID uuid.UUID, ops []Operation, r
 	writes := guard.Publishing(versions.WithoutVersions(ctx))
 	for i, op := range ops {
 		fail := func(err error) (state, state, error) {
-			return state{}, state{}, &operationError{index: i, err: err}
+			return state{}, state{}, &operationError{
+				index: i,
+				err:   err,
+			}
 		}
 		if op.Entity == model.Zones {
 			if zoneID == uuid.Nil || op.ID != zoneID.String() {
@@ -279,7 +303,15 @@ func (s Service) apply(ctx context.Context, zoneID uuid.UUID, ops []Operation, r
 			if err != nil {
 				return fail(err)
 			}
-			if _, err := s.Policy.Update(writes, model.Zones, zoneID, zone.Record.Version, op.Data, rc, nil); err != nil {
+			if _, err := s.Policy.Update(
+				writes,
+				model.Zones,
+				zoneID,
+				zone.Record.Version,
+				op.Data,
+				rc,
+				nil,
+			); err != nil {
 				return fail(err)
 			}
 			continue
@@ -342,7 +374,13 @@ func diff(zoneID uuid.UUID, from, to state) []DiffEntry {
 		}
 	}
 	if len(is) > 0 {
-		out = append(out, DiffEntry{Kind: OpUpdate, Entity: model.Zones, ID: zoneID.String(), Before: was, After: is})
+		out = append(out, DiffEntry{
+			Kind:   OpUpdate,
+			Entity: model.Zones,
+			ID:     zoneID.String(),
+			Before: was,
+			After:  is,
+		})
 	}
 	before, after := from.policy, to.policy
 	for _, entity := range []string{model.DdosPolicies, model.FirewallRules, model.IPAccessLists} {
@@ -356,18 +394,33 @@ func diff(zoneID uuid.UUID, from, to state) []DiffEntry {
 			kept[it.ID] = true
 			if !existed {
 				// The id a check gave a new record is not the id publishing will give it.
-				out = append(out, DiffEntry{Kind: OpCreate, Entity: entity, After: it.Data})
+				out = append(out, DiffEntry{
+					Kind:   OpCreate,
+					Entity: entity,
+					After:  it.Data,
+				})
 				continue
 			}
 			a, _ := json.Marshal(was)
 			b, _ := json.Marshal(it.Data)
 			if string(a) != string(b) {
-				out = append(out, DiffEntry{Kind: OpUpdate, Entity: entity, ID: it.ID, Before: was, After: it.Data})
+				out = append(out, DiffEntry{
+					Kind:   OpUpdate,
+					Entity: entity,
+					ID:     it.ID,
+					Before: was,
+					After:  it.Data,
+				})
 			}
 		}
 		for _, it := range before[entity] {
 			if !kept[it.ID] {
-				out = append(out, DiffEntry{Kind: OpDelete, Entity: entity, ID: it.ID, Before: it.Data})
+				out = append(out, DiffEntry{
+					Kind:   OpDelete,
+					Entity: entity,
+					ID:     it.ID,
+					Before: it.Data,
+				})
 			}
 		}
 	}
@@ -402,7 +455,11 @@ func (s Service) begin(who *permission.RequestContext, id uuid.UUID) (*session, 
 	if err != nil {
 		return nil, err
 	}
-	return &session{Unit: unit, rc: who, id: id}, nil
+	return &session{
+		Unit: unit,
+		rc:   who,
+		id:   id,
+	}, nil
 }
 
 // read loads the record the call is about, as the caller: one they may not read, or that does not
@@ -418,8 +475,16 @@ func (s Service) loadRecord(ctx context.Context, a *session, entity string) erro
 
 // check applies ops and rolls them back. A mistake in the change is in the result; an error is
 // returned only for a refusal of the caller or a failure of the service.
-func (s Service) check(ctx context.Context, a *session, zoneID uuid.UUID, ops []Operation) (checked, error) {
-	out := checked{result: CheckResult{Findings: []policy.Finding{}}, diff: []DiffEntry{}}
+func (s Service) check(
+	ctx context.Context,
+	a *session,
+	zoneID uuid.UUID,
+	ops []Operation,
+) (checked, error) {
+	out := checked{
+		result: CheckResult{Findings: []policy.Finding{}},
+		diff:   []DiffEntry{},
+	}
 	err := a.Step(ctx, "check", func(ctx context.Context) error {
 		before, after, err := s.apply(ctx, zoneID, ops, a.rc)
 		if err != nil {
@@ -436,7 +501,11 @@ func (s Service) check(ctx context.Context, a *session, zoneID uuid.UUID, ops []
 		out.result.Findings = report.Findings
 		out.result.OK = report.Errors == 0 && len(out.diff) > 0
 		if len(out.diff) == 0 {
-			out.result.Error = &CheckError{Operation: -1, Code: "no_change", Message: "These operations change nothing."}
+			out.result.Error = &CheckError{
+				Operation: -1,
+				Code:      "no_change",
+				Message:   "These operations change nothing.",
+			}
 		}
 		return errRollback
 	})
@@ -445,8 +514,16 @@ func (s Service) check(ctx context.Context, a *session, zoneID uuid.UUID, ops []
 	}
 	var failed *operationError
 	if errors.As(err, &failed) {
-		if se, ok := action.AsError(failed.err); ok && se.Status != http.StatusForbidden && se.Status < http.StatusInternalServerError {
-			out.result.Error = &CheckError{Operation: failed.index, Code: se.Code, Message: se.Message, FieldErrors: se.FieldErrors}
+		if se, ok := action.AsError(
+			failed.err,
+		); ok && se.Status != http.StatusForbidden &&
+			se.Status < http.StatusInternalServerError {
+			out.result.Error = &CheckError{
+				Operation:   failed.index,
+				Code:        se.Code,
+				Message:     se.Message,
+				FieldErrors: se.FieldErrors,
+			}
 			return out, nil
 		}
 		return out, failed.err
@@ -479,16 +556,30 @@ type ProposeInput struct {
 }
 
 // Propose drafts a change to zone zoneID. A draft whose check fails is kept, with why.
-func (s Service) Propose(ctx context.Context, who *permission.RequestContext, zoneID uuid.UUID, in ProposeInput) (Outcome, error) {
+func (s Service) Propose(
+	ctx context.Context,
+	who *permission.RequestContext,
+	zoneID uuid.UUID,
+	in ProposeInput,
+) (Outcome, error) {
 	return s.propose(ctx, who, zoneID, in)
 }
 
 // ProposeGlobal drafts a change to the global records.
-func (s Service) ProposeGlobal(ctx context.Context, who *permission.RequestContext, in ProposeInput) (Outcome, error) {
+func (s Service) ProposeGlobal(
+	ctx context.Context,
+	who *permission.RequestContext,
+	in ProposeInput,
+) (Outcome, error) {
 	return s.propose(ctx, who, uuid.Nil, in)
 }
 
-func (s Service) propose(ctx context.Context, who *permission.RequestContext, zoneID uuid.UUID, in ProposeInput) (Outcome, error) {
+func (s Service) propose(
+	ctx context.Context,
+	who *permission.RequestContext,
+	zoneID uuid.UUID,
+	in ProposeInput,
+) (Outcome, error) {
 	// 1. The change is well formed.
 	if strings.TrimSpace(in.Title) == "" {
 		return Outcome{}, invalid("title is required")
@@ -531,13 +622,24 @@ func (s Service) propose(ctx context.Context, who *permission.RequestContext, zo
 	var created action.Record
 	err = a.Step(ctx, "draft", func(ctx context.Context) error {
 		var err error
-		created, err = s.Records.Create(ctx, model.ChangeRequests, data, versions.AsAdmin(a.rc), nil)
+		created, err = s.Records.Create(
+			ctx,
+			model.ChangeRequests,
+			data,
+			versions.AsAdmin(a.rc),
+			nil,
+		)
 		return err
 	})
 	if err != nil {
 		return Outcome{}, err
 	}
-	return Outcome{ID: created.ID.String(), Status: model.ChangeDraft, Check: result.result, Diff: result.diff}, a.Close(ctx)
+	return Outcome{
+		ID:     created.ID.String(),
+		Status: model.ChangeDraft,
+		Check:  result.result,
+		Diff:   result.diff,
+	}, a.Close(ctx)
 }
 
 // request is a change request as the caller may read it.
@@ -573,12 +675,23 @@ func (r request) mustBe(statuses ...string) error {
 			return nil
 		}
 	}
-	return action.Conflict(model.ErrChangeRequestState, fmt.Sprintf("This change request is %s.", r.status))
+	return action.Conflict(
+		model.ErrChangeRequestState,
+		fmt.Sprintf("This change request is %s.", r.status),
+	)
 }
 
 // store writes the change request; it fails if someone else wrote it since it was loaded.
 func (s Service) store(ctx context.Context, a *session, data action.Object) error {
-	_, err := s.Records.Update(ctx, model.ChangeRequests, a.id, a.current.Version, data, versions.AsAdmin(a.rc), nil)
+	_, err := s.Records.Update(
+		ctx,
+		model.ChangeRequests,
+		a.id,
+		a.current.Version,
+		data,
+		versions.AsAdmin(a.rc),
+		nil,
+	)
 	return err
 }
 
@@ -599,7 +712,12 @@ type ReviseInput struct {
 
 // Revise replaces the operations. Only the author: whoever writes what a change does must be the one
 // the second approver is checked against.
-func (s Service) Revise(ctx context.Context, who *permission.RequestContext, id uuid.UUID, in ReviseInput) (Outcome, error) {
+func (s Service) Revise(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+	in ReviseInput,
+) (Outcome, error) {
 	if err := validateShape(in.Operations); err != nil {
 		return Outcome{}, err
 	}
@@ -614,7 +732,11 @@ func (s Service) Revise(ctx context.Context, who *permission.RequestContext, id 
 	if r.author != a.rc.UserID {
 		return Outcome{}, forbidden(errcode.Forbidden, "Only the author may revise a change.")
 	}
-	if err := r.mustBe(model.ChangeDraft, model.ChangePendingReview, model.ChangeRejected); err != nil {
+	if err := r.mustBe(
+		model.ChangeDraft,
+		model.ChangePendingReview,
+		model.ChangeRejected,
+	); err != nil {
 		return Outcome{}, err
 	}
 	if err := s.authorize(ctx, in.Operations, a.rc); err != nil {
@@ -630,12 +752,21 @@ func (s Service) Revise(ctx context.Context, who *permission.RequestContext, id 
 	if err := s.storeStep(ctx, a, "revise", data); err != nil {
 		return Outcome{}, err
 	}
-	return Outcome{ID: a.id.String(), Status: model.ChangeDraft, Check: result.result, Diff: result.diff}, a.Close(ctx)
+	return Outcome{
+		ID:     a.id.String(),
+		Status: model.ChangeDraft,
+		Check:  result.result,
+		Diff:   result.diff,
+	}, a.Close(ctx)
 }
 
 // Submit checks the change against the zone as it is now and asks for its approval. A change already
 // waiting may be submitted again, to take a new diff after the zone moved.
-func (s Service) Submit(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (Outcome, error) {
+func (s Service) Submit(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+) (Outcome, error) {
 	a, err := s.begin(who, id)
 	if err != nil {
 		return Outcome{}, err
@@ -669,9 +800,17 @@ func (s Service) Submit(ctx context.Context, who *permission.RequestContext, id 
 	}
 	// A check that failed is kept on the draft, and the caller is told.
 	if !result.result.OK {
-		return Outcome{}, action.Conflict(model.ErrChangeRequestNotReady, "The check did not pass; see the draft's check result.")
+		return Outcome{}, action.Conflict(
+			model.ErrChangeRequestNotReady,
+			"The check did not pass; see the draft's check result.",
+		)
 	}
-	return Outcome{ID: a.id.String(), Status: status, Check: result.result, Diff: result.diff}, a.Close(ctx)
+	return Outcome{
+		ID:     a.id.String(),
+		Status: status,
+		Check:  result.result,
+		Diff:   result.diff,
+	}, a.Close(ctx)
 }
 
 // DecideInput is the input of approve and reject.
@@ -701,7 +840,12 @@ func (s Service) mayDecide(ctx context.Context, r request, rc *permission.Reques
 // Approve publishes the change: its operations, one new policy version naming who approved it, and
 // the change request marked published, all in one transaction. The approver makes the writes, so it
 // takes the rights to make them by hand.
-func (s Service) Approve(ctx context.Context, who *permission.RequestContext, id uuid.UUID, in DecideInput) (Outcome, error) {
+func (s Service) Approve(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+	in DecideInput,
+) (Outcome, error) {
 	a, err := s.begin(who, id)
 	if err != nil {
 		return Outcome{}, err
@@ -723,7 +867,10 @@ func (s Service) Approve(ctx context.Context, who *permission.RequestContext, id
 			return Outcome{}, err
 		}
 		if mode == model.ChangeControlFourEyes {
-			return Outcome{}, forbidden(model.ErrSelfApproval, "This account requires someone else to approve your change.")
+			return Outcome{}, forbidden(
+				model.ErrSelfApproval,
+				"This account requires someone else to approve your change.",
+			)
 		}
 		kind = model.DecisionSelfConfirmed
 	}
@@ -737,41 +884,60 @@ func (s Service) Approve(ctx context.Context, who *permission.RequestContext, id
 	// stale.
 	// The lock is taken inside the step, so it is held until the step's transaction ends.
 	err = a.Step(ctx, "publish", func(ctx context.Context) error {
-		return s.Locks.WithKeyLock(ctx, tenant, "policy-change:"+r.zoneID.String(), func(ctx context.Context) error {
-			versions.EnsureBaseline(ctx, s.Records, r.zoneID, a.rc)
-			before, after, err := s.apply(ctx, r.zoneID, r.ops, a.rc)
-			if err != nil {
-				return err
-			}
-			hash, err := before.hash()
-			if err != nil {
-				return err
-			}
-			if hash != r.baseHash {
-				return action.Conflict(model.ErrChangeRequestStale, "The zone's policy changed since this was submitted. Its author must submit it again.")
-			}
-			applied = diff(r.zoneID, before, after)
-			data := decision(a, model.ChangePublished, kind, in.Comment)
-			if r.zoneID != uuid.Nil {
-				// The zone's mirror of "has any configuration" is the system's to write.
-				if err := versions.SyncHasConfig(ctx, s.Records, r.zoneID, versions.AsAdmin(a.rc)); err != nil {
-					return err
-				}
-				published, err = versions.RecordVersion(ctx, s.Records, r.zoneID, a.rc, versions.Published(r.title, a.id.String(), a.rc.UserID))
+		return s.Locks.WithKeyLock(
+			ctx,
+			tenant,
+			"policy-change:"+r.zoneID.String(),
+			func(ctx context.Context) error {
+				versions.EnsureBaseline(ctx, s.Records, r.zoneID, a.rc)
+				before, after, err := s.apply(ctx, r.zoneID, r.ops, a.rc)
 				if err != nil {
 					return err
 				}
-				// 0: the policy is as it was (the change was to the zone's settings only).
-				if published > 0 {
-					data[model.FieldPublishedVersion] = raw(published)
+				hash, err := before.hash()
+				if err != nil {
+					return err
 				}
-			}
-			if err := s.store(ctx, a, data); err != nil {
-				return err
-			}
-			a.Audit("change_request."+kind, a.id, applied)
-			return nil
-		})
+				if hash != r.baseHash {
+					return action.Conflict(
+						model.ErrChangeRequestStale,
+						"The zone's policy changed since this was submitted. Its author must submit it again.",
+					)
+				}
+				applied = diff(r.zoneID, before, after)
+				data := decision(a, model.ChangePublished, kind, in.Comment)
+				if r.zoneID != uuid.Nil {
+					// The zone's mirror of "has any configuration" is the system's to write.
+					if err := versions.SyncHasConfig(
+						ctx,
+						s.Records,
+						r.zoneID,
+						versions.AsAdmin(a.rc),
+					); err != nil {
+						return err
+					}
+					published, err = versions.RecordVersion(
+						ctx,
+						s.Records,
+						r.zoneID,
+						a.rc,
+						versions.Published(r.title, a.id.String(), a.rc.UserID),
+					)
+					if err != nil {
+						return err
+					}
+					// 0: the policy is as it was (the change was to the zone's settings only).
+					if published > 0 {
+						data[model.FieldPublishedVersion] = raw(published)
+					}
+				}
+				if err := s.store(ctx, a, data); err != nil {
+					return err
+				}
+				a.Audit("change_request."+kind, a.id, applied)
+				return nil
+			},
+		)
 	})
 	if err != nil {
 		var failed *operationError
@@ -780,12 +946,26 @@ func (s Service) Approve(ctx context.Context, who *permission.RequestContext, id
 		}
 		return Outcome{}, err
 	}
-	return Outcome{ID: a.id.String(), Status: model.ChangePublished, Check: CheckResult{OK: true, Findings: []policy.Finding{}}, Diff: applied, PublishedVersion: published}, a.Close(ctx)
+	return Outcome{
+		ID:     a.id.String(),
+		Status: model.ChangePublished,
+		Check: CheckResult{
+			OK:       true,
+			Findings: []policy.Finding{},
+		},
+		Diff:             applied,
+		PublishedVersion: published,
+	}, a.Close(ctx)
 }
 
 // Reject sends a waiting change back. It takes the rights approving it would, and the author uses
 // cancel instead.
-func (s Service) Reject(ctx context.Context, who *permission.RequestContext, id uuid.UUID, in DecideInput) (Status, error) {
+func (s Service) Reject(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+	in DecideInput,
+) (Status, error) {
 	if strings.TrimSpace(in.Comment) == "" {
 		return Status{}, invalid("comment is required to reject")
 	}
@@ -801,19 +981,34 @@ func (s Service) Reject(ctx context.Context, who *permission.RequestContext, id 
 		return Status{}, err
 	}
 	if r.author == a.rc.UserID {
-		return Status{}, forbidden(errcode.Forbidden, "Cancel your own change instead of rejecting it.")
+		return Status{}, forbidden(
+			errcode.Forbidden,
+			"Cancel your own change instead of rejecting it.",
+		)
 	}
 	if err := s.mayDecide(ctx, r, a.rc); err != nil {
 		return Status{}, err
 	}
-	if err := s.storeStep(ctx, a, "reject", decision(a, model.ChangeRejected, model.DecisionRejected, in.Comment)); err != nil {
+	if err := s.storeStep(
+		ctx,
+		a,
+		"reject",
+		decision(a, model.ChangeRejected, model.DecisionRejected, in.Comment),
+	); err != nil {
 		return Status{}, err
 	}
-	return Status{ID: a.id.String(), Status: model.ChangeRejected}, a.Close(ctx)
+	return Status{
+		ID:     a.id.String(),
+		Status: model.ChangeRejected,
+	}, a.Close(ctx)
 }
 
 // Cancel closes a change that has not been published. The author, or an admin.
-func (s Service) Cancel(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (Status, error) {
+func (s Service) Cancel(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+) (Status, error) {
 	a, err := s.begin(who, id)
 	if err != nil {
 		return Status{}, err
@@ -823,13 +1018,28 @@ func (s Service) Cancel(ctx context.Context, who *permission.RequestContext, id 
 		return Status{}, err
 	}
 	if r.author != a.rc.UserID && !a.rc.IsAdmin() {
-		return Status{}, forbidden(errcode.Forbidden, "Only the author or an admin may cancel a change.")
+		return Status{}, forbidden(
+			errcode.Forbidden,
+			"Only the author or an admin may cancel a change.",
+		)
 	}
-	if err := r.mustBe(model.ChangeDraft, model.ChangePendingReview, model.ChangeRejected); err != nil {
+	if err := r.mustBe(
+		model.ChangeDraft,
+		model.ChangePendingReview,
+		model.ChangeRejected,
+	); err != nil {
 		return Status{}, err
 	}
-	if err := s.storeStep(ctx, a, "cancel", action.Object{model.FieldStatus: jx.String(model.ChangeCancelled)}); err != nil {
+	if err := s.storeStep(
+		ctx,
+		a,
+		"cancel",
+		action.Object{model.FieldStatus: jx.String(model.ChangeCancelled)},
+	); err != nil {
 		return Status{}, err
 	}
-	return Status{ID: a.id.String(), Status: model.ChangeCancelled}, a.Close(ctx)
+	return Status{
+		ID:     a.id.String(),
+		Status: model.ChangeCancelled,
+	}, a.Close(ctx)
 }

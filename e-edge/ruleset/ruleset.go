@@ -85,7 +85,14 @@ func (f *Field) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	switch Field(s) {
-	case FieldUriPath, FieldUriQuery, FieldMethod, FieldHeader, FieldSourceIp, FieldSourceIpCidr, FieldCountry, FieldUserAgent:
+	case FieldUriPath,
+		FieldUriQuery,
+		FieldMethod,
+		FieldHeader,
+		FieldSourceIp,
+		FieldSourceIpCidr,
+		FieldCountry,
+		FieldUserAgent:
 		*f = Field(s)
 		return nil
 	default:
@@ -117,7 +124,16 @@ func (o *Op) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	switch Op(s) {
-	case OpEq, OpNotEq, OpContains, OpNotContains, OpStartsWith, OpEndsWith, OpIn, OpNotIn, OpContainsCi, OpRegex:
+	case OpEq,
+		OpNotEq,
+		OpContains,
+		OpNotContains,
+		OpStartsWith,
+		OpEndsWith,
+		OpIn,
+		OpNotIn,
+		OpContainsCi,
+		OpRegex:
 		*o = Op(s)
 		return nil
 	default:
@@ -169,7 +185,10 @@ func (m *MatchExpr) UnmarshalJSON(data []byte) error {
 		return fmt.Errorf("ruleset: MatchExpr is neither a string nor an object: %w", err)
 	}
 	if len(object) != 1 {
-		return fmt.Errorf("ruleset: MatchExpr object must have exactly one key, got %d", len(object))
+		return fmt.Errorf(
+			"ruleset: MatchExpr object must have exactly one key, got %d",
+			len(object),
+		)
 	}
 
 	if raw, ok := object["predicate"]; ok {
@@ -177,7 +196,10 @@ func (m *MatchExpr) UnmarshalJSON(data []byte) error {
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return err
 		}
-		*m = MatchExpr{Kind: MatchPredicate, Predicate: &p}
+		*m = MatchExpr{
+			Kind:      MatchPredicate,
+			Predicate: &p,
+		}
 		return nil
 	}
 	if raw, ok := object["all"]; ok {
@@ -185,7 +207,10 @@ func (m *MatchExpr) UnmarshalJSON(data []byte) error {
 		if err := json.Unmarshal(raw, &children); err != nil {
 			return err
 		}
-		*m = MatchExpr{Kind: MatchAll, Children: children}
+		*m = MatchExpr{
+			Kind:     MatchAll,
+			Children: children,
+		}
 		return nil
 	}
 	if raw, ok := object["any"]; ok {
@@ -193,7 +218,10 @@ func (m *MatchExpr) UnmarshalJSON(data []byte) error {
 		if err := json.Unmarshal(raw, &children); err != nil {
 			return err
 		}
-		*m = MatchExpr{Kind: MatchAny, Children: children}
+		*m = MatchExpr{
+			Kind:     MatchAny,
+			Children: children,
+		}
 		return nil
 	}
 	if raw, ok := object["not"]; ok {
@@ -201,7 +229,10 @@ func (m *MatchExpr) UnmarshalJSON(data []byte) error {
 		if err := json.Unmarshal(raw, &inner); err != nil {
 			return err
 		}
-		*m = MatchExpr{Kind: MatchNot, Not: &inner}
+		*m = MatchExpr{
+			Kind: MatchNot,
+			Not:  &inner,
+		}
 		return nil
 	}
 	return fmt.Errorf("ruleset: unrecognized MatchExpr key")

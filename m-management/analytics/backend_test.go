@@ -35,14 +35,20 @@ func fakeAnalyticsAPI(t *testing.T) (*httptest.Server, *[]*http.Request, *[]stri
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/v1/security-events":
-			_, _ = w.Write([]byte(`{"data":{"records":[{"id":"7b0f8a52-58b8-4d1e-9d55-3f3e1b0f0a01","zoneId":"z1","triggeredBy":"firewallRule",
+			_, _ = w.Write(
+				[]byte(
+					`{"data":{"records":[{"id":"7b0f8a52-58b8-4d1e-9d55-3f3e1b0f0a01","zoneId":"z1","triggeredBy":"firewallRule",
 				"triggeredById":"r1","triggeredByName":"Rule 1","action":"blocked","sourceIp":"203.0.113.7","requestPath":"/login",
-				"occurredAt":"2026-11-08T11:00:00.123Z","ingestedAt":"2026-11-08T11:00:01Z"}],"nextCursor":"abc","hasMore":true}}`))
+				"occurredAt":"2026-11-08T11:00:00.123Z","ingestedAt":"2026-11-08T11:00:01Z"}],"nextCursor":"abc","hasMore":true}}`,
+				),
+			)
 		case "/v1/security-events/aggregate":
 			_, _ = w.Write([]byte(`{"data":[{"group":"blocked","count":4}]}`))
 		default:
 			w.WriteHeader(http.StatusBadRequest)
-			_, _ = w.Write([]byte(`{"error":{"code":"invalid_query","message":"cannot filter on \"x\""}}`))
+			_, _ = w.Write(
+				[]byte(`{"error":{"code":"invalid_query","message":"cannot filter on \"x\""}}`),
+			)
 		}
 	}))
 	t.Cleanup(srv.Close)
@@ -58,8 +64,11 @@ func TestSecurityEventsComeFromAnalytics(t *testing.T) {
 
 	// The portal's zone events list, as the REST list route hands it over.
 	sort := "-occurredAt"
-	res, err := backend.List(ctx, analytics.SecurityEvents, query.ListInput{Limit: 50, Sort: &sort,
-		Filters: [][2]string{{"zoneId", "z1"}, {"action", "blocked"}}}, rc)
+	res, err := backend.List(ctx, analytics.SecurityEvents, query.ListInput{
+		Limit:   50,
+		Sort:    &sort,
+		Filters: [][2]string{{"zoneId", "z1"}, {"action", "blocked"}},
+	}, rc)
 	require.NoError(t, err)
 	require.Len(t, res.Data, 1)
 	var zone string
@@ -69,7 +78,12 @@ func TestSecurityEventsComeFromAnalytics(t *testing.T) {
 	require.Equal(t, "abc", *res.Page.NextCursor)
 	r0 := (*reqs)[0]
 	claims := readClaims(t, r0.Header.Get("Authorization"), key)
-	require.Equal(t, analytics.ZoneAccessAll, claims["zoneAccess"], "a read token for what this caller may see goes to Analytics")
+	require.Equal(
+		t,
+		analytics.ZoneAccessAll,
+		claims["zoneAccess"],
+		"a read token for what this caller may see goes to Analytics",
+	)
 	require.Equal(t, "z1", r0.URL.Query().Get("zoneId"))
 	require.Equal(t, "blocked", r0.URL.Query().Get("action"))
 	require.Equal(t, "50", r0.URL.Query().Get("limit"))
@@ -78,21 +92,40 @@ func TestSecurityEventsComeFromAnalytics(t *testing.T) {
 	since := "2026-11-01T00:00:00Z"
 	group, timeField := "action", "occurredAt"
 	limit := int64(10)
-	rows, err := backend.Aggregate(ctx, analytics.SecurityEvents, query.AggregateSpec{GroupBy: &group, TimeField: &timeField,
-		Since: &since, Filters: map[string]string{"zoneId": "z1"}, Limit: &limit}, rc)
+	rows, err := backend.Aggregate(ctx, analytics.SecurityEvents, query.AggregateSpec{
+		GroupBy:   &group,
+		TimeField: &timeField,
+		Since:     &since,
+		Filters:   map[string]string{"zoneId": "z1"},
+		Limit:     &limit,
+	}, rc)
 	require.NoError(t, err)
 	require.JSONEq(t, `{"group":"blocked","count":4}`, string(rows[0]))
 	var sent map[string]any
 	require.NoError(t, json.Unmarshal([]byte((*bodies)[1]), &sent))
-	require.Equal(t, map[string]any{"groupBy": "action", "timeField": "occurredAt", "since": "2026-11-01T00:00:00Z",
-		"filters": map[string]any{"zoneId": "z1"}, "limit": float64(10)}, sent)
+	require.Equal(
+		t,
+		map[string]any{
+			"groupBy":   "action",
+			"timeField": "occurredAt",
+			"since":     "2026-11-01T00:00:00Z",
+			"filters":   map[string]any{"zoneId": "z1"},
+			"limit":     float64(10),
+		},
+		sent,
+	)
 
 	// Read-only.
 	_, err = backend.Create(ctx, analytics.SecurityEvents, action.Object{}, rc, nil)
 	require.Error(t, err)
 
 	// An Analytics 400 surfaces with its code, not as a generic failure.
-	_, err = backend.Get(ctx, analytics.SecurityEvents, uuid.MustParse("7b0f8a52-58b8-4d1e-9d55-3f3e1b0f0a01"), rc)
+	_, err = backend.Get(
+		ctx,
+		analytics.SecurityEvents,
+		uuid.MustParse("7b0f8a52-58b8-4d1e-9d55-3f3e1b0f0a01"),
+		rc,
+	)
 	se, ok := action.AsError(err)
 	require.True(t, ok)
 	require.Equal(t, "invalid_query", se.Code)
@@ -102,21 +135,41 @@ func newSigner(t *testing.T) (*jwks.JwksKeyPair, *jwks.TokenSigner) {
 	t.Helper()
 	key, err := jwks.GenerateJwksKeyPair("kid-test")
 	require.NoError(t, err)
-	return key, &jwks.TokenSigner{Kind: jwks.SignerJwks, Key: key}
+	return key, &jwks.TokenSigner{
+		Kind: jwks.SignerJwks,
+		Key:  key,
+	}
 }
 
 func callerRC() *permission.RequestContext {
-	return &permission.RequestContext{TenantID: uuid.NewString(), UserID: uuid.NewString(), ForwardedBearerToken: "login-token"}
+	return &permission.RequestContext{
+		TenantID:             uuid.NewString(),
+		UserID:               uuid.NewString(),
+		ForwardedBearerToken: "login-token",
+	}
 }
 
 // readClaims checks the bearer is a token for the Analytics API signed by key, and returns its claims.
 func readClaims(t *testing.T, header string, key *jwks.JwksKeyPair) jwt.MapClaims {
 	t.Helper()
 	raw := strings.TrimPrefix(header, "Bearer ")
-	require.NotEqual(t, "login-token", raw, "the caller's own login token is never what Analytics is sent")
+	require.NotEqual(
+		t,
+		"login-token",
+		raw,
+		"the caller's own login token is never what Analytics is sent",
+	)
 	claims := jwt.MapClaims{}
-	_, err := jwt.ParseWithClaims(raw, claims, func(*jwt.Token) (any, error) { return key.PublicKey(), nil },
-		jwt.WithValidMethods([]string{"EdDSA"}), jwt.WithAudience(analytics.ReadAudience), jwt.WithExpirationRequired())
+	_, err := jwt.ParseWithClaims(
+		raw,
+		claims,
+		func(*jwt.Token) (any, error) { return key.PublicKey(), nil },
+		jwt.WithValidMethods(
+			[]string{"EdDSA"},
+		),
+		jwt.WithAudience(analytics.ReadAudience),
+		jwt.WithExpirationRequired(),
+	)
 	require.NoError(t, err)
 	return claims
 }
@@ -136,19 +189,35 @@ func newBackend(t *testing.T, url string, signer *jwks.TokenSigner, g grants) ac
 	return backend
 }
 
-func (grants) CanCreateEntity(context.Context, *permission.RequestContext, string) (permission.PermissionDecision, error) {
+func (grants) CanCreateEntity(
+	context.Context,
+	*permission.RequestContext,
+	string,
+) (permission.PermissionDecision, error) {
 	return permission.Forbidden(), nil
 }
 
-func (grants) CanUpdateEntity(context.Context, *permission.RequestContext, string) (permission.PermissionDecision, error) {
+func (grants) CanUpdateEntity(
+	context.Context,
+	*permission.RequestContext,
+	string,
+) (permission.PermissionDecision, error) {
 	return permission.Forbidden(), nil
 }
 
-func (grants) CanDeleteEntity(context.Context, *permission.RequestContext, string) (permission.PermissionDecision, error) {
+func (grants) CanDeleteEntity(
+	context.Context,
+	*permission.RequestContext,
+	string,
+) (permission.PermissionDecision, error) {
 	return permission.Forbidden(), nil
 }
 
-func (grants) LoadSnapshot(context.Context, uuid.UUID, string) (*permission.PermissionSnapshot, error) {
+func (grants) LoadSnapshot(
+	context.Context,
+	uuid.UUID,
+	string,
+) (*permission.PermissionSnapshot, error) {
 	return nil, nil
 }
 
@@ -156,14 +225,22 @@ func (grants) ScopedTenant(rc *permission.RequestContext) (uuid.UUID, error) {
 	return uuid.Parse(rc.TenantID)
 }
 
-func (g grants) CanReadEntity(context.Context, *permission.RequestContext, string) (permission.PermissionDecision, error) {
+func (g grants) CanReadEntity(
+	context.Context,
+	*permission.RequestContext,
+	string,
+) (permission.PermissionDecision, error) {
 	if g.wide {
 		return permission.Allowed(), nil
 	}
 	return permission.Forbidden(), nil
 }
 
-func (g grants) ScopeFor(_ context.Context, rc *permission.RequestContext, resource, verb string) (scope.Scope, permission.PermissionDecision, error) {
+func (g grants) ScopeFor(
+	_ context.Context,
+	rc *permission.RequestContext,
+	resource, verb string,
+) (scope.Scope, permission.PermissionDecision, error) {
 	if resource != analytics.EventsResource || verb != "read" || !g.scoped {
 		return scope.Scope{}, permission.Forbidden(), nil
 	}
@@ -176,7 +253,12 @@ func TestTheReadTokenSaysWhichZonesTheCallerMaySee(t *testing.T) {
 	ctx := context.Background()
 	read := func(g grants) jwt.MapClaims {
 		backend := newBackend(t, srv.URL, signer, g)
-		_, err := backend.List(ctx, analytics.SecurityEvents, query.ListInput{Limit: 10}, callerRC())
+		_, err := backend.List(
+			ctx,
+			analytics.SecurityEvents,
+			query.ListInput{Limit: 10},
+			callerRC(),
+		)
 		require.NoError(t, err)
 		return readClaims(t, (*reqs)[len(*reqs)-1].Header.Get("Authorization"), key)
 	}
@@ -185,7 +267,10 @@ func TestTheReadTokenSaysWhichZonesTheCallerMaySee(t *testing.T) {
 	require.Equal(t, "all", c["zoneAccess"])
 	require.NotContains(t, c, "zones")
 
-	c = read(grants{scoped: true, zones: []string{"z1", "z2"}})
+	c = read(grants{
+		scoped: true,
+		zones:  []string{"z1", "z2"},
+	})
 	require.Equal(t, "limited", c["zoneAccess"])
 	require.Equal(t, []any{"z1", "z2"}, c["zones"])
 

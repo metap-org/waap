@@ -28,7 +28,10 @@ import (
 )
 
 func ZoneEntity() metadata.EntityDefinition {
-	hostname := metadata.NewField(model.FieldHostname, "Hostname", metadata.KindString).Require().Index().Sort()
+	hostname := metadata.NewField(model.FieldHostname, "Hostname", metadata.KindString).
+		Require().
+		Index().
+		Sort()
 	hostname.Unique = metadata.Ptr(true)
 	// A hostname is served by exactly one zone in the database.
 	hostname.Searchable = metadata.Ptr(true)
@@ -50,56 +53,135 @@ func ZoneEntity() metadata.EntityDefinition {
 		TableName: reconciler.TableNameFor(model.Zones),
 		Fields: []metadata.EntityField{
 			hostname,
-			metadata.NewField(model.FieldOriginAddress, "Origin Address", metadata.KindString).Require(),
+			metadata.NewField(model.FieldOriginAddress, "Origin Address", metadata.KindString).
+				Require(),
 			// How the edge reaches the origin (UC-24). Empty protocol means https, empty port the
 			// protocol's own, empty host header the zone's hostname.
 			metadata.EnumField(model.FieldOriginProtocol, "Origin Protocol", "http", "https"),
 			metadata.NewField(model.FieldOriginPort, "Origin Port", metadata.KindNumber),
-			metadata.NewField(model.FieldOriginHostHeader, "Origin Host Header", metadata.KindString),
+			metadata.NewField(
+				model.FieldOriginHostHeader,
+				"Origin Host Header",
+				metadata.KindString,
+			),
 			// The last origin connectivity check, kept so onboarding can show where a person got to.
-			metadata.NewField(model.FieldOriginCheckedAt, "Origin Checked At", metadata.KindDatetime),
+			metadata.NewField(
+				model.FieldOriginCheckedAt,
+				"Origin Checked At",
+				metadata.KindDatetime,
+			),
 			metadata.NewField(model.FieldOriginReachable, "Origin Reachable", metadata.KindBoolean),
 			// Free labels for finding zones (UC-34): a JSON array of short strings.
 			metadata.NewField(model.FieldTags, "Tags", metadata.KindJSON),
-			metadata.EnumField(model.FieldStatus, "Status", "pending", "active", "paused", "suspended").Index(),
-			metadata.EnumField(model.FieldProtectionMode, "Protection Mode", "monitor", "enforce").Require().Index().WithWidget(metadata.WidgetRadio),
-			metadata.NewField(model.FieldConfigVersion, "Config Version", metadata.KindNumber).Sort(),
+			metadata.EnumField(model.FieldStatus, "Status", "pending", "active", "paused", "suspended").
+				Index(),
+			metadata.EnumField(model.FieldProtectionMode, "Protection Mode", "monitor", "enforce").
+				Require().
+				Index().
+				WithWidget(metadata.WidgetRadio),
+			metadata.NewField(model.FieldConfigVersion, "Config Version", metadata.KindNumber).
+				Sort(),
 			// Under Attack mode is on until this time (UC-50). Written only by its two actions.
-			metadata.NewField(model.FieldUnderAttackUntil, "Under Attack Until", metadata.KindDatetime),
+			metadata.NewField(
+				model.FieldUnderAttackUntil,
+				"Under Attack Until",
+				metadata.KindDatetime,
+			),
 			metadata.NewField(model.FieldHasConfig, "Has Config", metadata.KindBoolean),
-			metadata.RefField(model.FieldDomainID, "Domain", model.Domains, "apexDomain").Require().Index(),
+			metadata.RefField(model.FieldDomainID, "Domain", model.Domains, "apexDomain").
+				Require().
+				Index(),
 			// Optional: zones created before accounts existed have none. New ones are given the
 			// chosen account, or the tenant's default one (guardedbackend).
 			metadata.RefField(model.FieldAccountID, "Account", model.Accounts, "name").Index(),
-			metadata.EnumField(model.FieldVerificationStatus, "Verification Status", model.VerificationUnverified, model.VerificationVerified).Index(),
-			metadata.EnumField(model.FieldDNSRoutingStatus, "DNS Routing Status", model.DNSNotRouted, model.DNSRouted, "unknown"),
-			metadata.NewField(model.FieldLastDNSCheckAt, "Last DNS Check At", metadata.KindDatetime).Sort(),
+			metadata.EnumField(model.FieldVerificationStatus, "Verification Status", model.VerificationUnverified, model.VerificationVerified).
+				Index(),
+			metadata.EnumField(
+				model.FieldDNSRoutingStatus,
+				"DNS Routing Status",
+				model.DNSNotRouted,
+				model.DNSRouted,
+				"unknown",
+			),
+			metadata.NewField(model.FieldLastDNSCheckAt, "Last DNS Check At", metadata.KindDatetime).
+				Sort(),
 		},
-		ListViews: []metadata.EntityListView{{
-			Name: "default", Label: "Default",
-			Fields: []string{"hostname", "status", "protectionMode", "verificationStatus", "dnsRoutingStatus", "hasConfig", "configVersion"},
-			// domainId and accountId are filtered by code too (the verify cascade, closing an account):
-			// a filter that is not listed here is refused.
-			Filters: []string{"hostname", "status", "protectionMode", model.FieldDomainID, model.FieldAccountID},
-			// hostname (which zone) and status (is it even protecting anything) are the 2
-			// columns nobody should be able to hide from this list.
-			RequiredFields: []string{"hostname", "status"},
-			DefaultSort:    metadata.Ptr("-createdAt"),
-			MaxLimit:       model.DefaultMaxListLimit,
-		}},
+		ListViews: []metadata.EntityListView{
+			{
+				Name:  "default",
+				Label: "Default",
+				Fields: []string{
+					"hostname",
+					"status",
+					"protectionMode",
+					"verificationStatus",
+					"dnsRoutingStatus",
+					"hasConfig",
+					"configVersion",
+				},
+				// domainId and accountId are filtered by code too (the verify cascade, closing an account):
+				// a filter that is not listed here is refused.
+				Filters: []string{
+					"hostname",
+					"status",
+					"protectionMode",
+					model.FieldDomainID,
+					model.FieldAccountID,
+				},
+				// hostname (which zone) and status (is it even protecting anything) are the 2
+				// columns nobody should be able to hide from this list.
+				RequiredFields: []string{"hostname", "status"},
+				DefaultSort:    metadata.Ptr("-createdAt"),
+				MaxLimit:       model.DefaultMaxListLimit,
+			},
+		},
 		Workflow: &metadata.EntityWorkflow{
 			// No terminal state: a suspended zone can be activated again (the same guard applies, so
 			// it still needs a verified domain and some protection config). Suspending is not a
 			// dead end; an admin who suspends a zone by mistake, or a provider who lifts a
 			// suspension, must be able to bring it back.
-			StateField: model.FieldStatus, InitialState: model.ZoneStatusPending, TerminalStates: []string{},
+			StateField:     model.FieldStatus,
+			InitialState:   model.ZoneStatusPending,
+			TerminalStates: []string{},
 			Transitions: []metadata.WorkflowTransition{
-				{Action: model.ZoneActivate, From: model.ZoneStatusPending, To: model.ZoneStatusActive, Label: "Activate", Guard: &activateGuard},
-				{Action: model.ZoneActivate, From: model.ZoneStatusSuspended, To: model.ZoneStatusActive, Label: "Activate", Guard: &activateGuard},
-				{Action: model.ZonePause, From: model.ZoneStatusActive, To: model.ZoneStatusPaused, Label: "Pause"},
-				{Action: model.ZoneResume, From: model.ZoneStatusPaused, To: model.ZoneStatusActive, Label: "Resume"},
-				{Action: model.ZoneSuspend, From: model.ZoneStatusActive, To: model.ZoneStatusSuspended, Label: "Suspend"},
-				{Action: model.ZoneSuspend, From: model.ZoneStatusPaused, To: model.ZoneStatusSuspended, Label: "Suspend"},
+				{
+					Action: model.ZoneActivate,
+					From:   model.ZoneStatusPending,
+					To:     model.ZoneStatusActive,
+					Label:  "Activate",
+					Guard:  &activateGuard,
+				},
+				{
+					Action: model.ZoneActivate,
+					From:   model.ZoneStatusSuspended,
+					To:     model.ZoneStatusActive,
+					Label:  "Activate",
+					Guard:  &activateGuard,
+				},
+				{
+					Action: model.ZonePause,
+					From:   model.ZoneStatusActive,
+					To:     model.ZoneStatusPaused,
+					Label:  "Pause",
+				},
+				{
+					Action: model.ZoneResume,
+					From:   model.ZoneStatusPaused,
+					To:     model.ZoneStatusActive,
+					Label:  "Resume",
+				},
+				{
+					Action: model.ZoneSuspend,
+					From:   model.ZoneStatusActive,
+					To:     model.ZoneStatusSuspended,
+					Label:  "Suspend",
+				},
+				{
+					Action: model.ZoneSuspend,
+					From:   model.ZoneStatusPaused,
+					To:     model.ZoneStatusSuspended,
+					Label:  "Suspend",
+				},
 			},
 		},
 		// A role held only inside an account reaches the zones of that account.
@@ -108,20 +190,92 @@ func ZoneEntity() metadata.EntityDefinition {
 		Actions: []metadata.EntityAction{
 			// Who may draft a change is decided by the operations in it: the handler refuses a caller
 			// who may not make those writes.
-			{Name: model.ActionCreateChange, Label: "Propose a policy change", Description: "Drafts a change to the zone's rules, DDoS policies and IP lists.", Scope: metadata.ActionScopeRecord, Requires: "read"},
-			{Name: model.ActionVerifyDNS, Label: "Verify DNS routing", Description: "Checks whether the zone hostname points at the edge.", Scope: metadata.ActionScopeRecord, Requires: "update"},
-			{Name: model.ActionTestOrigin, Label: "Test origin", Description: "One-shot connectivity check against the customer's origin.", Scope: metadata.ActionScopeRecord, Requires: "update"},
-			{Name: model.ActionValidatePolicy, Label: "Check policy", Description: "Checks the zone's rules, DDoS policies and IP lists for mistakes. Changes nothing.", Scope: metadata.ActionScopeRecord, Requires: "read"},
-			{Name: model.ActionExportData, Label: "Export data", Description: "Everything this tenant has configured, as one document.", Scope: metadata.ActionScopeEntity, Requires: "read"},
-			{Name: model.ActionResolveHostname, Label: "Resolve hostname", Description: "What a hostname resolves to now, and a suggested origin.", Scope: metadata.ActionScopeEntity, Requires: "create"},
-			{Name: model.ActionProbeOrigin, Label: "Probe origin", Description: "Checks an origin can be reached, before a zone exists for it.", Scope: metadata.ActionScopeEntity, Requires: "create"},
-			{Name: model.ActionApplyPreset, Label: "Apply preset", Description: "Gives the zone a starting set of protections.", Scope: metadata.ActionScopeRecord, Requires: "read"},
-			{Name: model.ActionPlanUsage, Label: "Plan and usage", Description: "The tenant's plan, its limits and how much of them is used.", Scope: metadata.ActionScopeEntity, Requires: "read"},
+			{
+				Name:        model.ActionCreateChange,
+				Label:       "Propose a policy change",
+				Description: "Drafts a change to the zone's rules, DDoS policies and IP lists.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "read",
+			},
+			{
+				Name:        model.ActionVerifyDNS,
+				Label:       "Verify DNS routing",
+				Description: "Checks whether the zone hostname points at the edge.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "update",
+			},
+			{
+				Name:        model.ActionTestOrigin,
+				Label:       "Test origin",
+				Description: "One-shot connectivity check against the customer's origin.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "update",
+			},
+			{
+				Name:        model.ActionValidatePolicy,
+				Label:       "Check policy",
+				Description: "Checks the zone's rules, DDoS policies and IP lists for mistakes. Changes nothing.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "read",
+			},
+			{
+				Name:        model.ActionExportData,
+				Label:       "Export data",
+				Description: "Everything this tenant has configured, as one document.",
+				Scope:       metadata.ActionScopeEntity,
+				Requires:    "read",
+			},
+			{
+				Name:        model.ActionResolveHostname,
+				Label:       "Resolve hostname",
+				Description: "What a hostname resolves to now, and a suggested origin.",
+				Scope:       metadata.ActionScopeEntity,
+				Requires:    "create",
+			},
+			{
+				Name:        model.ActionProbeOrigin,
+				Label:       "Probe origin",
+				Description: "Checks an origin can be reached, before a zone exists for it.",
+				Scope:       metadata.ActionScopeEntity,
+				Requires:    "create",
+			},
+			{
+				Name:        model.ActionApplyPreset,
+				Label:       "Apply preset",
+				Description: "Gives the zone a starting set of protections.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "read",
+			},
+			{
+				Name:        model.ActionPlanUsage,
+				Label:       "Plan and usage",
+				Description: "The tenant's plan, its limits and how much of them is used.",
+				Scope:       metadata.ActionScopeEntity,
+				Requires:    "read",
+			},
 			// "read" because the handler asks the real question: may this person change this zone's
 			// firewall rules (zones/underattack.go).
-			{Name: model.ActionEnableUnderAttack, Label: "Switch on Under Attack mode", Description: "Challenges every visitor without a clearance, for a limited time. Needs no approval.", Scope: metadata.ActionScopeRecord, Requires: "read"},
-			{Name: model.ActionDisableUnderAttack, Label: "Switch off Under Attack mode", Description: "Stops challenging every visitor.", Scope: metadata.ActionScopeRecord, Requires: "read"},
-			{Name: model.ActionSyncConfigState, Label: "Sync config state", Description: "Recomputes hasConfig from the zone's policies and rules.", Scope: metadata.ActionScopeRecord, Requires: "read"},
+			{
+				Name:        model.ActionEnableUnderAttack,
+				Label:       "Switch on Under Attack mode",
+				Description: "Challenges every visitor without a clearance, for a limited time. Needs no approval.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "read",
+			},
+			{
+				Name:        model.ActionDisableUnderAttack,
+				Label:       "Switch off Under Attack mode",
+				Description: "Stops challenging every visitor.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "read",
+			},
+			{
+				Name:        model.ActionSyncConfigState,
+				Label:       "Sync config state",
+				Description: "Recomputes hasConfig from the zone's policies and rules.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "read",
+			},
 		},
 	}
 }
@@ -130,14 +284,38 @@ func ZoneRelatedViews() []metadata.RelatedView {
 	limit5 := uint32(5)
 	limit10 := uint32(10)
 	return []metadata.RelatedView{
-		{Name: "ddosPolicy", Label: "DDoS Policy", Entity: model.DdosPolicies, FilterField: model.FieldZoneID,
-			Fields: []string{"sensitivity", "action", "enabled"}, Limit: &limit5},
-		{Name: "firewallRules", Label: "Firewall Rules", Entity: model.FirewallRules, FilterField: model.FieldZoneID,
-			Fields: []string{"name", "ruleType", "action"}, Limit: &limit10},
-		{Name: "scanJobs", Label: "Recent Scan Jobs", Entity: model.ScanJobs, FilterField: model.FieldZoneID,
-			Fields: []string{"scanType", "status"}, Limit: &limit5},
-		{Name: "incidents", Label: "Recent Incidents", Entity: model.Incidents, FilterField: model.FieldZoneID,
-			Fields: []string{"title", "severity", "status"}, Limit: &limit5},
+		{
+			Name:        "ddosPolicy",
+			Label:       "DDoS Policy",
+			Entity:      model.DdosPolicies,
+			FilterField: model.FieldZoneID,
+			Fields:      []string{"sensitivity", "action", "enabled"},
+			Limit:       &limit5,
+		},
+		{
+			Name:        "firewallRules",
+			Label:       "Firewall Rules",
+			Entity:      model.FirewallRules,
+			FilterField: model.FieldZoneID,
+			Fields:      []string{"name", "ruleType", "action"},
+			Limit:       &limit10,
+		},
+		{
+			Name:        "scanJobs",
+			Label:       "Recent Scan Jobs",
+			Entity:      model.ScanJobs,
+			FilterField: model.FieldZoneID,
+			Fields:      []string{"scanType", "status"},
+			Limit:       &limit5,
+		},
+		{
+			Name:        "incidents",
+			Label:       "Recent Incidents",
+			Entity:      model.Incidents,
+			FilterField: model.FieldZoneID,
+			Fields:      []string{"title", "severity", "status"},
+			Limit:       &limit5,
+		},
 	}
 }
 
@@ -147,11 +325,23 @@ func ZoneRelatedViews() []metadata.RelatedView {
 func ZoneFieldDisplayHints() []metadata.FieldDisplayHint {
 	return []metadata.FieldDisplayHint{
 		{Field: "status", EnumTones: map[string]string{
-			"active": "default", "pending": "secondary", "paused": "outline", "suspended": "destructive",
+			"active":    "default",
+			"pending":   "secondary",
+			"paused":    "outline",
+			"suspended": "destructive",
 		}},
-		{Field: "protectionMode", EnumTones: map[string]string{"monitor": "outline", "enforce": "default"}},
-		{Field: "verificationStatus", EnumTones: map[string]string{"verified": "default", "unverified": "outline"}},
-		{Field: "dnsRoutingStatus", EnumTones: map[string]string{"routed": "default", "notRouted": "outline"}},
+		{
+			Field:     "protectionMode",
+			EnumTones: map[string]string{"monitor": "outline", "enforce": "default"},
+		},
+		{
+			Field:     "verificationStatus",
+			EnumTones: map[string]string{"verified": "default", "unverified": "outline"},
+		},
+		{
+			Field:     "dnsRoutingStatus",
+			EnumTones: map[string]string{"routed": "default", "notRouted": "outline"},
+		},
 	}
 }
 

@@ -30,11 +30,24 @@ func (f *changeFixture) activate() {
 		"verificationStatus": jsonMarshal(f.t, "verified"), "hasConfig": json.RawMessage("true"),
 	}, f.admin, nil)
 	require.NoError(f.t, err)
-	_, err = f.backend.Transition(f.ctx, "waf.zones", f.zone.ID, "activate", f.zoneNow().Version, nil, f.admin, nil)
+	_, err = f.backend.Transition(
+		f.ctx,
+		"waf.zones",
+		f.zone.ID,
+		"activate",
+		f.zoneNow().Version,
+		nil,
+		f.admin,
+		nil,
+	)
 	require.NoError(f.t, err)
 }
 
-func (f *changeFixture) underAttack(name string, rc *permission.RequestContext, input any) (*time.Time, error) {
+func (f *changeFixture) underAttack(
+	name string,
+	rc *permission.RequestContext,
+	input any,
+) (*time.Time, error) {
 	f.t.Helper()
 	var in struct {
 		Hours int `json:"hours"`
@@ -43,7 +56,9 @@ func (f *changeFixture) underAttack(name string, rc *permission.RequestContext, 
 		require.NoError(f.t, json.Unmarshal(jsonMarshal(f.t, input), &in))
 	}
 	service := zone.NewService(zone.Deps{
-		Records: f.state.Crud, Editors: zone.RuleEditors{Permissions: f.state.Permissions}, Sink: action.NewSink(f.state.Router),
+		Records: f.state.Crud,
+		Editors: zone.RuleEditors{Permissions: f.state.Permissions},
+		Sink:    action.NewSink(f.state.Router),
 	})
 	var view zone.UnderAttackView
 	var err error
@@ -77,7 +92,13 @@ func TestUnderAttackModeIsAnEmergencySwitchThatEndsByItself(t *testing.T) {
 
 	until, err := f.underAttack("enableUnderAttack", f.admin, nil)
 	require.NoError(t, err)
-	assert.WithinDuration(t, time.Now().Add(2*time.Hour), *until, time.Minute, "two hours unless asked otherwise")
+	assert.WithinDuration(
+		t,
+		time.Now().Add(2*time.Hour),
+		*until,
+		time.Minute,
+		"two hours unless asked otherwise",
+	)
 	assert.WithinDuration(t, *until, *f.storedUntil(), time.Second)
 
 	longer, err := f.underAttack("enableUnderAttack", f.admin, map[string]any{"hours": 72})
@@ -103,7 +124,15 @@ func TestOnlyTheActionsWriteUnderAttackUntil(t *testing.T) {
 	f.activate()
 	later := jsonMarshal(t, time.Now().Add(1000*time.Hour).UTC().Format(time.RFC3339))
 	update := func(data action.Object) error {
-		_, err := f.backend.Update(f.ctx, "waf.zones", f.zone.ID, f.zoneNow().Version, data, f.admin, nil)
+		_, err := f.backend.Update(
+			f.ctx,
+			"waf.zones",
+			f.zone.ID,
+			f.zoneNow().Version,
+			data,
+			f.admin,
+			nil,
+		)
 		return err
 	}
 	assert.Equal(t, "validation_failed", code(t, update(action.Object{"underAttackUntil": later})))
@@ -116,9 +145,21 @@ func TestOnlyTheActionsWriteUnderAttackUntil(t *testing.T) {
 
 	_, err = f.underAttack("enableUnderAttack", f.admin, nil)
 	require.NoError(t, err)
-	assert.Equal(t, "validation_failed", code(t, update(action.Object{"underAttackUntil": json.RawMessage("null")})))
+	assert.Equal(
+		t,
+		"validation_failed",
+		code(t, update(action.Object{"underAttackUntil": json.RawMessage("null")})),
+	)
 	// A form saves the record back as it read it.
-	require.NoError(t, update(action.Object{"underAttackUntil": f.zoneNow().Data["underAttackUntil"], "tags": jsonMarshal(t, []string{"web"})}))
+	require.NoError(
+		t,
+		update(
+			action.Object{
+				"underAttackUntil": f.zoneNow().Data["underAttackUntil"],
+				"tags":             jsonMarshal(t, []string{"web"}),
+			},
+		),
+	)
 	assert.NotNil(t, f.storedUntil())
 }
 
@@ -128,26 +169,54 @@ func TestUnderAttackModeFollowsTheRightToChangeTheZonesRules(t *testing.T) {
 	f := newChangeFixture(t)
 	f.activate()
 	tenant := uuid.MustParse(f.admin.TenantID)
-	read := []permission.RoleActionGrant{{Role: "security_analyst", HasRole: true, Action: "read"}, {Role: "viewer", HasRole: true, Action: "read"}}
-	rules := append([]permission.RoleActionGrant{{Role: "security_analyst", HasRole: true, Action: "update"}}, read...)
+	read := []permission.RoleActionGrant{
+		{Role: "security_analyst", HasRole: true, Action: "read"},
+		{Role: "viewer", HasRole: true, Action: "read"},
+	}
+	rules := append(
+		[]permission.RoleActionGrant{{Role: "security_analyst", HasRole: true, Action: "update"}},
+		read...)
 	for entity, grants := range map[string][]permission.RoleActionGrant{"waf.zones": read, "waf.firewall_rules": rules} {
 		_, err := f.state.Permissions.SyncBasicPolicies(f.ctx, tenant, entity, grants, nil)
 		require.NoError(t, err)
 	}
 	caller := func(roles []string, scoped ...permission.ScopedRole) *permission.RequestContext {
-		return &permission.RequestContext{TenantID: f.admin.TenantID, UserID: uuid.NewString(), Roles: roles, HasRoles: true, ScopedRoles: scoped}
+		return &permission.RequestContext{
+			TenantID:    f.admin.TenantID,
+			UserID:      uuid.NewString(),
+			Roles:       roles,
+			HasRoles:    true,
+			ScopedRoles: scoped,
+		}
 	}
 	inAccount := func(id uuid.UUID) permission.ScopedRole {
-		return permission.ScopedRole{Role: "security_analyst", ScopeType: "account", ScopeID: id.String()}
+		return permission.ScopedRole{
+			Role:      "security_analyst",
+			ScopeType: "account",
+			ScopeID:   id.String(),
+		}
 	}
 
 	_, err := f.underAttack("enableUnderAttack", caller([]string{"viewer"}), nil)
 	assert.Equal(t, "forbidden", code(t, err))
-	_, err = f.underAttack("enableUnderAttack", caller([]string{"viewer"}, inAccount(uuid.New())), nil)
-	assert.Equal(t, "forbidden", code(t, err), "an analyst of another account reads this zone but may not change its rules")
+	_, err = f.underAttack(
+		"enableUnderAttack",
+		caller([]string{"viewer"}, inAccount(uuid.New())),
+		nil,
+	)
+	assert.Equal(
+		t,
+		"forbidden",
+		code(t, err),
+		"an analyst of another account reads this zone but may not change its rules",
+	)
 	assert.Nil(t, f.storedUntil())
 
-	_, err = f.underAttack("enableUnderAttack", caller([]string{"viewer"}, inAccount(f.account)), nil)
+	_, err = f.underAttack(
+		"enableUnderAttack",
+		caller([]string{"viewer"}, inAccount(f.account)),
+		nil,
+	)
 	require.NoError(t, err, "an analyst of the zone's account")
 	_, err = f.underAttack("disableUnderAttack", caller([]string{"viewer"}), nil)
 	assert.Equal(t, "forbidden", code(t, err))
@@ -160,7 +229,15 @@ func TestUnderAttackModeLeavesAPendingZoneChangeApprovable(t *testing.T) {
 	f := newChangeFixture(t)
 	f.activate()
 	f.control("review")
-	draft, err := f.propose(f.admin, map[string]any{"op": "update", "entity": "waf.zones", "id": f.zone.ID.String(), "data": map[string]any{"protectionMode": "enforce"}})
+	draft, err := f.propose(
+		f.admin,
+		map[string]any{
+			"op":     "update",
+			"entity": "waf.zones",
+			"id":     f.zone.ID.String(),
+			"data":   map[string]any{"protectionMode": "enforce"},
+		},
+	)
 	require.NoError(t, err)
 	require.True(t, draft.Check.OK, "%+v %+v", draft.Check, draft.Check.Error)
 	_, err = f.act("submit", draft.ID, f.admin, nil)

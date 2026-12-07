@@ -18,14 +18,37 @@ func TestOriginTargetBuildsTheURLFromWhatWasTyped(t *testing.T) {
 		wantFailed bool
 	}{
 		{OriginSpec{Address: "203.0.113.10"}, "https://203.0.113.10/", "203.0.113.10", false},
-		{OriginSpec{Address: "origin.example.com", Protocol: "http"}, "http://origin.example.com/", "origin.example.com", false},
-		{OriginSpec{Address: "http://origin.example.com/health?x=1"}, "http://origin.example.com/", "origin.example.com", false},
-		{OriginSpec{Address: "origin.example.com:8443"}, "https://origin.example.com:8443/", "origin.example.com", false},
-		{OriginSpec{Address: "origin.example.com:8443", Port: 9000, Protocol: "http"}, "http://origin.example.com:9000/", "origin.example.com", false},
-		{OriginSpec{Address: "2001:db8::1", Port: 8080}, "https://[2001:db8::1]:8080/", "2001:db8::1", false},
+		{OriginSpec{
+			Address:  "origin.example.com",
+			Protocol: "http",
+		}, "http://origin.example.com/", "origin.example.com", false},
+		{
+			OriginSpec{Address: "http://origin.example.com/health?x=1"},
+			"http://origin.example.com/",
+			"origin.example.com",
+			false,
+		},
+		{
+			OriginSpec{Address: "origin.example.com:8443"},
+			"https://origin.example.com:8443/",
+			"origin.example.com",
+			false,
+		},
+		{OriginSpec{
+			Address:  "origin.example.com:8443",
+			Port:     9000,
+			Protocol: "http",
+		}, "http://origin.example.com:9000/", "origin.example.com", false},
+		{OriginSpec{
+			Address: "2001:db8::1",
+			Port:    8080,
+		}, "https://[2001:db8::1]:8080/", "2001:db8::1", false},
 		{OriginSpec{Address: "ftp://origin.example.com"}, "", "", true},
 		{OriginSpec{Address: ""}, "", "", true},
-		{OriginSpec{Address: "origin.example.com", Port: 70000}, "", "", true},
+		{OriginSpec{
+			Address: "origin.example.com",
+			Port:    70000,
+		}, "", "", true},
 	}
 	for _, c := range cases {
 		url, host, err := originTarget(c.spec)
@@ -49,7 +72,11 @@ func TestProbeOriginRefusesPrivateAddressesByDefault(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	addr := strings.TrimPrefix(srv.URL, "http://")
-	spec := OriginSpec{Address: addr, Protocol: "http", HostHeader: "shop.example.com"}
+	spec := OriginSpec{
+		Address:    addr,
+		Protocol:   "http",
+		HostHeader: "shop.example.com",
+	}
 
 	res := Config{}.ProbeOrigin(context.Background(), spec)
 	assert.Equal(t, false, res["reachable"])
@@ -79,10 +106,20 @@ func TestVerificationFileMustContainTheTokenAndBeAtTheApex(t *testing.T) {
 	verificationURL = func(_, token string) string { return srv.URL + "/.well-known/waf-verify/" + token }
 	t.Cleanup(func() { verificationURL = old })
 
-	ok, _, err := cfg.fetchVerificationFile(context.Background(), "example.com", "Example.com.", "good")
+	ok, _, err := cfg.fetchVerificationFile(
+		context.Background(),
+		"example.com",
+		"Example.com.",
+		"good",
+	)
 	require.NoError(t, err)
 	assert.True(t, ok)
-	ok, detail, _ := cfg.fetchVerificationFile(context.Background(), "example.com", "example.com", "other")
+	ok, detail, _ := cfg.fetchVerificationFile(
+		context.Background(),
+		"example.com",
+		"example.com",
+		"other",
+	)
 	assert.False(t, ok)
 	assert.Contains(t, detail, "does not contain")
 	ok, detail, _ = cfg.fetchVerificationFile(context.Background(), "example.com", "", "missing")
@@ -91,17 +128,30 @@ func TestVerificationFileMustContainTheTokenAndBeAtTheApex(t *testing.T) {
 
 	// Any other host is refused before anything is fetched: outside the domain, or a name under it,
 	// which may be served by somebody the domain's owner handed it to.
-	_, _, err = cfg.fetchVerificationFile(context.Background(), "example.com", "www.example.com", "good")
+	_, _, err = cfg.fetchVerificationFile(
+		context.Background(),
+		"example.com",
+		"www.example.com",
+		"good",
+	)
 	assert.Error(t, err)
 	_, _, err = cfg.fetchVerificationFile(context.Background(), "example.com", "evil.test", "good")
 	assert.Error(t, err)
-	_, _, err = cfg.fetchVerificationFile(context.Background(), "example.com", "notexample.com", "good")
+	_, _, err = cfg.fetchVerificationFile(
+		context.Background(),
+		"example.com",
+		"notexample.com",
+		"good",
+	)
 	assert.Error(t, err, "a name that merely ends in the domain's letters is not under it")
 }
 
 func TestResolveHostnameRejectsInvalidAndNormalises(t *testing.T) {
 	// Nothing answers at the resolver: the name resolves to nothing.
-	cfg := Config{DoHURL: "http://127.0.0.1:1/resolve", EdgeCNAMETarget: "edge.waf.local"}
+	cfg := Config{
+		DoHURL:          "http://127.0.0.1:1/resolve",
+		EdgeCNAMETarget: "edge.waf.local",
+	}
 	_, err := cfg.ResolveHostname(context.Background(), "203.0.113.5")
 	assert.Error(t, err)
 	view, err := cfg.ResolveHostname(context.Background(), "HTTPS://Shop.Example.com/")

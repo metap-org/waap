@@ -24,26 +24,60 @@ func DdosPolicyEntity() metadata.EntityDefinition {
 			// Copied from the zone when the record is created, so a role held inside an account can
 			// reach it (a scope is read off the record itself). Empty on a global record.
 			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
-			metadata.EnumField(model.FieldSensitivity, "Sensitivity", "low", "medium", "high", "aggressive").Require().WithWidget(metadata.WidgetRadio),
-			metadata.NewField(model.FieldRequestRateThreshold, "Request Rate Threshold", metadata.KindNumber).Require().Sort(),
-			metadata.NewField(model.FieldBurstWindow, "Burst Window (s)", metadata.KindNumber).Require(),
+			metadata.EnumField(model.FieldSensitivity, "Sensitivity", "low", "medium", "high", "aggressive").
+				Require().
+				WithWidget(metadata.WidgetRadio),
+			metadata.NewField(model.FieldRequestRateThreshold, "Request Rate Threshold", metadata.KindNumber).
+				Require().
+				Sort(),
+			metadata.NewField(model.FieldBurstWindow, "Burst Window (s)", metadata.KindNumber).
+				Require(),
 			metadata.EnumField(model.FieldAction, "Action", "log", "challenge", "block").Require(),
-			metadata.NewField(model.FieldEnabled, "Enabled", metadata.KindBoolean).Index().WithWidget(metadata.WidgetSwitch),
-			metadata.NewField(model.FieldPriority, "Priority", metadata.KindNumber).Require().Sort(),
+			metadata.NewField(model.FieldEnabled, "Enabled", metadata.KindBoolean).
+				Index().
+				WithWidget(metadata.WidgetSwitch),
+			metadata.NewField(model.FieldPriority, "Priority", metadata.KindNumber).
+				Require().
+				Sort(),
 			// Absent/empty = applies to every path — same "empty means unscoped" convention as
 			// FirewallRule.matchCondition's nil case.
 			metadata.NewField(model.FieldPathPrefix, "Path Prefix", metadata.KindString),
-			metadata.EnumField(model.FieldHTTPMethod, "HTTP Method", "any", "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"),
+			metadata.EnumField(
+				model.FieldHTTPMethod,
+				"HTTP Method",
+				"any",
+				"GET",
+				"POST",
+				"PUT",
+				"PATCH",
+				"DELETE",
+				"HEAD",
+				"OPTIONS",
+			),
 		},
-		ListViews: []metadata.EntityListView{{
-			Name: "default", Label: "Default",
-			Fields:      []string{model.FieldZoneID, "sensitivity", "action", "pathPrefix", "httpMethod", "priority", "enabled"},
-			Filters:     []string{model.FieldZoneID, "enabled"},
-			DefaultSort: metadata.Ptr("priority"),
-			MaxLimit:    model.DefaultMaxListLimit,
-		}},
+		ListViews: []metadata.EntityListView{
+			{
+				Name:  "default",
+				Label: "Default",
+				Fields: []string{
+					model.FieldZoneID,
+					"sensitivity",
+					"action",
+					"pathPrefix",
+					"httpMethod",
+					"priority",
+					"enabled",
+				},
+				Filters:     []string{model.FieldZoneID, "enabled"},
+				DefaultSort: metadata.Ptr("priority"),
+				MaxLimit:    model.DefaultMaxListLimit,
+			},
+		},
 		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
-		Audit:  &metadata.EntityAuditConfig{Enabled: true, Parent: model.FieldZoneID},
+		Audit: &metadata.EntityAuditConfig{
+			Enabled: true,
+			Parent:  model.FieldZoneID,
+		},
 	}
 }
 

@@ -65,7 +65,9 @@ type edge struct {
 }
 
 func main() {
-	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	slog.SetDefault(
+		slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})),
+	)
 	cfg := config.Load()
 
 	header := ""
@@ -100,7 +102,14 @@ func main() {
 	stopLoops := make(chan struct{})
 
 	go ruleCache.RunRefreshLoop(bg, cfg.RefreshInterval, stopLoops)
-	go telemetry.RunShipper(tel, cfg.IngestURL, cfg.IngestToken, cfg.TelemetryMaxBatch, cfg.TelemetryFlushInterval, stopLoops)
+	go telemetry.RunShipper(
+		tel,
+		cfg.IngestURL,
+		cfg.IngestToken,
+		cfg.TelemetryMaxBatch,
+		cfg.TelemetryFlushInterval,
+		stopLoops,
+	)
 	// Rate-limit counters are pruned on a timer rather than during Check so the request path
 	// never pays for cleanup.
 	go func() {
@@ -116,14 +125,25 @@ func main() {
 		}
 	}()
 
-	e := &edge{config: cfg, cache: ruleCache, limiter: limiter, telemetry: tel, client: proxy.BuildClient(), clientIPs: clientIPs}
+	e := &edge{
+		config:    cfg,
+		cache:     ruleCache,
+		limiter:   limiter,
+		telemetry: tel,
+		client:    proxy.BuildClient(),
+		clientIPs: clientIPs,
+	}
 
 	ctx, stop := shutdown.Context(bg)
 	defer stop()
 	// Recover so a panic in rule evaluation is a logged 500 rather than a dropped connection.
 	// ReadTimeout is explicit because the body is buffered up to MaxRequestBodyBytes and the
 	// shared default (60s) is tuned for API bodies, not uploads through a proxy.
-	server := &http.Server{Addr: cfg.ListenAddr, Handler: httpx.Recover(http.HandlerFunc(e.handle)), ReadTimeout: 2 * time.Minute}
+	server := &http.Server{
+		Addr:        cfg.ListenAddr,
+		Handler:     httpx.Recover(http.HandlerFunc(e.handle)),
+		ReadTimeout: 2 * time.Minute,
+	}
 	slog.Info("waf-edge starting", "listen_addr", cfg.ListenAddr, "zones", ruleCache.ZoneCount())
 	// Returns immediately if the listener fails (e.g. port in use) instead of idling until a
 	// signal arrives, as the hand-rolled loop this replaced did.
@@ -143,7 +163,17 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 		sent, dropped := e.telemetry.Stats()
 		w.Header().Set(standard.HeaderContentType, standard.MediaTypeJSON)
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(healthJSON(e.cache.ZoneCount(), e.cache.Epoch(), e.limiter.TrackedKeys(), sent, dropped)))
+		_, _ = w.Write(
+			[]byte(
+				healthJSON(
+					e.cache.ZoneCount(),
+					e.cache.Epoch(),
+					e.limiter.TrackedKeys(),
+					sent,
+					dropped,
+				),
+			),
+		)
 		return
 	}
 
@@ -167,17 +197,36 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ctx := evaluate.RequestContext{
-		Method: r.Method, Path: r.URL.Path, Query: r.URL.RawQuery,
-		ClientIP: ip, ClientIPText: ipText, UserAgent: r.Header.Get("User-Agent"),
-		Headers: r.Header, Country: country,
+		Method:       r.Method,
+		Path:         r.URL.Path,
+		Query:        r.URL.RawQuery,
+		ClientIP:     ip,
+		ClientIPText: ipText,
+		UserAgent:    r.Header.Get("User-Agent"),
+		Headers:      r.Header,
+		Country:      country,
 	}
 
-	visitor := &visitor{edge: e, w: w, r: r, zoneID: zone.ZoneID, ip: ipText}
+	visitor := &visitor{
+		edge:   e,
+		w:      w,
+		r:      r,
+		zoneID: zone.ZoneID,
+		ip:     ipText,
+	}
 
 	// A gate, not a verdict: a client that passes it still meets every rule and DDoS policy below.
 	if zone.UnderAttack(time.Now()) && !evaluate.InAccessList(zone, &ctx) && !visitor.cleared() {
 		ray := pages.RayID()
-		e.record(zone, "underAttack", zone.ZoneID, "Under Attack mode", ruleset.ActionChallenge, ipText, r.URL.Path)
+		e.record(
+			zone,
+			"underAttack",
+			zone.ZoneID,
+			"Under Attack mode",
+			ruleset.ActionChallenge,
+			ipText,
+			r.URL.Path,
+		)
 		e.challenge(w, zone.ZoneID, ipText, ray)
 		return
 	}
@@ -194,7 +243,15 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 	// Reported before the response is built, so an event exists even for a request the origin
 	// never sees. The REAL verdict, not the monitor-mode downgrade — seeing what enforcing would
 	// have done is the entire point of monitor mode.
-	e.record(zone, decision.TriggeredBy, decision.TriggeredByID, decision.TriggeredByName, decision.Action, ipText, r.URL.Path)
+	e.record(
+		zone,
+		decision.TriggeredBy,
+		decision.TriggeredByID,
+		decision.TriggeredByName,
+		decision.Action,
+		ipText,
+		r.URL.Path,
+	)
 
 	switch action {
 	case ruleset.ActionBlock:
@@ -215,15 +272,31 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 }
 
 // record queues a SecurityEvent. It never blocks: a full buffer drops the event, not the request.
-func (e *edge) record(zone *ruleset.CompiledZone, by, byID, byName string, action ruleset.Action, ip, path string) {
+func (e *edge) record(
+	zone *ruleset.CompiledZone,
+	by, byID, byName string,
+	action ruleset.Action,
+	ip, path string,
+) {
 	e.telemetry.Record(telemetry.SecurityEvent{
-		ZoneID: zone.ZoneID, TriggeredBy: by, TriggeredByID: byID, TriggeredByName: byName,
-		Action: action.EventName(), SourceIP: ip, RequestPath: path, OccurredAt: telemetry.NowRFC3339(),
+		ZoneID:          zone.ZoneID,
+		TriggeredBy:     by,
+		TriggeredByID:   byID,
+		TriggeredByName: byName,
+		Action:          action.EventName(),
+		SourceIP:        ip,
+		RequestPath:     path,
+		OccurredAt:      telemetry.NowRFC3339(),
 	})
 }
 
 func (e *edge) challenge(w http.ResponseWriter, zoneID, ip, ray string) {
-	puzzle := clearance.NewPuzzle(e.config.ClearanceSecret, zoneID, ip, e.config.ChallengeDifficulty)
+	puzzle := clearance.NewPuzzle(
+		e.config.ClearanceSecret,
+		zoneID,
+		ip,
+		e.config.ChallengeDifficulty,
+	)
 	pages.Challenge(w, puzzle, clearance.SolutionCookie(e.config.ClearanceCookie), ray)
 }
 
@@ -249,21 +322,44 @@ func (v *visitor) cleared() bool {
 	if clearance.Verify(cookies, cfg.ClearanceCookie, cfg.ClearanceSecret, v.zoneID, v.ip) {
 		v.ok = true
 	} else if clearance.VerifySolution(cookies, cfg.ClearanceCookie, cfg.ClearanceSecret, v.zoneID, v.ip, cfg.ChallengeDifficulty) {
-		v.w.Header().Add("Set-Cookie", clearance.Issue(cfg.ClearanceCookie, cfg.ClearanceSecret, v.zoneID, v.ip, cfg.ClearanceTTL))
-		v.w.Header().Add("Set-Cookie", clearance.Expire(clearance.SolutionCookie(cfg.ClearanceCookie)))
+		v.w.Header().
+			Add("Set-Cookie", clearance.Issue(cfg.ClearanceCookie, cfg.ClearanceSecret, v.zoneID, v.ip, cfg.ClearanceTTL))
+		v.w.Header().
+			Add("Set-Cookie", clearance.Expire(clearance.SolutionCookie(cfg.ClearanceCookie)))
 		v.ok = true
 	}
 	return v.ok
 }
 
-func (e *edge) passThrough(w http.ResponseWriter, r *http.Request, zone *ruleset.CompiledZone, clientIP, host string) {
-	if err := proxy.Forward(e.client, w, r, zone.OriginAddress, clientIP, host, e.config.MaxRequestBodyBytes); err != nil {
+func (e *edge) passThrough(
+	w http.ResponseWriter,
+	r *http.Request,
+	zone *ruleset.CompiledZone,
+	clientIP, host string,
+) {
+	if err := proxy.Forward(
+		e.client,
+		w,
+		r,
+		zone.OriginAddress,
+		clientIP,
+		host,
+		e.config.MaxRequestBodyBytes,
+	); err != nil {
 		var perr *proxy.Error
 		if errors.As(err, &perr) && perr.Kind == proxy.ErrBodyTooLarge {
 			pages.PayloadTooLarge(w, pages.RayID())
 			return
 		}
-		slog.Warn("origin request failed", "hostname", zone.Hostname, "origin", zone.OriginAddress, standard.LogError, err)
+		slog.Warn(
+			"origin request failed",
+			"hostname",
+			zone.Hostname,
+			"origin",
+			zone.OriginAddress,
+			standard.LogError,
+			err,
+		)
 		pages.OriginUnreachable(w, pages.RayID())
 	}
 }

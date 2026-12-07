@@ -14,7 +14,11 @@ import (
 // Producer half of the control-plane -> edge-plane Redis contract. See
 // ../../contracts/ruleset/README.md; edge-plane/go/ruleset/contract_test.go is the consumer.
 
-var update = flag.Bool("update", false, "rewrite the contract golden files from this producer's output")
+var update = flag.Bool(
+	"update",
+	false,
+	"rewrite the contract golden files from this producer's output",
+)
 
 const contractDir = "../../contracts/ruleset"
 
@@ -29,7 +33,11 @@ func timep(s string) *time.Time {
 }
 
 func pred(f Field, op Op, value string) MatchExpr {
-	return PredicateExpr(Predicate{Field: f, Op: op, Value: strp(value)})
+	return PredicateExpr(Predicate{
+		Field: f,
+		Op:    op,
+		Value: strp(value),
+	})
 }
 
 // contractZone exercises every Action, Field, Op and MatchExpr shape. Adding a constant to this
@@ -48,30 +56,88 @@ func contractZone() CompiledZone {
 		UnderAttackUntil: timep("2099-01-01T00:00:00Z"),
 		CompiledAt:       "2026-11-07T00:00:00Z",
 		Ddos: []CompiledDdos{
-			{ID: "d1", Sensitivity: "high", Action: ActionChallenge, RequestRateThreshold: 500, BurstWindowSeconds: 10,
-				PathPrefix: strp("/login"), HttpMethod: strp("POST"), Priority: 1},
-			{ID: "d2", Sensitivity: "low", Action: ActionBlock, RequestRateThreshold: 5000, BurstWindowSeconds: 60, Priority: 2},
+			{
+				ID:                   "d1",
+				Sensitivity:          "high",
+				Action:               ActionChallenge,
+				RequestRateThreshold: 500,
+				BurstWindowSeconds:   10,
+				PathPrefix:           strp("/login"),
+				HttpMethod:           strp("POST"),
+				Priority:             1,
+			},
+			{
+				ID:                   "d2",
+				Sensitivity:          "low",
+				Action:               ActionBlock,
+				RequestRateThreshold: 5000,
+				BurstWindowSeconds:   60,
+				Priority:             2,
+			},
 		},
 		Rules: []CompiledRule{
-			{ID: "r1", Name: "always log", RuleType: "custom", Action: ActionLog, Priority: 10, MatchExpr: Always()},
-			{ID: "r2", Name: "admin from outside", RuleType: "custom", Action: ActionBlock, Priority: 20, MatchExpr: All([]MatchExpr{
-				pred(FieldUriPath, OpStartsWith, "/admin"),
-				Not(PredicateExpr(Predicate{Field: FieldSourceIpCidr, Op: OpIn, Values: []string{"10.0.0.0/8", "192.168.0.0/16"}})),
-			})},
-			{ID: "r3", Name: "scanners", RuleType: "custom", Action: ActionChallenge, Priority: 30, MatchExpr: Any([]MatchExpr{
-				pred(FieldUserAgent, OpContainsCi, "sqlmap"),
-				pred(FieldUriQuery, OpContains, "union select"),
-				pred(FieldUriQuery, OpNotContains, "safe=1"),
-				pred(FieldUriPath, OpEndsWith, ".php"),
-				pred(FieldUriPath, OpRegex, `^/wp-(admin|login)`),
-				PredicateExpr(Predicate{Field: FieldHeader, Op: OpEq, Param: strp("x-debug"), Value: strp("1")}),
-				pred(FieldMethod, OpNotEq, "GET"),
-				pred(FieldSourceIp, OpEq, "203.0.113.9"),
-				PredicateExpr(Predicate{Field: FieldCountry, Op: OpNotIn, Values: []string{"VN", "SG"}}),
-			})},
-			{ID: "r4", Name: "api rate limit", RuleType: "rateLimit", Action: ActionAllow, Priority: 40,
+			{
+				ID:        "r1",
+				Name:      "always log",
+				RuleType:  "custom",
+				Action:    ActionLog,
+				Priority:  10,
+				MatchExpr: Always(),
+			},
+			{
+				ID:       "r2",
+				Name:     "admin from outside",
+				RuleType: "custom",
+				Action:   ActionBlock,
+				Priority: 20,
+				MatchExpr: All([]MatchExpr{
+					pred(FieldUriPath, OpStartsWith, "/admin"),
+					Not(PredicateExpr(Predicate{
+						Field:  FieldSourceIpCidr,
+						Op:     OpIn,
+						Values: []string{"10.0.0.0/8", "192.168.0.0/16"},
+					})),
+				}),
+			},
+			{
+				ID:       "r3",
+				Name:     "scanners",
+				RuleType: "custom",
+				Action:   ActionChallenge,
+				Priority: 30,
+				MatchExpr: Any([]MatchExpr{
+					pred(FieldUserAgent, OpContainsCi, "sqlmap"),
+					pred(FieldUriQuery, OpContains, "union select"),
+					pred(FieldUriQuery, OpNotContains, "safe=1"),
+					pred(FieldUriPath, OpEndsWith, ".php"),
+					pred(FieldUriPath, OpRegex, `^/wp-(admin|login)`),
+					PredicateExpr(Predicate{
+						Field: FieldHeader,
+						Op:    OpEq,
+						Param: strp("x-debug"),
+						Value: strp("1"),
+					}),
+					pred(FieldMethod, OpNotEq, "GET"),
+					pred(FieldSourceIp, OpEq, "203.0.113.9"),
+					PredicateExpr(Predicate{
+						Field:  FieldCountry,
+						Op:     OpNotIn,
+						Values: []string{"VN", "SG"},
+					}),
+				}),
+			},
+			{
+				ID:        "r4",
+				Name:      "api rate limit",
+				RuleType:  "rateLimit",
+				Action:    ActionAllow,
+				Priority:  40,
 				MatchExpr: pred(FieldUriPath, OpStartsWith, "/api"),
-				RateLimit: &RateLimit{Threshold: 100, WindowSeconds: 60}},
+				RateLimit: &RateLimit{
+					Threshold:     100,
+					WindowSeconds: 60,
+				},
+			},
 		},
 	}
 }
@@ -102,6 +168,14 @@ func assertGolden(t *testing.T, name string, value any) {
 			"if intended, rerun with -update and make edge-plane/go/ruleset/contract_test.go pass")
 }
 
-func TestContractZoneMatchesGolden(t *testing.T) { assertGolden(t, "zone.golden.json", contractZone()) }
+func TestContractZoneMatchesGolden(
+	t *testing.T,
+) {
+	assertGolden(t, "zone.golden.json", contractZone())
+}
 
-func TestContractKeysMatchGolden(t *testing.T) { assertGolden(t, "keys.golden.json", contractKeys()) }
+func TestContractKeysMatchGolden(
+	t *testing.T,
+) {
+	assertGolden(t, "keys.golden.json", contractKeys())
+}

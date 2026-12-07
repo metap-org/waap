@@ -35,7 +35,12 @@ func OriginSpecOf(data action.Object) OriginSpec {
 	proto, _ := jx.AsString(data[model.FieldOriginProtocol])
 	port, _ := jx.AsFloat(data[model.FieldOriginPort])
 	host, _ := jx.AsString(data[model.FieldOriginHostHeader])
-	return OriginSpec{Address: addr, Protocol: proto, Port: int(port), HostHeader: host}
+	return OriginSpec{
+		Address:    addr,
+		Protocol:   proto,
+		Port:       int(port),
+		HostHeader: host,
+	}
 }
 
 // originTarget works out the URL, and the host (for the Host header and TLS name) a spec reaches. A
@@ -97,7 +102,12 @@ func (c Config) ProbeOrigin(ctx context.Context, spec OriginSpec) map[string]any
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
-		return map[string]any{"reachable": false, "error": err.Error(), "latencyMs": 0, "url": target}
+		return map[string]any{
+			"reachable": false,
+			"error":     err.Error(),
+			"latencyMs": 0,
+			"url":       target,
+		}
 	}
 	req.Host = hostHeader
 	req.Header.Set("User-Agent", "waf-origin-check/1")
@@ -105,10 +115,20 @@ func (c Config) ProbeOrigin(ctx context.Context, spec OriginSpec) map[string]any
 	resp, err := c.outboundClient(probeTimeout, hostHeader).Do(req)
 	elapsed := time.Since(started).Milliseconds()
 	if err != nil {
-		return map[string]any{"reachable": false, "error": err.Error(), "latencyMs": elapsed, "url": target}
+		return map[string]any{
+			"reachable": false,
+			"error":     err.Error(),
+			"latencyMs": elapsed,
+			"url":       target,
+		}
 	}
 	defer resp.Body.Close()
-	return map[string]any{"reachable": true, "status": resp.StatusCode, "latencyMs": elapsed, "url": target}
+	return map[string]any{
+		"reachable": true,
+		"status":    resp.StatusCode,
+		"latencyMs": elapsed,
+		"url":       target,
+	}
 }
 
 // HostnameView is what the Add zone form shows under the hostname as it is typed.
@@ -136,8 +156,12 @@ func (c Config) ResolveHostname(ctx context.Context, typed string) (HostnameView
 	}
 	lookupHost := strings.TrimPrefix(host, "*.") // a wildcard resolves through its domain
 	view := HostnameView{
-		Hostname: host, EdgeTarget: c.EdgeCNAMETarget, Warnings: []string{},
-		A: c.dnsLookup(lookupHost, "A"), AAAA: c.dnsLookup(lookupHost, "AAAA"), CNAME: c.dnsLookup(lookupHost, "CNAME"),
+		Hostname:   host,
+		EdgeTarget: c.EdgeCNAMETarget,
+		Warnings:   []string{},
+		A:          c.dnsLookup(lookupHost, "A"),
+		AAAA:       c.dnsLookup(lookupHost, "AAAA"),
+		CNAME:      c.dnsLookup(lookupHost, "CNAME"),
 	}
 	for _, c := range view.CNAME {
 		if hasSuffix(c, view.EdgeTarget) {
@@ -168,7 +192,10 @@ var verificationURL = func(host, token string) string {
 // fetchVerificationFile reads http://<host>/.well-known/waf-verify/<token> and reports whether its
 // body is the token (UC-21, the HTTP-file way). The host must be the apex domain itself: it is what
 // is being proved, and a customer cannot make this service fetch somewhere else.
-func (c Config) fetchVerificationFile(ctx context.Context, apex, host, token string) (found bool, detail string, err error) {
+func (c Config) fetchVerificationFile(
+	ctx context.Context,
+	apex, host, token string,
+) (found bool, detail string, err error) {
 	host = strings.ToLower(strings.TrimSpace(strings.TrimSuffix(host, ".")))
 	if host == "" {
 		host = apex
@@ -176,7 +203,10 @@ func (c Config) fetchVerificationFile(ctx context.Context, apex, host, token str
 	// The apex only: a name under it may be handed to somebody else (a hosted shop, a help desk), and
 	// whoever serves that name must not be able to prove the whole domain.
 	if host != apex {
-		return false, "", action.Invalid("host", "must be "+apex+"; to prove it without a site there, use the DNS TXT record")
+		return false, "", action.Invalid(
+			"host",
+			"must be "+apex+"; to prove it without a site there, use the DNS TXT record",
+		)
 	}
 	url := verificationURL(host, token)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)

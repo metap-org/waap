@@ -21,7 +21,10 @@ func zoneRecord(id, status, hostname string) management.Record {
 		b, _ := json.Marshal(v)
 		data[k] = b
 	}
-	return management.Record{ID: id, Data: data}
+	return management.Record{
+		ID:   id,
+		Data: data,
+	}
 }
 
 func TestRunOncePublishesEveryLiveZoneRemovesOrphansAndBumpsTheEpoch(t *testing.T) {
@@ -29,7 +32,11 @@ func TestRunOncePublishesEveryLiveZoneRemovesOrphansAndBumpsTheEpoch(t *testing.
 	src.EXPECT().AllZones(mock.Anything).Return([]management.Record{
 		zoneRecord("z1", "active", "a.example.com"),
 		zoneRecord("z2", "paused", "b.example.com"),
-		zoneRecord("z3", "pending", "c.example.com"), // not publishable: skipped, and so removed if present
+		zoneRecord(
+			"z3",
+			"pending",
+			"c.example.com",
+		), // not publishable: skipped, and so removed if present
 	}, nil)
 	src.EXPECT().GlobalRulesFor(mock.Anything).Return(nil, nil)
 	src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, nil)
@@ -39,11 +46,16 @@ func TestRunOncePublishesEveryLiveZoneRemovesOrphansAndBumpsTheEpoch(t *testing.
 		src.EXPECT().IPAccessListsFor(mock.Anything, id).Return(nil, nil)
 	}
 	var published []string
-	sink.EXPECT().Publish(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, z ruleset.CompiledZone) error {
-		published = append(published, z.Hostname)
-		return nil
-	}).Times(2)
-	sink.EXPECT().PublishedHostnames(mock.Anything).Return([]string{"a.example.com", "c.example.com", "gone.example.com"}, nil)
+	sink.EXPECT().
+		Publish(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, z ruleset.CompiledZone) error {
+			published = append(published, z.Hostname)
+			return nil
+		}).
+		Times(2)
+	sink.EXPECT().
+		PublishedHostnames(mock.Anything).
+		Return([]string{"a.example.com", "c.example.com", "gone.example.com"}, nil)
 	sink.EXPECT().Unpublish(mock.Anything, "c.example.com").Return(nil)
 	sink.EXPECT().Unpublish(mock.Anything, "gone.example.com").Return(nil)
 	sink.EXPECT().BumpEpoch(mock.Anything).Return(7, nil)

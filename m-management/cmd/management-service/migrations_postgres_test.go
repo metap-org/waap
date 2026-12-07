@@ -42,7 +42,11 @@ func TestTheCommittedMigrationsBuildAndRemoveTheSchema(t *testing.T) {
 	out, err = run("down", "--to", "0", "--yes", "--include-first")
 	require.NoError(t, err, out)
 	var tables int
-	require.NoError(t, pool.QueryRow(context.Background(), "SELECT count(*) FROM pg_tables WHERE schemaname = 'waf'").Scan(&tables))
+	require.NoError(
+		t,
+		pool.QueryRow(context.Background(), "SELECT count(*) FROM pg_tables WHERE schemaname = 'waf'").
+			Scan(&tables),
+	)
 	require.Zero(t, tables)
 	out, err = run("up")
 	require.NoError(t, err, out)

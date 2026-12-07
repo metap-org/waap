@@ -29,7 +29,10 @@ type Repository struct {
 var _ virtual.Repository = (*Repository)(nil)
 
 func (r *Repository) Capabilities() virtual.Capabilities {
-	return virtual.Capabilities{Aggregate: true, Cursor: true}
+	return virtual.Capabilities{
+		Aggregate: true,
+		Cursor:    true,
+	}
 }
 
 func (r *Repository) Find(ctx context.Context, q virtual.Query) (virtual.Page, error) {
@@ -37,7 +40,10 @@ func (r *Repository) Find(ctx context.Context, q virtual.Query) (virtual.Page, e
 	if err != nil {
 		return virtual.Page{}, err
 	}
-	p := ListParams{Filters: map[string]string{}, Limit: int(q.Limit)}
+	p := ListParams{
+		Filters: map[string]string{},
+		Limit:   int(q.Limit),
+	}
 	for _, f := range q.Filters {
 		if f[1] != "" {
 			p.Filters[f[0]] = f[1]
@@ -55,14 +61,21 @@ func (r *Repository) Find(ctx context.Context, q virtual.Query) (virtual.Page, e
 	if err != nil {
 		return virtual.Page{}, failure(err)
 	}
-	out := virtual.Page{NextCursor: page.NextCursor, Records: make([]virtual.Record, 0, len(page.Records))}
+	out := virtual.Page{
+		NextCursor: page.NextCursor,
+		Records:    make([]virtual.Record, 0, len(page.Records)),
+	}
 	for _, e := range page.Records {
 		out.Records = append(out.Records, toVirtual(e))
 	}
 	return out, nil
 }
 
-func (r *Repository) FindOne(ctx context.Context, s scope.Scope, id uuid.UUID) (virtual.Record, error) {
+func (r *Repository) FindOne(
+	ctx context.Context,
+	s scope.Scope,
+	id uuid.UUID,
+) (virtual.Record, error) {
 	tok, err := r.Tokens.ForScope(s)
 	if err != nil {
 		return virtual.Record{}, err
@@ -84,8 +97,13 @@ func (r *Repository) Aggregate(ctx context.Context, q virtual.AggQuery) ([]json.
 		return nil, err
 	}
 	req := AggregateSpec{
-		Metrics: q.Spec.Metrics, GroupBy: deref(q.Spec.GroupBy), Bucket: deref(q.Spec.Bucket),
-		TimeField: deref(q.Spec.TimeField), Filters: q.Spec.Filters, Since: deref(q.Spec.Since), Until: deref(q.Spec.Until),
+		Metrics:   q.Spec.Metrics,
+		GroupBy:   deref(q.Spec.GroupBy),
+		Bucket:    deref(q.Spec.Bucket),
+		TimeField: deref(q.Spec.TimeField),
+		Filters:   q.Spec.Filters,
+		Since:     deref(q.Spec.Since),
+		Until:     deref(q.Spec.Until),
 	}
 	if q.Spec.Limit != nil {
 		req.Limit = int(*q.Spec.Limit)
@@ -117,14 +135,36 @@ func toVirtual(e Event) virtual.Record {
 	if e.TriggeredByName != "" {
 		data["triggeredByName"] = e.TriggeredByName
 	}
-	return virtual.Record{ID: e.ID, Data: data, Version: 1, CreatedAt: e.IngestedAt, UpdatedAt: e.IngestedAt}
+	return virtual.Record{
+		ID:        e.ID,
+		Data:      data,
+		Version:   1,
+		CreatedAt: e.IngestedAt,
+		UpdatedAt: e.IngestedAt,
+	}
 }
 
 // NewBackend serves the entity: readable through the entity's own grant (every zone) or through
 // the events resource on some zones. perms is metap's PermissionService.
-func NewBackend(client *Client, signer *jwks.TokenSigner, perms virtual.ScopeResolver) (action.Backend, error) {
-	entity, err := virtual.Declare(SecurityEventEntity(), &Repository{Client: client, Tokens: &ReadTokens{Signer: signer, Tenant: uuid.MustParse(model.SingleTenantID)}},
-		virtual.AccessAny(virtual.AccessByEntity(), virtual.AccessByResource(EventsResource, "read")))
+func NewBackend(
+	client *Client,
+	signer *jwks.TokenSigner,
+	perms virtual.ScopeResolver,
+) (action.Backend, error) {
+	entity, err := virtual.Declare(
+		SecurityEventEntity(),
+		&Repository{
+			Client: client,
+			Tokens: &ReadTokens{
+				Signer: signer,
+				Tenant: uuid.MustParse(model.SingleTenantID),
+			},
+		},
+		virtual.AccessAny(
+			virtual.AccessByEntity(),
+			virtual.AccessByResource(EventsResource, "read"),
+		),
+	)
 	if err != nil {
 		return nil, err
 	}

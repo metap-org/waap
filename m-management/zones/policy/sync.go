@@ -21,10 +21,18 @@ import (
 // (or twice) is harmless. It exists because PolicyCondition (the grammar a workflow guard is
 // written in) has no count operator over related records, which is why zone.go documents hasConfig
 // as a technical field "the app layer flips"; this is that app layer.
-func SyncConfigState(ctx context.Context, backend action.Backend, rc *permission.RequestContext, zoneID uuid.UUID) (map[string]any, error) {
+func SyncConfigState(
+	ctx context.Context,
+	backend action.Backend,
+	rc *permission.RequestContext,
+	zoneID uuid.UUID,
+) (map[string]any, error) {
 
 	anyForZone := func(entity string) (bool, error) {
-		input := query.ListInput{Limit: jx.ExistenceLimit, Filters: [][2]string{{model.FieldZoneID, zoneID.String()}}}
+		input := query.ListInput{
+			Limit:   jx.ExistenceLimit,
+			Filters: [][2]string{{model.FieldZoneID, zoneID.String()}},
+		}
 		result, err := backend.List(ctx, entity, input, rc)
 		if err != nil {
 			return false, err

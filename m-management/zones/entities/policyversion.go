@@ -29,7 +29,8 @@ func PolicyVersionEntity() metadata.EntityDefinition {
 			// reach it (a scope is read off the record itself). Empty on a global record.
 			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
 			metadata.NewField(model.FieldVersion, "Version", metadata.KindNumber).Require().Sort(),
-			metadata.EnumField(model.FieldSource, "Source", "baseline", "change", "rollback").Require(),
+			metadata.EnumField(model.FieldSource, "Source", "baseline", "change", "rollback").
+				Require(),
 			metadata.NewField(model.FieldSummary, "Summary", metadata.KindString),
 			// Set only on a rollback: the version whose content was restored.
 			metadata.NewField(model.FieldRestoredFrom, "Restored from", metadata.KindNumber),
@@ -48,13 +49,26 @@ func PolicyVersionEntity() metadata.EntityDefinition {
 			MaxLimit:    model.DefaultMaxListLimit,
 		}},
 		Actions: []metadata.EntityAction{
-			{Name: model.ActionRollback, Label: "Roll back to this version", Description: "Restores the zone's rules, DDoS policies and IP lists to this version.", Scope: metadata.ActionScopeRecord, Requires: "read"},
+			{
+				Name:        model.ActionRollback,
+				Label:       "Roll back to this version",
+				Description: "Restores the zone's rules, DDoS policies and IP lists to this version.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "read",
+			},
 		},
 		// Two edits at once must not both become "version 5": the writer that loses retries with the
 		// next number (versions.RecordVersion).
-		UniqueConstraints: []metadata.EntityUniqueConstraint{{Fields: []string{model.FieldZoneID, model.FieldVersion}}},
-		Scopes:            []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
-		Audit:             &metadata.EntityAuditConfig{Enabled: true, Parent: model.FieldZoneID},
+		UniqueConstraints: []metadata.EntityUniqueConstraint{
+			{Fields: []string{model.FieldZoneID, model.FieldVersion}},
+		},
+		Scopes: []permission.ScopeBinding{
+			metadata.Scope(model.ScopeAccount, model.FieldAccountID),
+		},
+		Audit: &metadata.EntityAuditConfig{
+			Enabled: true,
+			Parent:  model.FieldZoneID,
+		},
 	}
 }
 

@@ -16,14 +16,24 @@ import (
 
 // RuleEditorCheck says whether the caller may change the firewall rules of a zone in an account.
 type RuleEditorCheck interface {
-	MayEditRules(ctx context.Context, zoneID uuid.UUID, zone action.Object, rc *permission.RequestContext) (bool, error)
+	MayEditRules(
+		ctx context.Context,
+		zoneID uuid.UUID,
+		zone action.Object,
+		rc *permission.RequestContext,
+	) (bool, error)
 }
 
 // RuleEditors asks metap's permission service what it would say about updating a firewall rule of
 // the zone: through a system-wide role, or a role held in the zone's account.
 type RuleEditors struct{ Permissions *permission.PermissionService }
 
-func (r RuleEditors) MayEditRules(ctx context.Context, zoneID uuid.UUID, zone action.Object, rc *permission.RequestContext) (bool, error) {
+func (r RuleEditors) MayEditRules(
+	ctx context.Context,
+	zoneID uuid.UUID,
+	zone action.Object,
+	rc *permission.RequestContext,
+) (bool, error) {
 	decision, err := r.Permissions.CanUpdateEntity(ctx, rc, model.FirewallRules)
 	if err != nil || !decision.Allowed {
 		return false, err
@@ -41,5 +51,13 @@ func (r RuleEditors) MayEditRules(ctx context.Context, zoneID uuid.UUID, zone ac
 	if account, ok := zone[model.FieldAccountID]; ok {
 		rule[model.FieldAccountID] = account
 	}
-	return snapshot.CanAccessRecord(rc, model.FirewallRules, entities.FirewallRuleEntity().Scopes, "", rule, permission.ActionUpdate, "").Allowed, nil
+	return snapshot.CanAccessRecord(
+		rc,
+		model.FirewallRules,
+		entities.FirewallRuleEntity().Scopes,
+		"",
+		rule,
+		permission.ActionUpdate,
+		"",
+	).Allowed, nil
 }

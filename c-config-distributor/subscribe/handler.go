@@ -38,7 +38,11 @@ func (h handler) recordChanged(ctx context.Context, msg eventbus.Message) error 
 
 	zoneID, ok := sync.ZoneIDFromEvent(topic.Entity, msg.Payload)
 	if !ok {
-		slog.Debug("event carries no resolvable zone, leaving it to the next resync", standard.LogRoutingKey, msg.RoutingKey)
+		slog.Debug(
+			"event carries no resolvable zone, leaving it to the next resync",
+			standard.LogRoutingKey,
+			msg.RoutingKey,
+		)
 		return nil
 	}
 	var knownHostname *string
@@ -47,5 +51,12 @@ func (h handler) recordChanged(ctx context.Context, msg eventbus.Message) error 
 	}
 	// The consumer's ctx only stops reconnect attempts on shutdown: it must not abort a compile that
 	// is already running.
-	return sync.Zone(context.WithoutCancel(ctx), h.source, h.sink, zoneID, envelope.TenantID, knownHostname)
+	return sync.Zone(
+		context.WithoutCancel(ctx),
+		h.source,
+		h.sink,
+		zoneID,
+		envelope.TenantID,
+		knownHostname,
+	)
 }

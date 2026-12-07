@@ -69,8 +69,11 @@ func Load() Config {
 		ClearanceCookie:        env.String("CLEARANCE_COOKIE", "waf_clearance"),
 		ClearanceTTL:           env.Seconds("CLEARANCE_TTL_SECONDS", 1_800*time.Second),
 		ClearanceSecret:        env.String("CLEARANCE_SECRET", randomSecret()),
-		ChallengeDifficulty:    min(max(env.Int("CHALLENGE_DIFFICULTY", 16), clearance.MinDifficulty), clearance.MaxDifficulty),
-		MaxRequestBodyBytes:    int64(env.Int("MAX_REQUEST_BODY_BYTES", 10<<20)),
+		ChallengeDifficulty: min(
+			max(env.Int("CHALLENGE_DIFFICULTY", 16), clearance.MinDifficulty),
+			clearance.MaxDifficulty,
+		),
+		MaxRequestBodyBytes: int64(env.Int("MAX_REQUEST_BODY_BYTES", 10<<20)),
 	}
 }
 

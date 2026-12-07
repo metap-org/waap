@@ -78,7 +78,11 @@ type zoneIPKey struct {
 // doesn't copy them), so the title carries the key. Crude but stable, and it keeps a re-run
 // idempotent — which matters because this is scheduled, so it WILL run again over the same
 // events.
-func (s Service) Correlate(ctx context.Context, rc *permission.RequestContext, body CorrelateInput) (correlation, error) {
+func (s Service) Correlate(
+	ctx context.Context,
+	rc *permission.RequestContext,
+	body CorrelateInput,
+) (correlation, error) {
 	cfg, state := s.Cfg, s.State
 	windowMinutes := int64(defaultWindowMinutes)
 	if body.WindowMinutes != nil {
@@ -92,7 +96,10 @@ func (s Service) Correlate(ctx context.Context, rc *permission.RequestContext, b
 	// every address that sent one event, and a window under a minute or over a day is not the
 	// correlation this action is for.
 	if windowMinutes < minWindowMinutes || windowMinutes > maxWindowMinutes {
-		return correlation{}, action.Invalid("windowMinutes", fmt.Sprintf("must be between %d and %d", minWindowMinutes, maxWindowMinutes))
+		return correlation{}, action.Invalid(
+			"windowMinutes",
+			fmt.Sprintf("must be between %d and %d", minWindowMinutes, maxWindowMinutes),
+		)
 	}
 	if threshold < 1 {
 		return correlation{}, action.Invalid("threshold", "must be at least 1")
@@ -137,8 +144,17 @@ func (s Service) Correlate(ctx context.Context, rc *permission.RequestContext, b
 			if count < threshold {
 				continue
 			}
-			existing, err := listRecords(ctx, s.Records, model.Incidents,
-				[][2]string{{model.FieldZoneID, key.zoneID}, {model.FieldStatus, model.IncidentOpen}}, recordScanLimit, rc)
+			existing, err := listRecords(
+				ctx,
+				s.Records,
+				model.Incidents,
+				[][2]string{
+					{model.FieldZoneID, key.zoneID},
+					{model.FieldStatus, model.IncidentOpen},
+				},
+				recordScanLimit,
+				rc,
+			)
 			if err != nil {
 				return err
 			}
@@ -155,8 +171,10 @@ func (s Service) Correlate(ctx context.Context, rc *permission.RequestContext, b
 			}
 
 			data := action.Object{
-				model.FieldZoneID:     jsonStr(key.zoneID),
-				model.FieldTitle:      jsonStr(fmt.Sprintf("%d events from %s in %dm", count, key.sourceIP, windowMinutes)),
+				model.FieldZoneID: jsonStr(key.zoneID),
+				model.FieldTitle: jsonStr(
+					fmt.Sprintf("%d events from %s in %dm", count, key.sourceIP, windowMinutes),
+				),
 				model.FieldSeverity:   jsonStr(severityFor(count)),
 				model.FieldEventCount: json.RawMessage(fmt.Sprintf("%d", count)),
 			}
@@ -171,5 +189,11 @@ func (s Service) Correlate(ctx context.Context, rc *permission.RequestContext, b
 		return correlation{}, err
 	}
 
-	return correlation{ScannedEvents: len(events), CreatedIncidents: created, SkippedExisting: skipped, WindowMinutes: windowMinutes, Threshold: threshold}, unit.Close(ctx)
+	return correlation{
+		ScannedEvents:    len(events),
+		CreatedIncidents: created,
+		SkippedExisting:  skipped,
+		WindowMinutes:    windowMinutes,
+		Threshold:        threshold,
+	}, unit.Close(ctx)
 }

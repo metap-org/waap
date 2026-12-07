@@ -45,6 +45,14 @@ func (h *handler) transition(w http.ResponseWriter, r *http.Request) {
 	if !ok || !web.DecodeJSONBody(w, r, &body) {
 		return
 	}
-	zone, err := h.zones.Transition(r.Context(), web.RC(r), id, r.PathValue("action"), body.Version, body.Data, body.Reason)
+	zone, err := h.zones.Transition(
+		r.Context(),
+		web.RC(r),
+		id,
+		r.PathValue("action"),
+		body.Version,
+		body.Data,
+		body.Reason,
+	)
 	web.Respond(w, http.StatusOK, zone, err)
 }

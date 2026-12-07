@@ -17,10 +17,17 @@ func AlertNotificationEntity() metadata.EntityDefinition {
 		Label:     "Alert Notification",
 		TableName: reconciler.TableNameFor(model.AlertNotifications),
 		Fields: []metadata.EntityField{
-			metadata.RefField(model.FieldAlertPolicyID, "Alert Policy", model.AlertPolicies, "name").Require().Index(),
-			metadata.NewField(model.FieldTriggeredAt, "Triggered At", metadata.KindDatetime).Require().Index().Sort(),
+			metadata.RefField(model.FieldAlertPolicyID, "Alert Policy", model.AlertPolicies, "name").
+				Require().
+				Index(),
+			metadata.NewField(model.FieldTriggeredAt, "Triggered At", metadata.KindDatetime).
+				Require().
+				Index().
+				Sort(),
 			metadata.EnumField(model.FieldChannel, "Channel", "email", "webhook").Require(),
-			metadata.EnumField(model.FieldDeliveryStatus, "Delivery Status", "sent", "failed").Require().Index(),
+			metadata.EnumField(model.FieldDeliveryStatus, "Delivery Status", "sent", "failed").
+				Require().
+				Index(),
 		},
 		ListViews: []metadata.EntityListView{{
 			Name:        "default",

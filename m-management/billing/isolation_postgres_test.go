@@ -24,16 +24,40 @@ func TestOneAccountNeverSeesOrGetsAnothers(t *testing.T) {
 	state, _ := newTestState(t, pool, registry)
 	ctx := context.Background()
 	opRC := adminContext(tenant, userID)
-	src := &billing.PlanSource{Enforce: true, Backend: state.Crud}
+	src := &billing.PlanSource{
+		Enforce: true,
+		Backend: state.Crud,
+	}
 
 	mk := func(name string, zones int, def bool) action.Record {
-		r, err := state.Crud.Create(ctx, "waf.plans", obj(t, map[string]any{"name": name, "maxZones": zones, "maxRulesPerZone": zones * 5, "isDefault": def, "enabled": true}), opRC, nil)
+		r, err := state.Crud.Create(
+			ctx,
+			"waf.plans",
+			obj(
+				t,
+				map[string]any{
+					"name":            name,
+					"maxZones":        zones,
+					"maxRulesPerZone": zones * 5,
+					"isDefault":       def,
+					"enabled":         true,
+				},
+			),
+			opRC,
+			nil,
+		)
 		require.NoError(t, err)
 		return r
 	}
 	_, big, mid := mk("Small", 1, true), mk("Big", 10, false), mk("Mid", 5, false)
 	acme, globex := uuid.New(), uuid.New()
-	_, err := state.Crud.Create(ctx, "waf.subscriptions", obj(t, map[string]any{"accountId": acme.String(), "planId": big.ID.String()}), opRC, nil)
+	_, err := state.Crud.Create(
+		ctx,
+		"waf.subscriptions",
+		obj(t, map[string]any{"accountId": acme.String(), "planId": big.ID.String()}),
+		opRC,
+		nil,
+	)
 	require.NoError(t, err)
 
 	planOf := func(account uuid.UUID) string {
@@ -42,9 +66,22 @@ func TestOneAccountNeverSeesOrGetsAnothers(t *testing.T) {
 		return r.Plan.Name
 	}
 	assert.Equal(t, "Big", planOf(acme))
-	assert.Equal(t, "Small", planOf(globex), "an account without a subscription gets the default plan")
+	assert.Equal(
+		t,
+		"Small",
+		planOf(globex),
+		"an account without a subscription gets the default plan",
+	)
 
-	acmeRC, globexRC := accountAdminContext(tenant, userID, acme), accountAdminContext(tenant, userID, globex)
+	acmeRC, globexRC := accountAdminContext(
+		tenant,
+		userID,
+		acme,
+	), accountAdminContext(
+		tenant,
+		userID,
+		globex,
+	)
 	_, err = src.RequestPlanChange(ctx, globexRC, "", mid.ID.String(), "globex private note")
 	require.NoError(t, err)
 	seen, err := src.MyPlanRequests(ctx, acmeRC, "")

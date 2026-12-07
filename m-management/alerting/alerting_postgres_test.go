@@ -59,7 +59,14 @@ func setupRegistry(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegistry 
 		entities.AlertPolicyEntity(), entities.AlertNotificationEntity(), entities.IncidentEntity(), entities.FalsePositiveEntity(),
 	} {
 		require.NoError(t, registry.Register(def), "register %s", def.Name)
-		_, err := reconciler.ReconcileWithScope(ctx, pool, uuid.Nil, def, nil, reconciler.ScopeAllTenants)
+		_, err := reconciler.ReconcileWithScope(
+			ctx,
+			pool,
+			uuid.Nil,
+			def,
+			nil,
+			reconciler.ScopeAllTenants,
+		)
 		require.NoError(t, err, "reconcile %s", def.Name)
 	}
 	return registry
@@ -67,7 +74,11 @@ func setupRegistry(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegistry 
 
 func seedAdmin(t *testing.T, pool *pgxpool.Pool, tenantID, userID uuid.UUID) {
 	ctx := context.Background()
-	_, err := pool.Exec(ctx, "INSERT INTO meta_user_roles (user_id, role) VALUES ($1, 'admin')", userID)
+	_, err := pool.Exec(
+		ctx,
+		"INSERT INTO meta_user_roles (user_id, role) VALUES ($1, 'admin')",
+		userID,
+	)
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		pool.Exec(context.Background(), "DELETE FROM meta_user_roles")
@@ -87,11 +98,18 @@ func genRSAKeyPair(t *testing.T) (privatePEM string, publicKey *rsa.PublicKey) {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
 	privBytes := x509.MarshalPKCS1PrivateKey(key)
-	privPEM := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: privBytes})
+	privPEM := pem.EncodeToMemory(&pem.Block{
+		Type:  "RSA PRIVATE KEY",
+		Bytes: privBytes,
+	})
 	return string(privPEM), &key.PublicKey
 }
 
-func newTestState(t *testing.T, pool *pgxpool.Pool, registry *metadata.MetadataRegistry) (*web.State, string) {
+func newTestState(
+	t *testing.T,
+	pool *pgxpool.Pool,
+	registry *metadata.MetadataRegistry,
+) (*web.State, string) {
 	router := tenancy.NewSingleDatabaseRouter(pool, secrets.EnvStore{})
 	permissions := permission.NewPermissionService(policypg.NewPostgresPolicyStore(router))
 	var mdPtr atomic.Pointer[metadata.MetadataRegistry]
@@ -101,12 +119,20 @@ func newTestState(t *testing.T, pool *pgxpool.Pool, registry *metadata.MetadataR
 	// The sweeps sign a read token for the Analytics API, so the state needs the issuer's signing key.
 	key, err := jwks.GenerateJwksKeyPair("kid-test")
 	require.NoError(t, err)
-	state.TokenSigner = &jwks.TokenSigner{Kind: jwks.SignerJwks, Key: key}
+	state.TokenSigner = &jwks.TokenSigner{
+		Kind: jwks.SignerJwks,
+		Key:  key,
+	}
 	return state, privPEM
 }
 
 func adminContext(tenantID, userID uuid.UUID) *permission.RequestContext {
-	return &permission.RequestContext{TenantID: tenantID.String(), UserID: userID.String(), Roles: []string{"admin"}, HasRoles: true}
+	return &permission.RequestContext{
+		TenantID: tenantID.String(),
+		UserID:   userID.String(),
+		Roles:    []string{"admin"},
+		HasRoles: true,
+	}
 }
 
 func jsonMarshal(t *testing.T, v any) json.RawMessage {
@@ -119,7 +145,10 @@ func jsonMarshal(t *testing.T, v any) json.RawMessage {
 // invoke runs an alerting action through the service, as its route does, and returns its result as plain JSON values.
 func invoke(t *testing.T, state *web.State, analyticsURL string, call action.Call) map[string]any {
 	t.Helper()
-	svc := alertingService(state, alerting.Config{AnalyticsURL: analyticsURL, AllowPrivateTargets: true})
+	svc := alertingService(state, alerting.Config{
+		AnalyticsURL:        analyticsURL,
+		AllowPrivateTargets: true,
+	})
 	var out any
 	var err error
 	switch call.Name {
@@ -143,7 +172,12 @@ func invoke(t *testing.T, state *web.State, analyticsURL string, call action.Cal
 }
 
 func alertingService(state *web.State, cfg alerting.Config) alerting.Service {
-	return alerting.Service{Records: state.Crud, Sink: action.NewSink(state.Router), Cfg: cfg, State: state}
+	return alerting.Service{
+		Records: state.Crud,
+		Sink:    action.NewSink(state.Router),
+		Cfg:     cfg,
+		State:   state,
+	}
 }
 
 func doPost(t *testing.T, url, token string, body []byte) *http.Response {
@@ -207,7 +241,8 @@ func startAnalytics(t *testing.T) *fakeAnalytics {
 			records = append(records, e)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"records": records, "nextCursor": nil, "hasMore": false}})
+		_ = json.NewEncoder(w).
+			Encode(map[string]any{"data": map[string]any{"records": records, "nextCursor": nil, "hasMore": false}})
 	}))
 	t.Cleanup(srv.Close)
 	fa.url = srv.URL
@@ -218,9 +253,16 @@ func (fa *fakeAnalytics) add(zoneID, sourceIP string, occurredAt time.Time) {
 	fa.mu.Lock()
 	defer fa.mu.Unlock()
 	fa.events = append(fa.events, map[string]any{
-		"id": uuid.NewString(), "zoneId": zoneID, "triggeredBy": "firewallRule", "triggeredById": uuid.NewString(),
-		"action": "blocked", "sourceIp": sourceIP, "requestPath": "/login",
-		"occurredAt": occurredAt.UTC().Format(time.RFC3339Nano), "ingestedAt": occurredAt.UTC().Format(time.RFC3339Nano),
+		"id":            uuid.NewString(),
+		"zoneId":        zoneID,
+		"triggeredBy":   "firewallRule",
+		"triggeredById": uuid.NewString(),
+		"action":        "blocked",
+		"sourceIp":      sourceIP,
+		"requestPath":   "/login",
+		"occurredAt": occurredAt.UTC().
+			Format(time.RFC3339Nano),
+		"ingestedAt": occurredAt.UTC().Format(time.RFC3339Nano),
 	})
 }
 
@@ -264,17 +306,50 @@ func TestCorrelateIncidentsOpensOneIncidentAboveThresholdAndDedupes(t *testing.T
 	}
 
 	input := action.Object{"threshold": json.RawMessage("3"), "zoneId": jsonMarshal(t, zoneID)}
-	correlate := action.Call{Entity: "waf.incidents", Name: "correlate", Input: input, RC: rc}
+	correlate := action.Call{
+		Entity: "waf.incidents",
+		Name:   "correlate",
+		Input:  input,
+		RC:     rc,
+	}
 	data := invoke(t, state, fa.url, correlate)
 	created := data["createdIncidents"].([]any)
-	require.Len(t, created, 1, "expected exactly 1 created incident (the out-of-window IP never counts), got %+v", data)
-	require.NotEqual(t, "Bearer caller-token", fa.tokens[0], "the caller's own login token is never what Analytics is sent")
+	require.Len(
+		t,
+		created,
+		1,
+		"expected exactly 1 created incident (the out-of-window IP never counts), got %+v",
+		data,
+	)
+	require.NotEqual(
+		t,
+		"Bearer caller-token",
+		fa.tokens[0],
+		"the caller's own login token is never what Analytics is sent",
+	)
 	claims := jwt.MapClaims{}
-	_, _, err := jwt.NewParser().ParseUnverified(strings.TrimPrefix(fa.tokens[0], "Bearer "), claims)
+	_, _, err := jwt.NewParser().
+		ParseUnverified(strings.TrimPrefix(fa.tokens[0], "Bearer "), claims)
 	require.NoError(t, err)
-	require.Equal(t, analytics.ReadAudience, claims["aud"].([]any)[0], "a read token for the Analytics API")
-	require.Equal(t, analytics.ZoneAccessAll, claims["zoneAccess"], "a sweep reads the whole tenant")
-	require.WithinDuration(t, now.Add(-15*time.Minute), fa.lastSince, time.Minute, "the window is pushed into the query")
+	require.Equal(
+		t,
+		analytics.ReadAudience,
+		claims["aud"].([]any)[0],
+		"a read token for the Analytics API",
+	)
+	require.Equal(
+		t,
+		analytics.ZoneAccessAll,
+		claims["zoneAccess"],
+		"a sweep reads the whole tenant",
+	)
+	require.WithinDuration(
+		t,
+		now.Add(-15*time.Minute),
+		fa.lastSince,
+		time.Minute,
+		"the window is pushed into the query",
+	)
 
 	// A second run over the same events must not open a duplicate: the open incident with this
 	// source IP in its title already exists.
@@ -282,7 +357,13 @@ func TestCorrelateIncidentsOpensOneIncidentAboveThresholdAndDedupes(t *testing.T
 	created2 := data2["createdIncidents"].([]any)
 	require.Len(t, created2, 0, "expected the second run to create nothing (dedup), got %+v", data2)
 	skipped, _ := data2["skippedExisting"].(float64)
-	require.EqualValues(t, 1, skipped, "expected skippedExisting=1 on the second run, got %+v", data2)
+	require.EqualValues(
+		t,
+		1,
+		skipped,
+		"expected skippedExisting=1 on the second run, got %+v",
+		data2,
+	)
 }
 
 // TestEvaluateAlertsFiresAWebhookNotification confirms the alert-evaluation sweep fires a
@@ -324,7 +405,11 @@ func TestEvaluateAlertsFiresAWebhookNotification(t *testing.T) {
 		fa.add(zoneID, fmt.Sprintf("198.51.100.%d", i), time.Now().UTC())
 	}
 
-	data := invoke(t, state, fa.url, action.Call{Entity: "waf.alert_policies", Name: "evaluate", RC: rc})
+	data := invoke(t, state, fa.url, action.Call{
+		Entity: "waf.alert_policies",
+		Name:   "evaluate",
+		RC:     rc,
+	})
 	fired := data["fired"].([]any)
 	require.Len(t, fired, 1, "expected exactly 1 firing, got %+v", data)
 	fire := fired[0].(map[string]any)
@@ -339,8 +424,19 @@ func TestEvaluateAlertsFiresAWebhookNotification(t *testing.T) {
 	notifications, err := state.Crud.List(ctx, "waf.alert_notifications", listAllInput(), rc)
 	require.NoError(t, err, "list notifications: %v / %+v", err, notifications)
 	require.NoError(t, err)
-	require.Len(t, notifications.Data, 1, "expected 1 sent notification, got %+v", notifications.Data)
-	require.NotNil(t, notifications.Data[0].Data["deliveryStatus"], "expected 1 sent notification, got %+v", notifications.Data)
+	require.Len(
+		t,
+		notifications.Data,
+		1,
+		"expected 1 sent notification, got %+v",
+		notifications.Data,
+	)
+	require.NotNil(
+		t,
+		notifications.Data[0].Data["deliveryStatus"],
+		"expected 1 sent notification, got %+v",
+		notifications.Data,
+	)
 }
 
 // TestTestAlertPolicySendsAndRecordsANotification confirms the "Send test alert" endpoint runs
@@ -373,14 +469,24 @@ func TestTestAlertPolicySendsAndRecordsANotification(t *testing.T) {
 	require.NoError(t, err)
 	policyID := policyResult.ID
 
-	data, err := alertingService(state, alerting.Config{AllowPrivateTargets: true}).Test(ctx, rc, policyID)
+	data, err := alertingService(
+		state,
+		alerting.Config{AllowPrivateTargets: true},
+	).Test(ctx, rc, policyID)
 	require.NoError(t, err)
 	require.Equal(t, true, data["delivered"], "expected delivered=true, got %+v", data)
 
 	notifications, err := state.Crud.List(ctx, "waf.alert_notifications", listAllInput(), rc)
 	require.NoError(t, err, "expected exactly 1 notification row, got %v / %+v", err, notifications)
 	require.NoError(t, err)
-	require.Len(t, notifications.Data, 1, "expected exactly 1 notification row, got %v / %+v", err, notifications)
+	require.Len(
+		t,
+		notifications.Data,
+		1,
+		"expected exactly 1 notification row, got %v / %+v",
+		err,
+		notifications,
+	)
 }
 
 // A false positive report starts open and is decided exactly once: dismissed or resolved, after
@@ -405,10 +511,28 @@ func TestFalsePositiveReportIsDecidedOnce(t *testing.T) {
 	require.NotNil(t, report.Status)
 	assert.Equal(t, "open", *report.Status)
 
-	decided, err := state.Crud.Transition(ctx, "waf.false_positive_reports", report.ID, "dismiss", report.Version, action.Object{"resolutionNote": jsonMarshal(t, "Expected block")}, rc, nil)
+	decided, err := state.Crud.Transition(
+		ctx,
+		"waf.false_positive_reports",
+		report.ID,
+		"dismiss",
+		report.Version,
+		action.Object{"resolutionNote": jsonMarshal(t, "Expected block")},
+		rc,
+		nil,
+	)
 	require.NoError(t, err)
 	assert.Equal(t, "dismissed", *decided.Status)
 
-	_, err = state.Crud.Transition(ctx, "waf.false_positive_reports", report.ID, "resolve", decided.Version, nil, rc, nil)
+	_, err = state.Crud.Transition(
+		ctx,
+		"waf.false_positive_reports",
+		report.ID,
+		"resolve",
+		decided.Version,
+		nil,
+		rc,
+		nil,
+	)
 	require.Error(t, err, "a decided report cannot be decided again")
 }

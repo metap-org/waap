@@ -39,12 +39,25 @@ func Guarded(inner action.Backend, plans billing.PlanLookup, locks guard.Locker)
 
 // GuardedWith is Guarded with a count of who could approve, for switching an account to four-eyes
 // (nil: not checked).
-func GuardedWith(inner action.Backend, plans billing.PlanLookup, locks guard.Locker, approvers guard.ApproverCounter) *guard.Backend {
+func GuardedWith(
+	inner action.Backend,
+	plans billing.PlanLookup,
+	locks guard.Locker,
+	approvers guard.ApproverCounter,
+) *guard.Backend {
 	b := guard.New(inner).
-		WithEntity(model.Zones, zone.NewService(zone.Deps{Records: inner, Plans: plans, Locks: locks}).Backend()).
+		WithEntity(model.Zones, zone.NewService(zone.Deps{
+			Records: inner,
+			Plans:   plans,
+			Locks:   locks,
+		}).Backend()).
 		WithEntity(model.Domains, domain.NewService(domain.Deps{Records: inner}).Backend()).
 		WithEntity(model.Accounts, account.NewService(inner, approvers).Backend())
-	rules := rule.NewService(rule.Deps{Records: inner, Plans: plans, Locks: locks}).Backend()
+	rules := rule.NewService(rule.Deps{
+		Records: inner,
+		Plans:   plans,
+		Locks:   locks,
+	}).Backend()
 	for _, entity := range rule.Entities {
 		b = b.WithEntity(entity, rules)
 	}
