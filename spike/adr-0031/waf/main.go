@@ -79,9 +79,21 @@ func (s *server) Inspect(_ context.Context, in *pb.InspectRequest) (*pb.Verdict,
 			for _, m := range tx.MatchedRules() {
 				ids = append(ids, m.Rule().ID())
 			}
-			log.Printf("block rule=%d status=%d uri=%s method=%s matched=%v", it.RuleID, it.Status, in.Uri, in.Method, ids)
+			log.Printf(
+				"block rule=%d status=%d uri=%s method=%s matched=%v",
+				it.RuleID,
+				it.Status,
+				in.Uri,
+				in.Method,
+				ids,
+			)
 		}
-		return &pb.Verdict{Action: pb.Verdict_BLOCK, Status: uint32(it.Status), RuleIds: []uint32{uint32(it.RuleID)}, RulesetVersion: rs.version}
+		return &pb.Verdict{
+			Action:         pb.Verdict_BLOCK,
+			Status:         uint32(it.Status),
+			RuleIds:        []uint32{uint32(it.RuleID)},
+			RulesetVersion: rs.version,
+		}
 	}
 	if it := tx.ProcessRequestHeaders(); it != nil {
 		return verdict(it), nil
@@ -100,7 +112,10 @@ func (s *server) Inspect(_ context.Context, in *pb.InspectRequest) (*pb.Verdict,
 	if it != nil {
 		return verdict(it), nil
 	}
-	return &pb.Verdict{Action: pb.Verdict_ALLOW, RulesetVersion: rs.version}, nil
+	return &pb.Verdict{
+		Action:         pb.Verdict_ALLOW,
+		RulesetVersion: rs.version,
+	}, nil
 }
 
 func cpuSeconds() float64 {
@@ -121,7 +136,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	s.cur.Store(&ruleset{waf: w, version: 1})
+	s.cur.Store(&ruleset{
+		waf:     w,
+		version: 1,
+	})
 	log.Printf("initial ruleset built in %v", time.Since(t0))
 
 	mux := http.NewServeMux()
@@ -141,15 +159,31 @@ func main() {
 		build := time.Since(start)
 		runtime.ReadMemStats(&m1)
 		old := s.cur.Load()
-		s.cur.Store(&ruleset{waf: nw, version: old.version + 1})
-		json.NewEncoder(rw).Encode(map[string]any{"build_ms": build.Milliseconds(), "version": old.version + 1,
-			"alloc_mb_during_build": (m1.TotalAlloc - m0.TotalAlloc) >> 20, "heap_mb_after": m1.HeapAlloc >> 20})
+		s.cur.Store(&ruleset{
+			waf:     nw,
+			version: old.version + 1,
+		})
+		json.NewEncoder(rw).
+			Encode(map[string]any{
+				"build_ms":              build.Milliseconds(),
+				"version":               old.version + 1,
+				"alloc_mb_during_build": (m1.TotalAlloc - m0.TotalAlloc) >> 20,
+				"heap_mb_after":         m1.HeapAlloc >> 20,
+			})
 	})
 	mux.HandleFunc("/stats", func(rw http.ResponseWriter, _ *http.Request) {
 		var m runtime.MemStats
 		runtime.ReadMemStats(&m)
-		json.NewEncoder(rw).Encode(map[string]any{"requests": s.requests.Load(), "blocked": s.blocked.Load(),
-			"cpu_seconds": cpuSeconds(), "heap_mb": m.HeapAlloc >> 20, "sys_mb": m.Sys >> 20, "gc_pause_total_ms": m.PauseTotalNs / 1e6, "ruleset_version": s.cur.Load().version})
+		json.NewEncoder(rw).
+			Encode(map[string]any{
+				"requests":          s.requests.Load(),
+				"blocked":           s.blocked.Load(),
+				"cpu_seconds":       cpuSeconds(),
+				"heap_mb":           m.HeapAlloc >> 20,
+				"sys_mb":            m.Sys >> 20,
+				"gc_pause_total_ms": m.PauseTotalNs / 1e6,
+				"ruleset_version":   s.cur.Load().version,
+			})
 	})
 	// Benchmark-only control port on the bench host's loopback/private network; this spike is
 	// never deployed, and TLS here would only skew the reload timings it exists to measure.

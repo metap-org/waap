@@ -34,7 +34,12 @@ func IsPublishing(ctx context.Context) bool { v, _ := ctx.Value(publishingKey{})
 // global records, which reach every zone: the strictest setting of any open account. It is off
 // when the zone has no account or does not exist (the write is then refused for its own reason). The zone and account are
 // read as admin: the answer must not depend on what the caller may see.
-func ChangeControl(ctx context.Context, backend action.Backend, zoneID uuid.UUID, rc *permission.RequestContext) (string, error) {
+func ChangeControl(
+	ctx context.Context,
+	backend action.Backend,
+	zoneID uuid.UUID,
+	rc *permission.RequestContext,
+) (string, error) {
 	admin := versions.AsAdmin(rc)
 	if zoneID == uuid.Nil {
 		return strictestControl(ctx, backend, admin)
@@ -59,21 +64,36 @@ func ChangeControl(ctx context.Context, backend action.Backend, zoneID uuid.UUID
 }
 
 // strictness orders the settings, so the strictest of several accounts can be taken.
-var strictness = map[string]int{model.ChangeControlOff: 0, model.ChangeControlReview: 1, model.ChangeControlFourEyes: 2}
+var strictness = map[string]int{
+	model.ChangeControlOff:      0,
+	model.ChangeControlReview:   1,
+	model.ChangeControlFourEyes: 2,
+}
 
-func strictestControl(ctx context.Context, backend action.Backend, admin *permission.RequestContext) (string, error) {
+func strictestControl(
+	ctx context.Context,
+	backend action.Backend,
+	admin *permission.RequestContext,
+) (string, error) {
 	strictest := model.ChangeControlOff
 	for offset := int64(0); ; offset += versions.SnapshotPage {
-		page, err := backend.List(ctx, model.Accounts, query.ListInput{Limit: versions.SnapshotPage, Offset: offset}, admin)
+		page, err := backend.List(ctx, model.Accounts, query.ListInput{
+			Limit:  versions.SnapshotPage,
+			Offset: offset,
+		}, admin)
 		if err != nil {
 			return "", err
 		}
 		for _, account := range page.Data {
 			// A closed account has no running zone for a global record to reach.
-			if status, _ := jx.AsString(account.Data[model.FieldStatus]); status == model.AccountClosed {
+			if status, _ := jx.AsString(
+				account.Data[model.FieldStatus],
+			); status == model.AccountClosed {
 				continue
 			}
-			if mode, _ := jx.AsString(account.Data[model.FieldChangeControl]); strictness[mode] > strictness[strictest] {
+			if mode, _ := jx.AsString(
+				account.Data[model.FieldChangeControl],
+			); strictness[mode] > strictness[strictest] {
 				strictest = mode
 			}
 		}
@@ -122,8 +142,18 @@ func changedSettings(current, data action.Object) []string {
 
 // CheckTrafficSettings refuses a direct change of a zone's traffic settings while its account has
 // change control on. A change request being published passes (Publishing).
-func CheckTrafficSettings(ctx context.Context, records action.Backend, id uuid.UUID, data action.Object, rc *permission.RequestContext) error {
-	if IsPublishing(ctx) || !slices.ContainsFunc(ZoneTrafficSettings, func(f string) bool { _, ok := data[f]; return ok }) {
+func CheckTrafficSettings(
+	ctx context.Context,
+	records action.Backend,
+	id uuid.UUID,
+	data action.Object,
+	rc *permission.RequestContext,
+) error {
+	if IsPublishing(ctx) ||
+		!slices.ContainsFunc(
+			ZoneTrafficSettings,
+			func(f string) bool { _, ok := data[f]; return ok },
+		) {
 		return nil
 	}
 	got, err := records.Get(ctx, model.Zones, id, rc)
@@ -138,31 +168,67 @@ func CheckTrafficSettings(ctx context.Context, records action.Backend, id uuid.U
 	if err != nil || mode == model.ChangeControlOff {
 		return err
 	}
-	return action.Conflict(model.ErrChangeRequestRequired, "This zone's account requires a change request to change "+strings.Join(changed, ", ")+". Pausing the zone does not need one.")
+	return action.Conflict(
+		model.ErrChangeRequestRequired,
+		"This zone's account requires a change request to change "+strings.Join(
+			changed,
+			", ",
+		)+". Pausing the zone does not need one.",
+	)
 }
 
-func (g *changeControlGuard) Create(ctx context.Context, entity string, data action.Object, rc *permission.RequestContext, reason *string) (action.Record, error) {
+func (g *changeControlGuard) Create(
+	ctx context.Context,
+	entity string,
+	data action.Object,
+	rc *permission.RequestContext,
+	reason *string,
+) (action.Record, error) {
 	if entity == model.ChangeRequests {
 		return action.Record{}, errChangeRequestReadOnly()
 	}
 	return g.inner.Create(ctx, entity, data, rc, reason)
 }
 
-func (g *changeControlGuard) Update(ctx context.Context, entity string, id uuid.UUID, expectedVersion int32, data action.Object, rc *permission.RequestContext, reason *string) (action.Record, error) {
+func (g *changeControlGuard) Update(
+	ctx context.Context,
+	entity string,
+	id uuid.UUID,
+	expectedVersion int32,
+	data action.Object,
+	rc *permission.RequestContext,
+	reason *string,
+) (action.Record, error) {
 	if entity == model.ChangeRequests {
 		return action.Record{}, errChangeRequestReadOnly()
 	}
 	return g.inner.Update(ctx, entity, id, expectedVersion, data, rc, reason)
 }
 
-func (g *changeControlGuard) Transition(ctx context.Context, entity string, id uuid.UUID, verb string, expectedVersion int32, data action.Object, rc *permission.RequestContext, reason *string) (action.Record, error) {
+func (g *changeControlGuard) Transition(
+	ctx context.Context,
+	entity string,
+	id uuid.UUID,
+	verb string,
+	expectedVersion int32,
+	data action.Object,
+	rc *permission.RequestContext,
+	reason *string,
+) (action.Record, error) {
 	if entity == model.ChangeRequests {
 		return action.Record{}, errChangeRequestReadOnly()
 	}
 	return g.inner.Transition(ctx, entity, id, verb, expectedVersion, data, rc, reason)
 }
 
-func (g *changeControlGuard) Delete(ctx context.Context, entity string, id uuid.UUID, expectedVersion int32, rc *permission.RequestContext, reason *string) (action.Record, error) {
+func (g *changeControlGuard) Delete(
+	ctx context.Context,
+	entity string,
+	id uuid.UUID,
+	expectedVersion int32,
+	rc *permission.RequestContext,
+	reason *string,
+) (action.Record, error) {
 	if entity == model.ChangeRequests {
 		return action.Record{}, errChangeRequestReadOnly()
 	}

@@ -24,7 +24,11 @@ var tenantA = uuid.MustParse("2e87cf98-46a7-473f-bebc-20307e17d3b3")
 type fakeVerifier struct{}
 
 func (fakeVerifier) Verify(_ context.Context, token string) (auth.Identity, error) {
-	id := auth.Identity{TenantID: tenantA, Subject: "u1", Token: token}
+	id := auth.Identity{
+		TenantID: tenantA,
+		Subject:  "u1",
+		Token:    token,
+	}
 	switch token {
 	case "good": // an ordinary platform token: the control plane's ingest identity
 	case "reader":
@@ -68,7 +72,12 @@ func (f *fakeStore) Get(_ context.Context, _ scope.Scope, id uuid.UUID) (events.
 	}
 	return events.Event{}, store.ErrNotFound
 }
-func (f *fakeStore) Aggregate(_ context.Context, s scope.Scope, q events.AggregateQuery) ([]map[string]any, error) {
+
+func (f *fakeStore) Aggregate(
+	_ context.Context,
+	s scope.Scope,
+	q events.AggregateQuery,
+) ([]map[string]any, error) {
 	f.aggQ = q
 	if _, err := events.PlanAggregate("t", s, q); err != nil {
 		return nil, err
@@ -77,7 +86,12 @@ func (f *fakeStore) Aggregate(_ context.Context, s scope.Scope, q events.Aggrega
 }
 func (f *fakeStore) Ping(context.Context) error { return nil }
 
-func do(t *testing.T, h http.Handler, method, path, token, body string, headers ...string) (*httptest.ResponseRecorder, map[string]any) {
+func do(
+	t *testing.T,
+	h http.Handler,
+	method, path, token, body string,
+	headers ...string,
+) (*httptest.ResponseRecorder, map[string]any) {
 	t.Helper()
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	if token != "" {
@@ -95,7 +109,12 @@ func do(t *testing.T, h http.Handler, method, path, token, body string, headers 
 
 func TestIngestAndQuery(t *testing.T) {
 	st := &fakeStore{}
-	srv := &Server{Store: st, Verifier: fakeVerifier{}, IngestToken: "secret", Now: func() time.Time { return time.Date(2026, 11, 8, 12, 0, 0, 0, time.UTC) }}
+	srv := &Server{
+		Store:       st,
+		Verifier:    fakeVerifier{},
+		IngestToken: "secret",
+		Now:         func() time.Time { return time.Date(2026, 11, 8, 12, 0, 0, 0, time.UTC) },
+	}
 	h := srv.Handler()
 
 	rec, _ := do(t, h, "GET", "/v1/security-events", "", "")
@@ -124,7 +143,14 @@ func TestIngestAndQuery(t *testing.T) {
 	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
 	st.failNext = nil
 
-	rec, _ = do(t, h, "GET", "/v1/security-events?zoneId=z1&action=blocked&since=2026-11-01T00:00:00Z&limit=5&sort=occurredAt", "reader", "")
+	rec, _ = do(
+		t,
+		h,
+		"GET",
+		"/v1/security-events?zoneId=z1&action=blocked&since=2026-11-01T00:00:00Z&limit=5&sort=occurredAt",
+		"reader",
+		"",
+	)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, map[string]string{"zoneId": "z1", "action": "blocked"}, st.listQ.Filters)
 	require.True(t, st.listQ.Ascending)
@@ -141,14 +167,35 @@ func TestIngestAndQuery(t *testing.T) {
 	rec, _ = do(t, h, "GET", "/v1/security-events/"+uuid.NewString(), "reader", "")
 	require.Equal(t, http.StatusNotFound, rec.Code)
 
-	rec, out = do(t, h, "POST", "/v1/security-events/aggregate", "reader", `{"groupBy":"action","timeField":"occurredAt","since":"2026-11-01T00:00:00Z","filters":{"zoneId":"z1"},"limit":10}`)
+	rec, out = do(
+		t,
+		h,
+		"POST",
+		"/v1/security-events/aggregate",
+		"reader",
+		`{"groupBy":"action","timeField":"occurredAt","since":"2026-11-01T00:00:00Z","filters":{"zoneId":"z1"},"limit":10}`,
+	)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "action", st.aggQ.GroupBy)
 	require.Equal(t, []any{map[string]any{"group": "blocked", "count": 2.0}}, out["data"])
 
-	rec, _ = do(t, h, "POST", "/v1/security-events/aggregate", "reader", `{"groupBy":"action","sql":"DROP TABLE"}`)
+	rec, _ = do(
+		t,
+		h,
+		"POST",
+		"/v1/security-events/aggregate",
+		"reader",
+		`{"groupBy":"action","sql":"DROP TABLE"}`,
+	)
 	require.Equal(t, http.StatusBadRequest, rec.Code, "unknown spec keys are refused")
-	rec, _ = do(t, h, "POST", "/v1/security-events/aggregate", "reader", `{"metrics":["sum:action"]}`)
+	rec, _ = do(
+		t,
+		h,
+		"POST",
+		"/v1/security-events/aggregate",
+		"reader",
+		`{"metrics":["sum:action"]}`,
+	)
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 
 	rec, _ = do(t, h, "GET", "/health", "", "")
@@ -156,18 +203,38 @@ func TestIngestAndQuery(t *testing.T) {
 }
 
 func TestOversizedBodiesAreRefusedWith413(t *testing.T) {
-	h := (&Server{Store: &fakeStore{}, Verifier: fakeVerifier{}}).Handler()
+	h := (&Server{
+		Store:    &fakeStore{},
+		Verifier: fakeVerifier{},
+	}).Handler()
 
-	rec, _ := do(t, h, "POST", "/v1/security-events/ingest", "good", `{"events":[{"zoneId":"`+strings.Repeat("z", maxBodyBytes)+`"}]}`)
+	rec, _ := do(
+		t,
+		h,
+		"POST",
+		"/v1/security-events/ingest",
+		"good",
+		`{"events":[{"zoneId":"`+strings.Repeat("z", maxBodyBytes)+`"}]}`,
+	)
 	require.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
 	require.Contains(t, rec.Body.String(), `"code":"payload_too_large"`)
 
-	rec, _ = do(t, h, "POST", "/v1/security-events/aggregate", "reader", `{"groupBy":["`+strings.Repeat("x", 64<<10)+`"]}`)
+	rec, _ = do(
+		t,
+		h,
+		"POST",
+		"/v1/security-events/aggregate",
+		"reader",
+		`{"groupBy":["`+strings.Repeat("x", 64<<10)+`"]}`,
+	)
 	require.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
 }
 
 func TestAPanicingStoreIsAJSON500NotADroppedConnection(t *testing.T) {
-	h := (&Server{Store: &panicStore{}, Verifier: fakeVerifier{}}).Handler()
+	h := (&Server{
+		Store:    &panicStore{},
+		Verifier: fakeVerifier{},
+	}).Handler()
 	rec, _ := do(t, h, "GET", "/v1/security-events", "reader", "")
 	require.Equal(t, http.StatusInternalServerError, rec.Code)
 	require.Contains(t, rec.Body.String(), `"code":"internal_error"`)
@@ -181,11 +248,20 @@ func (*panicStore) List(context.Context, scope.Scope, events.ListQuery) (store.P
 
 func TestOnlyAReadTokenReadsAndALimitedOneSeesOnlyItsZones(t *testing.T) {
 	fs := &fakeStore{}
-	h := (&Server{Store: fs, Verifier: fakeVerifier{}}).Handler()
+	h := (&Server{
+		Store:    fs,
+		Verifier: fakeVerifier{},
+	}).Handler()
 
 	for _, path := range []string{"/v1/security-events", "/v1/security-events/" + uuid.NewString()} {
 		rec, _ := do(t, h, "GET", path, "good", "")
-		require.Equal(t, http.StatusForbidden, rec.Code, "an ordinary token reads nothing: %s", path)
+		require.Equal(
+			t,
+			http.StatusForbidden,
+			rec.Code,
+			"an ordinary token reads nothing: %s",
+			path,
+		)
 	}
 	rec, _ := do(t, h, "POST", "/v1/security-events/aggregate", "good", `{"groupBy":"action"}`)
 	require.Equal(t, http.StatusForbidden, rec.Code)
@@ -197,5 +273,10 @@ func TestOnlyAReadTokenReadsAndALimitedOneSeesOnlyItsZones(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 
 	rec, _ = do(t, h, "GET", "/v1/security-events", "reader-none", "")
-	require.Equal(t, http.StatusOK, rec.Code, "a limit with no zone left answers empty, not an error")
+	require.Equal(
+		t,
+		http.StatusOK,
+		rec.Code,
+		"a limit with no zone left answers empty, not an error",
+	)
 }

@@ -13,7 +13,11 @@ import (
 // literal path wins). Not listed, and still metap's: a record's audit events, workflow events and attachments.
 func Routes(cfg netcheck.Config) web.Mount {
 	return func(r *web.Router, state *web.State) {
-		h := &handler{domains: NewService(Deps{Records: state.Crud, Net: cfg, Sink: action.NewSink(state.Router)})}
+		h := &handler{domains: NewService(Deps{
+			Records: state.Crud,
+			Net:     cfg,
+			Sink:    action.NewSink(state.Router),
+		})}
 		authed := web.Authenticated(r, state) // everything below needs a signed-in caller
 		read := authed.Group(web.CanRead(state, model.Domains))
 
@@ -23,9 +27,11 @@ func Routes(cfg netcheck.Config) web.Mount {
 		authed.Group(web.CanCreate(state, model.Domains)).Post("/api/waf.domains", h.create)
 		authed.Group(web.CanUpdate(state, model.Domains)).Patch("/api/waf.domains/{id}", h.update)
 		authed.Group(web.CanDelete(state, model.Domains)).Delete("/api/waf.domains/{id}", h.delete)
-		authed.Group(web.CanTransition(state, model.Domains)).Post("/api/waf.domains/{id}/transitions/{action}", h.transition)
+		authed.Group(web.CanTransition(state, model.Domains)).
+			Post("/api/waf.domains/{id}/transitions/{action}", h.transition)
 
 		// Prove ownership of the domain: its TXT record, or a file served over HTTP.
-		authed.Group(web.CanRunAction(state, model.Domains, model.ActionVerifyDNS)).Post("/api/waf.domains/{id}/actions/verifyDns", h.verifyDNS)
+		authed.Group(web.CanRunAction(state, model.Domains, model.ActionVerifyDNS)).
+			Post("/api/waf.domains/{id}/actions/verifyDns", h.verifyDNS)
 	}
 }

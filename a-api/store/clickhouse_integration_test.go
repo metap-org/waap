@@ -39,8 +39,18 @@ func openTest(t *testing.T) *ClickHouse {
 }
 
 func ev(zone, action, ip string, at time.Time) events.Event {
-	return events.Event{ID: uuid.New(), ZoneID: zone, TriggeredBy: "firewallRule", TriggeredByID: "r1",
-		TriggeredByName: "Rule 1", Action: action, SourceIP: ip, RequestPath: "/p", OccurredAt: at, IngestedAt: at}
+	return events.Event{
+		ID:              uuid.New(),
+		ZoneID:          zone,
+		TriggeredBy:     "firewallRule",
+		TriggeredByID:   "r1",
+		TriggeredByName: "Rule 1",
+		Action:          action,
+		SourceIP:        ip,
+		RequestPath:     "/p",
+		OccurredAt:      at,
+		IngestedAt:      at,
+	}
 }
 
 func TestClickHouseRoundTrip(t *testing.T) {
@@ -54,7 +64,15 @@ func TestClickHouseRoundTrip(t *testing.T) {
 		if i%3 == 0 {
 			action = "logged"
 		}
-		all = append(all, ev("z1", action, "203.0.113.1", base.Add(time.Duration(i)*time.Hour+123*time.Millisecond)))
+		all = append(
+			all,
+			ev(
+				"z1",
+				action,
+				"203.0.113.1",
+				base.Add(time.Duration(i)*time.Hour+123*time.Millisecond),
+			),
+		)
 	}
 	all = append(all, ev("z2", "challenged", "198.51.100.9", base.Add(26*time.Hour)))
 	require.NoError(t, st.Insert(ctx, all))
@@ -76,10 +94,18 @@ func TestClickHouseRoundTrip(t *testing.T) {
 	for i := 1; i < len(seen); i++ {
 		require.False(t, seen[i].OccurredAt.After(seen[i-1].OccurredAt), "newest first")
 	}
-	require.Equal(t, 123*time.Millisecond, time.Duration(seen[len(seen)-1].OccurredAt.Nanosecond()), "millisecond precision survives")
+	require.Equal(
+		t,
+		123*time.Millisecond,
+		time.Duration(seen[len(seen)-1].OccurredAt.Nanosecond()),
+		"millisecond precision survives",
+	)
 
 	since := base.Add(2 * time.Hour)
-	page, err := st.List(ctx, scope.All(), events.ListQuery{Filters: map[string]string{"zoneId": "z1", "action": "blocked"}, Range: events.TimeRange{Since: &since}})
+	page, err := st.List(ctx, scope.All(), events.ListQuery{
+		Filters: map[string]string{"zoneId": "z1", "action": "blocked"},
+		Range:   events.TimeRange{Since: &since},
+	})
 	require.NoError(t, err)
 	require.Len(t, page.Records, 3) // hours 2, 4, 5
 
@@ -95,13 +121,20 @@ func TestClickHouseRoundTrip(t *testing.T) {
 		{"group": "challenged", "count": 1.0},
 	}, rows)
 
-	rows, err = st.Aggregate(ctx, scope.All(), events.AggregateQuery{Bucket: "day", TimeField: "occurredAt", Filters: map[string]string{"zoneId": "z1"}})
+	rows, err = st.Aggregate(ctx, scope.All(), events.AggregateQuery{
+		Bucket:    "day",
+		TimeField: "occurredAt",
+		Filters:   map[string]string{"zoneId": "z1"},
+	})
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
 	require.Equal(t, base.Truncate(24*time.Hour).Format(time.RFC3339), rows[0]["bucket"])
 	require.Equal(t, 7.0, rows[0]["count"])
 
-	rows, err = st.Aggregate(ctx, scope.All(), events.AggregateQuery{Bucket: "week", Metrics: []string{"count", "count:triggeredByName"}})
+	rows, err = st.Aggregate(ctx, scope.All(), events.AggregateQuery{
+		Bucket:  "week",
+		Metrics: []string{"count", "count:triggeredByName"},
+	})
 	require.NoError(t, err)
 	require.NotEmpty(t, rows)
 	require.Contains(t, rows[0], "count_triggeredByName")
@@ -113,8 +146,28 @@ func TestAScopeLimitedToAZoneSeesOnlyThatZone(t *testing.T) {
 	st := openTest(t)
 	ctx := context.Background()
 	base := time.Now().UTC().Truncate(time.Hour).Add(-3 * time.Hour)
-	z1a, z1b, z2, z3 := ev("z1", "blocked", "203.0.113.1", base), ev("z1", "logged", "203.0.113.2", base.Add(time.Minute)),
-		ev("z2", "blocked", "198.51.100.9", base.Add(2*time.Minute)), ev("z3", "challenged", "192.0.2.7", base.Add(3*time.Minute))
+	z1a, z1b, z2, z3 := ev(
+		"z1",
+		"blocked",
+		"203.0.113.1",
+		base,
+	), ev(
+		"z1",
+		"logged",
+		"203.0.113.2",
+		base.Add(time.Minute),
+	),
+		ev(
+			"z2",
+			"blocked",
+			"198.51.100.9",
+			base.Add(2*time.Minute),
+		), ev(
+			"z3",
+			"challenged",
+			"192.0.2.7",
+			base.Add(3*time.Minute),
+		)
 	require.NoError(t, st.Insert(ctx, []events.Event{z1a, z1b, z2, z3}))
 	whole := scope.All()
 
@@ -134,12 +187,20 @@ func TestAScopeLimitedToAZoneSeesOnlyThatZone(t *testing.T) {
 	_, err = st.Get(ctx, whole.Limit("zone", "z1"), z2.ID)
 	require.ErrorIs(t, err, ErrNotFound, "an event of another zone is not found with this scope")
 
-	rows, err := st.Aggregate(ctx, whole.Limit("zone", "z2"), events.AggregateQuery{GroupBy: "action"})
+	rows, err := st.Aggregate(
+		ctx,
+		whole.Limit("zone", "z2"),
+		events.AggregateQuery{GroupBy: "action"},
+	)
 	require.NoError(t, err)
 	require.Equal(t, []map[string]any{{"group": "blocked", "count": 1.0}}, rows)
 
 	// A limit and a filter on the same column narrow together; they never widen each other.
-	page, err = st.List(ctx, whole.Limit("zone", "z1"), events.ListQuery{Filters: map[string]string{"zoneId": "z2"}})
+	page, err = st.List(
+		ctx,
+		whole.Limit("zone", "z1"),
+		events.ListQuery{Filters: map[string]string{"zoneId": "z2"}},
+	)
 	require.NoError(t, err)
 	require.Empty(t, page.Records, "asking for z2 inside a z1 scope finds nothing")
 
@@ -177,7 +238,12 @@ func TestClickHouseSchemaIsChangedOnlyByMigrating(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, again)
 
-	require.ErrorIs(t, st.CheckSchema(ctx, 7), ErrSchemaNotReady, "another retention is not applied by booting")
+	require.ErrorIs(
+		t,
+		st.CheckSchema(ctx, 7),
+		ErrSchemaNotReady,
+		"another retention is not applied by booting",
+	)
 	days, err := st.RetentionDays(ctx)
 	require.NoError(t, err)
 	require.Equal(t, 30, days)

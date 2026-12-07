@@ -38,7 +38,13 @@ func Routes(cfg Config) web.Mount {
 				if !web.DecodeActionInput(w, r, &in) {
 					return
 				}
-				out, err := plans.RequestPlanChange(r.Context(), web.RC(r), in.AccountID, in.PlanID, in.Note)
+				out, err := plans.RequestPlanChange(
+					r.Context(),
+					web.RC(r),
+					in.AccountID,
+					in.PlanID,
+					in.Note,
+				)
 				web.Respond(w, http.StatusOK, out, err)
 			})
 
@@ -67,7 +73,14 @@ func Routes(cfg Config) web.Mount {
 				if !ok || !web.DecodeActionInput(w, r, &in) {
 					return
 				}
-				out, err := plans.DecidePlanChange(r.Context(), web.RC(r), id, in.Approve, in.Note, time.Now())
+				out, err := plans.DecidePlanChange(
+					r.Context(),
+					web.RC(r),
+					id,
+					in.Approve,
+					in.Note,
+					time.Now(),
+				)
 				web.Respond(w, http.StatusOK, out, err)
 			})
 	}

@@ -51,7 +51,14 @@ func setupRegistry(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegistry 
 	registry := metadata.NewMetadataRegistry()
 	for _, def := range []metadata.EntityDefinition{entities.ScanJobEntity(), entities.ScanFindingEntity()} {
 		require.NoError(t, registry.Register(def), "register %s", def.Name)
-		_, err := reconciler.ReconcileWithScope(ctx, pool, uuid.Nil, def, nil, reconciler.ScopeAllTenants)
+		_, err := reconciler.ReconcileWithScope(
+			ctx,
+			pool,
+			uuid.Nil,
+			def,
+			nil,
+			reconciler.ScopeAllTenants,
+		)
 		require.NoError(t, err, "reconcile %s", def.Name)
 	}
 	return registry
@@ -59,7 +66,11 @@ func setupRegistry(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegistry 
 
 func seedAdmin(t *testing.T, pool *pgxpool.Pool, tenantID, userID uuid.UUID) {
 	ctx := context.Background()
-	_, err := pool.Exec(ctx, "INSERT INTO meta_user_roles (user_id, role) VALUES ($1, 'admin')", userID)
+	_, err := pool.Exec(
+		ctx,
+		"INSERT INTO meta_user_roles (user_id, role) VALUES ($1, 'admin')",
+		userID,
+	)
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		pool.Exec(context.Background(), "DELETE FROM meta_user_roles")
@@ -79,11 +90,18 @@ func genRSAKeyPair(t *testing.T) (privatePEM string, publicKey *rsa.PublicKey) {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
 	privBytes := x509.MarshalPKCS1PrivateKey(key)
-	privPEM := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: privBytes})
+	privPEM := pem.EncodeToMemory(&pem.Block{
+		Type:  "RSA PRIVATE KEY",
+		Bytes: privBytes,
+	})
 	return string(privPEM), &key.PublicKey
 }
 
-func newTestState(t *testing.T, pool *pgxpool.Pool, registry *metadata.MetadataRegistry) (*web.State, string) {
+func newTestState(
+	t *testing.T,
+	pool *pgxpool.Pool,
+	registry *metadata.MetadataRegistry,
+) (*web.State, string) {
 	router := tenancy.NewSingleDatabaseRouter(pool, secrets.EnvStore{})
 	permissions := permission.NewPermissionService(policypg.NewPostgresPolicyStore(router))
 	var mdPtr atomic.Pointer[metadata.MetadataRegistry]
@@ -94,7 +112,12 @@ func newTestState(t *testing.T, pool *pgxpool.Pool, registry *metadata.MetadataR
 }
 
 func adminContext(tenantID, userID uuid.UUID) *permission.RequestContext {
-	return &permission.RequestContext{TenantID: tenantID.String(), UserID: userID.String(), Roles: []string{"admin"}, HasRoles: true}
+	return &permission.RequestContext{
+		TenantID: tenantID.String(),
+		UserID:   userID.String(),
+		Roles:    []string{"admin"},
+		HasRoles: true,
+	}
 }
 
 func jsonMarshal(t *testing.T, v any) json.RawMessage {
@@ -155,13 +178,20 @@ func TestRunScanJobWithNoScannerConfiguredJustQueues(t *testing.T) {
 	rc := adminContext(tenantID, userID)
 	ctx := context.Background()
 
-	jobData := action.Object{"zoneId": jsonMarshal(t, "zone-"+uuid.New().String()), "scanType": jsonMarshal(t, "quickScan")}
+	jobData := action.Object{
+		"zoneId":   jsonMarshal(t, "zone-"+uuid.New().String()),
+		"scanType": jsonMarshal(t, "quickScan"),
+	}
 	jobResult, err := state.Crud.Create(ctx, "waf.scan_jobs", jobData, rc, nil)
 	require.NoError(t, err, "create job: %v / %+v", err, jobResult)
 	require.NoError(t, err)
 	jobID := jobResult.ID
 
-	scans := scanning.Service{Records: state.Crud, Sink: action.NewSink(state.Router), Cfg: scanning.Config{}}
+	scans := scanning.Service{
+		Records: state.Crud,
+		Sink:    action.NewSink(state.Router),
+		Cfg:     scanning.Config{},
+	}
 	run := func() (any, error) { return scans.Run(ctx, rc, jobID) }
 
 	out, err := run()
@@ -170,7 +200,13 @@ func TestRunScanJobWithNoScannerConfiguredJustQueues(t *testing.T) {
 	require.NoError(t, err)
 	var data map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal(raw, &data))
-	require.Equal(t, json.RawMessage("false"), data["dispatched"], "expected dispatched=false with no scanner configured, got %+v", data)
+	require.Equal(
+		t,
+		json.RawMessage("false"),
+		data["dispatched"],
+		"expected dispatched=false with no scanner configured, got %+v",
+		data,
+	)
 	var job map[string]any
 	require.NoError(t, json.Unmarshal(data["job"], &job))
 	require.Equal(t, "queued", job["status"], "expected status=queued, got %+v", job)
@@ -179,7 +215,12 @@ func TestRunScanJobWithNoScannerConfiguredJustQueues(t *testing.T) {
 	_, err = run()
 	var svcErr *action.Error
 	require.ErrorAs(t, err, &svcErr)
-	require.Equal(t, uint16(http.StatusConflict), svcErr.Status, "expected 409 for a job already queued")
+	require.Equal(
+		t,
+		uint16(http.StatusConflict),
+		svcErr.Status,
+		"expected 409 for a job already queued",
+	)
 }
 
 // TestSubmitFindingsCompletesTheJobAndCreatesFindings exercises the scanner-callback endpoint
@@ -197,7 +238,10 @@ func TestSubmitFindingsCompletesTheJobAndCreatesFindings(t *testing.T) {
 	rc := adminContext(tenantID, userID)
 	ctx := context.Background()
 
-	jobData := action.Object{"zoneId": jsonMarshal(t, "zone-"+uuid.New().String()), "scanType": jsonMarshal(t, "fullScan")}
+	jobData := action.Object{
+		"zoneId":   jsonMarshal(t, "zone-"+uuid.New().String()),
+		"scanType": jsonMarshal(t, "fullScan"),
+	}
 	jobResult, err := state.Crud.Create(ctx, "waf.scan_jobs", jobData, rc, nil)
 	require.NoError(t, err, "create job: %v / %+v", err, jobResult)
 	require.NoError(t, err)
@@ -205,7 +249,16 @@ func TestSubmitFindingsCompletesTheJobAndCreatesFindings(t *testing.T) {
 
 	// Walk the job to "queued" first via a real transition, matching what run-scan-job would
 	// have done before a scanner calls back.
-	queuedResult, err := state.Crud.Transition(ctx, "waf.scan_jobs", jobID, "run", jobResult.Version, nil, rc, nil)
+	queuedResult, err := state.Crud.Transition(
+		ctx,
+		"waf.scan_jobs",
+		jobID,
+		"run",
+		jobResult.Version,
+		nil,
+		rc,
+		nil,
+	)
 	require.NoError(t, err, "transition to queued: %v / %+v", err, queuedResult)
 	require.NoError(t, err)
 
@@ -223,12 +276,22 @@ func TestSubmitFindingsCompletesTheJobAndCreatesFindings(t *testing.T) {
 
 	findingsBody, _ := json.Marshal(map[string]any{
 		"findings": []map[string]any{
-			{"severity": "high", "category": "sqli", "endpoint": "/login", "description": "SQL injection in login form"},
+			{
+				"severity":    "high",
+				"category":    "sqli",
+				"endpoint":    "/login",
+				"description": "SQL injection in login form",
+			},
 			{"severity": "low", "category": "headers", "endpoint": "/"},
 		},
 		"succeeded": true,
 	})
-	resp := doPost(t, baseURL+"/internal/scan-jobs/"+jobID.String()+"/findings", token, findingsBody)
+	resp := doPost(
+		t,
+		baseURL+"/internal/scan-jobs/"+jobID.String()+"/findings",
+		token,
+		findingsBody,
+	)
 	require.Equal(t, http.StatusOK, resp.StatusCode, "expected 200, got %d", resp.StatusCode)
 	result := decodeJSON(t, resp)
 	data := result["data"].(map[string]any)
@@ -243,18 +306,29 @@ func TestSubmitFindingsCompletesTheJobAndCreatesFindings(t *testing.T) {
 
 	// Both findings must actually exist, scoped to this job.
 	findings, err := state.Crud.List(ctx, "waf.scan_findings",
-		query.ListInput{Limit: 10, Filters: [][2]string{{"scanJobId", jobID.String()}}}, rc)
+		query.ListInput{
+			Limit:   10,
+			Filters: [][2]string{{"scanJobId", jobID.String()}},
+		}, rc)
 	require.NoError(t, err, "list findings")
 	require.NoError(t, err)
 	require.Len(t, findings.Data, 2, "expected 2 findings for this job, got %+v", findings)
 
 	// A repeated callback (scanner retry) is refused up front: no duplicate findings, no 500 after
 	// the rows were already written.
-	again := doPost(t, baseURL+"/internal/scan-jobs/"+jobID.String()+"/findings", token, findingsBody)
+	again := doPost(
+		t,
+		baseURL+"/internal/scan-jobs/"+jobID.String()+"/findings",
+		token,
+		findingsBody,
+	)
 	require.Equal(t, http.StatusConflict, again.StatusCode)
 	assert.Equal(t, "scan_not_running", decodeJSON(t, again)["error"].(map[string]any)["code"])
 	findings, err = state.Crud.List(ctx, "waf.scan_findings",
-		query.ListInput{Limit: 10, Filters: [][2]string{{"scanJobId", jobID.String()}}}, rc)
+		query.ListInput{
+			Limit:   10,
+			Filters: [][2]string{{"scanJobId", jobID.String()}},
+		}, rc)
 	require.NoError(t, err)
 	require.Len(t, findings.Data, 2, "the retry must not add findings")
 
@@ -280,7 +354,10 @@ func TestSubmitFindingsIsAllOrNothing(t *testing.T) {
 	rc := adminContext(tenantID, userID)
 	ctx := context.Background()
 
-	jobData := action.Object{"zoneId": jsonMarshal(t, "zone-"+uuid.New().String()), "scanType": jsonMarshal(t, "fullScan")}
+	jobData := action.Object{
+		"zoneId":   jsonMarshal(t, "zone-"+uuid.New().String()),
+		"scanType": jsonMarshal(t, "fullScan"),
+	}
 	job, err := state.Crud.Create(ctx, "waf.scan_jobs", jobData, rc, nil)
 	require.NoError(t, err)
 	_, err = state.Crud.Transition(ctx, "waf.scan_jobs", job.ID, "run", job.Version, nil, rc, nil)
@@ -300,11 +377,19 @@ func TestSubmitFindingsIsAllOrNothing(t *testing.T) {
 		{"severity": "high", "category": "sqli", "endpoint": "/login"},
 		{"severity": "not-a-severity", "category": "headers", "endpoint": "/"},
 	}, "succeeded": true})
-	resp := doPost(t, "http://"+listener.Addr().String()+"/internal/scan-jobs/"+job.ID.String()+"/findings", token, body)
+	resp := doPost(
+		t,
+		"http://"+listener.Addr().String()+"/internal/scan-jobs/"+job.ID.String()+"/findings",
+		token,
+		body,
+	)
 	require.GreaterOrEqual(t, resp.StatusCode, 400)
 
 	findings, err := state.Crud.List(ctx, "waf.scan_findings",
-		query.ListInput{Limit: 10, Filters: [][2]string{{"scanJobId", job.ID.String()}}}, rc)
+		query.ListInput{
+			Limit:   10,
+			Filters: [][2]string{{"scanJobId", job.ID.String()}},
+		}, rc)
 	require.NoError(t, err)
 	assert.Empty(t, findings.Data, "the first finding was rolled back with the failed second one")
 	after, err := state.Crud.Get(ctx, "waf.scan_jobs", job.ID, rc)

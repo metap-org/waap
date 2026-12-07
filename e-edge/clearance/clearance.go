@@ -96,7 +96,10 @@ func NewPuzzle(secret, zoneID, clientIP string, difficulty int) string {
 
 // VerifySolution reports whether the client presented a solved, unexpired puzzle this node (or one
 // sharing its secret) issued to it, at least as hard as minDifficulty.
-func VerifySolution(cookieHeader, clearanceCookie, secret, zoneID, clientIP string, minDifficulty int) bool {
+func VerifySolution(
+	cookieHeader, clearanceCookie, secret, zoneID, clientIP string,
+	minDifficulty int,
+) bool {
 	solution, ok := cookieValue(cookieHeader, SolutionCookie(clearanceCookie))
 	if !ok || len(solution) > 256 {
 		return false

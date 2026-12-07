@@ -31,13 +31,21 @@ type UnderAttackView struct {
 }
 
 // EnableUnderAttack switches the mode on for hours (0: DefaultUnderAttackHours).
-func (s *Service) EnableUnderAttack(ctx context.Context, who *permission.RequestContext, id uuid.UUID, hours int) (UnderAttackView, error) {
+func (s *Service) EnableUnderAttack(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+	hours int,
+) (UnderAttackView, error) {
 	// 1. A sensible duration.
 	if hours == 0 {
 		hours = DefaultUnderAttackHours
 	}
 	if hours < 1 || hours > MaxUnderAttackHours {
-		return UnderAttackView{}, action.Invalid("hours", fmt.Sprintf("must be from 1 to %d", MaxUnderAttackHours))
+		return UnderAttackView{}, action.Invalid(
+			"hours",
+			fmt.Sprintf("must be from 1 to %d", MaxUnderAttackHours),
+		)
 	}
 	// 2. A zone the caller can read, whose rules they may change.
 	zone, err := s.zoneToSwitch(ctx, who, id)
@@ -46,7 +54,10 @@ func (s *Service) EnableUnderAttack(ctx context.Context, who *permission.Request
 	}
 	// 3. The edge protects active zones only.
 	if string(zone.Data[model.FieldStatus]) != fmt.Sprintf("%q", model.ZoneStatusActive) {
-		return UnderAttackView{}, action.Conflict(model.ErrZoneNotActive, "Under Attack mode needs an active zone: the edge only protects those.")
+		return UnderAttackView{}, action.Conflict(
+			model.ErrZoneNotActive,
+			"Under Attack mode needs an active zone: the edge only protects those.",
+		)
 	}
 	// 4. Write the end time, and say who did it.
 	until := time.Now().UTC().Add(time.Duration(hours) * time.Hour).Truncate(time.Second)
@@ -57,11 +68,23 @@ func (s *Service) EnableUnderAttack(ctx context.Context, who *permission.Request
 	if err := s.writeUnderAttack(ctx, who, zone, value); err != nil {
 		return UnderAttackView{}, err
 	}
-	return UnderAttackView{Until: &until}, s.audit(ctx, who, "zone.under_attack_enabled", id, map[string]any{"hours": hours, "until": until})
+	return UnderAttackView{
+			Until: &until,
+		}, s.audit(
+			ctx,
+			who,
+			"zone.under_attack_enabled",
+			id,
+			map[string]any{"hours": hours, "until": until},
+		)
 }
 
 // DisableUnderAttack switches the mode off. Switching off what is off does nothing.
-func (s *Service) DisableUnderAttack(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (UnderAttackView, error) {
+func (s *Service) DisableUnderAttack(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+) (UnderAttackView, error) {
 	zone, err := s.zoneToSwitch(ctx, who, id)
 	if err != nil {
 		return UnderAttackView{}, err
@@ -77,7 +100,11 @@ func (s *Service) DisableUnderAttack(ctx context.Context, who *permission.Reques
 
 // zoneToSwitch loads the zone as the caller (a zone they cannot read is not theirs to switch) and
 // requires the right to change its firewall rules.
-func (s *Service) zoneToSwitch(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (action.Record, error) {
+func (s *Service) zoneToSwitch(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+) (action.Record, error) {
 	zone, err := s.store.zone(ctx, who, id)
 	if err != nil {
 		return action.Record{}, err
@@ -92,13 +119,31 @@ func (s *Service) zoneToSwitch(ctx context.Context, who *permission.RequestConte
 // writeUnderAttack stores the end time, past the checks of Update: clients may not write this field.
 // Written as admin: who may switch the mode was decided above, and need not include the right to
 // edit the zone itself. The audit entry keeps the caller.
-func (s *Service) writeUnderAttack(ctx context.Context, who *permission.RequestContext, zone action.Record, value json.RawMessage) error {
-	_, err := s.store.save(ctx, versions.AsAdmin(who), zone.ID, zone.Version, action.Object{model.FieldUnderAttackUntil: value}, nil)
+func (s *Service) writeUnderAttack(
+	ctx context.Context,
+	who *permission.RequestContext,
+	zone action.Record,
+	value json.RawMessage,
+) error {
+	_, err := s.store.save(
+		ctx,
+		versions.AsAdmin(who),
+		zone.ID,
+		zone.Version,
+		action.Object{model.FieldUnderAttackUntil: value},
+		nil,
+	)
 	return err
 }
 
 // audit adds the caller's entry to the audit trail.
-func (s *Service) audit(ctx context.Context, who *permission.RequestContext, name string, id uuid.UUID, detail any) error {
+func (s *Service) audit(
+	ctx context.Context,
+	who *permission.RequestContext,
+	name string,
+	id uuid.UUID,
+	detail any,
+) error {
 	unit, err := action.NewUnit(s.sink, who)
 	if err != nil {
 		return err

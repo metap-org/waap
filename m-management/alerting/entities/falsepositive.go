@@ -23,31 +23,55 @@ func FalsePositiveEntity() metadata.EntityDefinition {
 		Label:     "False positive report",
 		TableName: reconciler.TableNameFor(model.FalsePositives),
 		Fields: []metadata.EntityField{
-			metadata.NewField(model.FieldZoneID, "Zone", metadata.KindString).Require().Index().RefersTo(model.Zones),
+			metadata.NewField(model.FieldZoneID, "Zone", metadata.KindString).
+				Require().
+				Index().
+				RefersTo(model.Zones),
 			metadata.NewField(model.FieldRequestID, "Request ID", metadata.KindString).Index(),
 			metadata.NewField(model.FieldSourceIP, "Client IP", metadata.KindString).Index(),
 			metadata.NewField(model.FieldRequestPath, "Request path", metadata.KindString),
-			metadata.NewField(model.FieldDescription, "What happened", metadata.KindString).Require(),
+			metadata.NewField(model.FieldDescription, "What happened", metadata.KindString).
+				Require(),
 			metadata.NewField(model.FieldReporterContact, "Reporter contact", metadata.KindString),
-			metadata.EnumField(model.FieldStatus, "Status", "open", "dismissed", "resolved").Index(),
+			metadata.EnumField(model.FieldStatus, "Status", "open", "dismissed", "resolved").
+				Index(),
 			metadata.NewField(model.FieldResolutionNote, "Reply", metadata.KindString),
 			// The IP list entry that lets this client through, when the SOC created one.
 			metadata.NewField(model.FieldExceptionEntryID, "Exception entry", metadata.KindString),
 		},
-		ListViews: []metadata.EntityListView{{
-			Name: "default", Label: "Default",
-			Fields:      []string{model.FieldZoneID, "sourceIp", "requestPath", "description", "status"},
-			Filters:     []string{model.FieldZoneID, "status"},
-			DefaultSort: metadata.Ptr("-createdAt"),
-			MaxLimit:    model.DefaultMaxListLimit,
-		}},
+		ListViews: []metadata.EntityListView{
+			{
+				Name:  "default",
+				Label: "Default",
+				Fields: []string{
+					model.FieldZoneID,
+					"sourceIp",
+					"requestPath",
+					"description",
+					"status",
+				},
+				Filters:     []string{model.FieldZoneID, "status"},
+				DefaultSort: metadata.Ptr("-createdAt"),
+				MaxLimit:    model.DefaultMaxListLimit,
+			},
+		},
 		Workflow: &metadata.EntityWorkflow{
 			StateField:     model.FieldStatus,
 			InitialState:   model.FalsePositiveOpen,
 			TerminalStates: []string{model.FalsePositiveDismissed, model.FalsePositiveResolved},
 			Transitions: []metadata.WorkflowTransition{
-				metadata.Transition(model.FalsePositiveDismiss, model.FalsePositiveOpen, model.FalsePositiveDismissed, "Dismiss"),
-				metadata.Transition(model.FalsePositiveResolve, model.FalsePositiveOpen, model.FalsePositiveResolved, "Resolve"),
+				metadata.Transition(
+					model.FalsePositiveDismiss,
+					model.FalsePositiveOpen,
+					model.FalsePositiveDismissed,
+					"Dismiss",
+				),
+				metadata.Transition(
+					model.FalsePositiveResolve,
+					model.FalsePositiveOpen,
+					model.FalsePositiveResolved,
+					"Resolve",
+				),
 			},
 		},
 		Audit: &metadata.EntityAuditConfig{Enabled: true},

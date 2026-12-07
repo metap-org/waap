@@ -344,7 +344,10 @@ func compileRule(rule management.Record) (ruleset.CompiledRule, bool) {
 		if !ok || window < 1 {
 			window = 60
 		}
-		rateLimit = &ruleset.RateLimit{Threshold: uint32(threshold), WindowSeconds: uint32(window)}
+		rateLimit = &ruleset.RateLimit{
+			Threshold:     uint32(threshold),
+			WindowSeconds: uint32(window),
+		}
 	}
 	name, ok := rule.Str(model.FieldName)
 	if !ok {
@@ -421,8 +424,12 @@ func compileIPAccessList(entry management.Record) (ruleset.CompiledRule, bool) {
 		Action:   action,
 		// Not a real ordering signal — see this function's own doc comment and compileZone's
 		// sort below for where the actual allow-before-block order comes from.
-		Priority:  0,
-		MatchExpr: ruleset.PredicateExpr(ruleset.Predicate{Field: ruleset.FieldSourceIpCidr, Op: ruleset.OpEq, Value: &v}),
+		Priority: 0,
+		MatchExpr: ruleset.PredicateExpr(ruleset.Predicate{
+			Field: ruleset.FieldSourceIpCidr,
+			Op:    ruleset.OpEq,
+			Value: &v,
+		}),
 	}, true
 }
 
@@ -476,11 +483,18 @@ func compileDdosPolicies(policies []management.Record) []ruleset.CompiledDdos {
 			compiled = append(compiled, c)
 		}
 	}
-	sort.SliceStable(compiled, func(i, j int) bool { return compiled[i].Priority < compiled[j].Priority })
+	sort.SliceStable(
+		compiled,
+		func(i, j int) bool { return compiled[i].Priority < compiled[j].Priority },
+	)
 	return compiled
 }
 
-func CompileZone(zone management.Record, tenantID string, ddosPolicies, rules, ipAccessLists []management.Record) (ruleset.CompiledZone, bool) {
+func CompileZone(
+	zone management.Record,
+	tenantID string,
+	ddosPolicies, rules, ipAccessLists []management.Record,
+) (ruleset.CompiledZone, bool) {
 	hostname, ok := zone.Str(model.FieldHostname)
 	if !ok {
 		return ruleset.CompiledZone{}, false
@@ -512,14 +526,22 @@ func CompileZone(zone management.Record, tenantID string, ddosPolicies, rules, i
 			regularRules = append(regularRules, c)
 		}
 	}
-	sort.SliceStable(regularRules, func(i, j int) bool { return regularRules[i].Priority < regularRules[j].Priority })
+	sort.SliceStable(
+		regularRules,
+		func(i, j int) bool { return regularRules[i].Priority < regularRules[j].Priority },
+	)
 
 	dropped := (len(rules) - len(regularRules)) + (len(ipAccessLists) - len(accessRules))
 	if dropped > 0 {
 		// Loud on purpose: a rule silently disappearing between the portal and the edge is
 		// exactly the failure mode nobody notices until an attack gets through.
-		slog.Warn("some firewall rules or IP access list entries were not compiled (disabled, or an unrepresentable value)",
-			"hostname", hostname, "dropped", dropped)
+		slog.Warn(
+			"some firewall rules or IP access list entries were not compiled (disabled, or an unrepresentable value)",
+			"hostname",
+			hostname,
+			"dropped",
+			dropped,
+		)
 	}
 
 	compiled := append(accessRules, regularRules...)
@@ -565,7 +587,15 @@ func underAttackUntil(zone management.Record, hostname string, now time.Time) *t
 	until, err := time.Parse(time.RFC3339, raw)
 	if err != nil {
 		// Loud: someone switched the mode on and it would not reach the edge.
-		slog.Error("cannot read the zone's Under Attack end time, compiled without the mode", "hostname", hostname, "value", raw, standard.LogError, err)
+		slog.Error(
+			"cannot read the zone's Under Attack end time, compiled without the mode",
+			"hostname",
+			hostname,
+			"value",
+			raw,
+			standard.LogError,
+			err,
+		)
 		return nil
 	}
 	if !until.After(now) {

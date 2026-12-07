@@ -28,7 +28,11 @@ func NormalizeHostname(raw string) (string, error) {
 	}
 	// A port: only when what follows the last colon is digits, so an IPv6 literal is not mangled
 	// here but is refused below.
-	if i := strings.LastIndex(h, ":"); i >= 0 && !strings.Contains(h[:i], ":") && isDigits(h[i+1:]) {
+	if i := strings.LastIndex(
+		h,
+		":",
+	); i >= 0 && !strings.Contains(h[:i], ":") &&
+		isDigits(h[i+1:]) {
 		h = h[:i]
 	}
 	h = strings.ToLower(strings.TrimRight(h, "."))
@@ -43,7 +47,9 @@ func NormalizeHostname(raw string) (string, error) {
 	}
 	for _, r := range h {
 		if r > 127 {
-			return "", errors.New("use the ASCII form of the hostname (internationalised names as xn--…)")
+			return "", errors.New(
+				"use the ASCII form of the hostname (internationalised names as xn--…)",
+			)
 		}
 	}
 	labels := strings.Split(h, ".")
@@ -53,7 +59,9 @@ func NormalizeHostname(raw string) (string, error) {
 	for i, l := range labels {
 		if l == "*" {
 			if i != 0 {
-				return "", errors.New("a wildcard is only allowed as the first label (*.example.com)")
+				return "", errors.New(
+					"a wildcard is only allowed as the first label (*.example.com)",
+				)
 			}
 			if len(labels) < 3 {
 				return "", errors.New("a wildcard needs a domain after it (*.example.com)")

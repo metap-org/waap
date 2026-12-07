@@ -14,7 +14,11 @@ import (
 )
 
 // assignAccount returns data with the account the zone goes into.
-func (s *Service) assignAccount(ctx context.Context, who *permission.RequestContext, data action.Object) (action.Object, error) {
+func (s *Service) assignAccount(
+	ctx context.Context,
+	who *permission.RequestContext,
+	data action.Object,
+) (action.Object, error) {
 	id, err := s.accountFor(ctx, who, data)
 	if err != nil {
 		return nil, err
@@ -26,7 +30,11 @@ func (s *Service) assignAccount(ctx context.Context, who *permission.RequestCont
 
 // accountFor returns the account a new zone goes into: the one named in data (it must exist
 // and be open), else the tenant's default account, created on first use.
-func (s *Service) accountFor(ctx context.Context, who *permission.RequestContext, data action.Object) (uuid.UUID, error) {
+func (s *Service) accountFor(
+	ctx context.Context,
+	who *permission.RequestContext,
+	data action.Object,
+) (uuid.UUID, error) {
 	if raw, ok := jx.AsString(data[model.FieldAccountID]); ok && raw != "" {
 		id, err := uuid.Parse(raw)
 		if err != nil {
@@ -36,12 +44,23 @@ func (s *Service) accountFor(ctx context.Context, who *permission.RequestContext
 		if err != nil {
 			return uuid.Nil, err
 		}
-		if status, _ := jx.AsString(got.Record.Data[model.FieldStatus]); status == model.AccountClosed {
-			return uuid.Nil, action.Conflict(model.ErrAccountClosed, "This account is closed and takes no new zones.")
+		if status, _ := jx.AsString(
+			got.Record.Data[model.FieldStatus],
+		); status == model.AccountClosed {
+			return uuid.Nil, action.Conflict(
+				model.ErrAccountClosed,
+				"This account is closed and takes no new zones.",
+			)
 		}
 		return id, nil
 	}
-	existing, err := s.store.first(ctx, who, model.Accounts, model.FieldSlug, model.DefaultAccountSlug)
+	existing, err := s.store.first(
+		ctx,
+		who,
+		model.Accounts,
+		model.FieldSlug,
+		model.DefaultAccountSlug,
+	)
 	if err != nil {
 		return uuid.Nil, err
 	}

@@ -16,11 +16,19 @@ import (
 )
 
 // history calls visit on the zone's versions, newest first, until it returns false.
-func history(ctx context.Context, backend action.Backend, zoneID uuid.UUID, rc *permission.RequestContext, visit func(action.Record) bool) error {
+func history(
+	ctx context.Context,
+	backend action.Backend,
+	zoneID uuid.UUID,
+	rc *permission.RequestContext,
+	visit func(action.Record) bool,
+) error {
 	sortExpr := "-" + model.FieldVersion
 	for offset := int64(0); ; offset += SnapshotPage {
 		page, err := backend.List(ctx, model.PolicyVersions, query.ListInput{
-			Limit: SnapshotPage, Offset: offset, Sort: &sortExpr,
+			Limit:   SnapshotPage,
+			Offset:  offset,
+			Sort:    &sortExpr,
 			Filters: [][2]string{{model.FieldZoneID, zoneID.String()}},
 		}, AsAdmin(rc))
 		if err != nil {
@@ -41,7 +49,13 @@ func history(ctx context.Context, backend action.Backend, zoneID uuid.UUID, rc *
 // content a change request published, or the content one was published on top of, which its
 // approver saw as the "before" of the diff. Matching is by content, so a rollback to such a state
 // counts too.
-func WasApproved(ctx context.Context, backend action.Backend, zoneID uuid.UUID, target action.Record, rc *permission.RequestContext) (bool, error) {
+func WasApproved(
+	ctx context.Context,
+	backend action.Backend,
+	zoneID uuid.UUID,
+	target action.Record,
+	rc *permission.RequestContext,
+) (bool, error) {
 	want, _ := jx.AsString(target.Data[model.FieldContentHash])
 	found := false
 	// previousIsBase: the row visited before this one (the next newer version) was published by a
@@ -60,7 +74,13 @@ func WasApproved(ctx context.Context, backend action.Backend, zoneID uuid.UUID, 
 }
 
 // SnapshotsSince is the zone's state in each version recorded after since.
-func SnapshotsSince(ctx context.Context, backend action.Backend, zoneID uuid.UUID, since time.Time, rc *permission.RequestContext) ([]Snapshot, error) {
+func SnapshotsSince(
+	ctx context.Context,
+	backend action.Backend,
+	zoneID uuid.UUID,
+	since time.Time,
+	rc *permission.RequestContext,
+) ([]Snapshot, error) {
 	var out []Snapshot
 	var unreadable error
 	err := history(ctx, backend, zoneID, rc, func(row action.Record) bool {

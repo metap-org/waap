@@ -93,7 +93,11 @@ func recordFrom(dto action.Record, fields []string, tenantID string) Record {
 	if tenantID != "" {
 		data["tenantId"], _ = json.Marshal(tenantID)
 	}
-	return Record{ID: dto.ID.String(), Status: dto.Status, Data: data}
+	return Record{
+		ID:     dto.ID.String(),
+		Status: dto.Status,
+		Data:   data,
+	}
 }
 
 // tenantFromToken reads the tenantId claim of a JWT without verifying it: the token is the one this
@@ -117,9 +121,33 @@ func tenantFromToken(token string) string {
 }
 
 var (
-	zoneFields         = []string{model.FieldHostname, model.FieldOriginAddress, model.FieldProtectionMode, model.FieldConfigVersion, model.FieldUnderAttackUntil}
-	ddosFields         = []string{model.FieldEnabled, model.FieldSensitivity, model.FieldAction, model.FieldRequestRateThreshold, model.FieldBurstWindow, model.FieldPathPrefix, model.FieldHTTPMethod, model.FieldPriority}
-	ruleFields         = []string{model.FieldEnabled, model.FieldRuleType, model.FieldMatchCondition, model.FieldRateLimitThreshold, model.FieldRateLimitWindow, model.FieldName, model.FieldAction, model.FieldPriority}
+	zoneFields = []string{
+		model.FieldHostname,
+		model.FieldOriginAddress,
+		model.FieldProtectionMode,
+		model.FieldConfigVersion,
+		model.FieldUnderAttackUntil,
+	}
+	ddosFields = []string{
+		model.FieldEnabled,
+		model.FieldSensitivity,
+		model.FieldAction,
+		model.FieldRequestRateThreshold,
+		model.FieldBurstWindow,
+		model.FieldPathPrefix,
+		model.FieldHTTPMethod,
+		model.FieldPriority,
+	}
+	ruleFields = []string{
+		model.FieldEnabled,
+		model.FieldRuleType,
+		model.FieldMatchCondition,
+		model.FieldRateLimitThreshold,
+		model.FieldRateLimitWindow,
+		model.FieldName,
+		model.FieldAction,
+		model.FieldPriority,
+	}
 	ipAccessListFields = []string{model.FieldEnabled, model.FieldType, model.FieldValue}
 )
 
@@ -131,10 +159,19 @@ type Client struct {
 // New is a Client for the service at zonesURL; token signs every call. httpClient is unused
 // (recordclient keeps its own, with a timeout).
 func New(_ *http.Client, zonesURL string, token *httpx.ServiceTokenSource) *Client {
-	return &Client{records: recordclient.New(zonesURL, token), token: token}
+	return &Client{
+		records: recordclient.New(zonesURL, token),
+		token:   token,
+	}
 }
 
-func (d *Client) list(ctx context.Context, entity string, fields []string, zoneID *string, limit int64) ([]Record, error) {
+func (d *Client) list(
+	ctx context.Context,
+	entity string,
+	fields []string,
+	zoneID *string,
+	limit int64,
+) ([]Record, error) {
 	input := query.ListInput{Limit: limit}
 	if zoneID != nil {
 		input.Filters = [][2]string{{model.FieldZoneID, *zoneID}}
@@ -153,7 +190,12 @@ func (d *Client) list(ctx context.Context, entity string, fields []string, zoneI
 	return records, nil
 }
 
-func (d *Client) get(ctx context.Context, entity string, fields []string, id string) (*Record, error) {
+func (d *Client) get(
+	ctx context.Context,
+	entity string,
+	fields []string,
+	id string,
+) (*Record, error) {
 	parsed, err := uuid.Parse(id)
 	if err != nil {
 		return nil, nil

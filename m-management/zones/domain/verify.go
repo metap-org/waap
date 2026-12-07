@@ -44,7 +44,12 @@ type Verification struct {
 //
 // It writes through the record service directly, not the guards: the cascade writes a mirror field,
 // which is not an edit a person makes.
-func (s *Service) Verify(ctx context.Context, who *permission.RequestContext, id uuid.UUID, in VerifyInput) (Verification, error) {
+func (s *Service) Verify(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+	in VerifyInput,
+) (Verification, error) {
 	// 1. The domain, as the caller may read it, and what it names.
 	got, err := s.records.Get(ctx, model.Domains, id, who)
 	if err != nil {
@@ -66,7 +71,10 @@ func (s *Service) Verify(ctx context.Context, who *permission.RequestContext, id
 		return Verification{}, err
 	}
 	if !proven {
-		return Verification{Domain: domain, Checked: checked}, nil
+		return Verification{
+			Domain:  domain,
+			Checked: checked,
+		}, nil
 	}
 	// 3. Mark the domain verified, audit it, and mark its zones: one step.
 	unit, err := action.NewUnit(s.sink, who)
@@ -75,31 +83,58 @@ func (s *Service) Verify(ctx context.Context, who *permission.RequestContext, id
 	}
 	var verified action.Record
 	if err := unit.Step(ctx, "verify", func(ctx context.Context) error {
-		patch := action.Object{model.FieldVerificationStatus: jx.String(model.VerificationVerified), model.FieldVerificationMethod: jx.String(method)}
+		patch := action.Object{
+			model.FieldVerificationStatus: jx.String(model.VerificationVerified),
+			model.FieldVerificationMethod: jx.String(method),
+		}
 		updated, err := s.records.Update(ctx, model.Domains, id, domain.Version, patch, who, nil)
 		if err != nil {
 			return err
 		}
 		verified = updated
-		unit.AuditEntry(model.Domains, "domain.ownership_verified", id, map[string]string{"method": method, "apexDomain": apex})
+		unit.AuditEntry(
+			model.Domains,
+			"domain.ownership_verified",
+			id,
+			map[string]string{"method": method, "apexDomain": apex},
+		)
 		s.cascadeVerified(ctx, who, id)
 		return nil
 	}); err != nil {
 		return Verification{}, err
 	}
-	return Verification{Domain: verified, OwnershipVerified: true, Checked: checked}, unit.Close(ctx)
+	return Verification{
+		Domain:            verified,
+		OwnershipVerified: true,
+		Checked:           checked,
+	}, unit.Close(ctx)
 }
 
 // cascadeVerified marks every zone under the domain verified, best-effort per zone: one failing
 // zone must not stop the others, and must not undo the domain's own now-verified status.
-func (s *Service) cascadeVerified(ctx context.Context, who *permission.RequestContext, domainID uuid.UUID) {
-	zones, err := s.records.List(ctx, model.Zones, query.ListInput{Limit: zoneCascadeLimit, Filters: [][2]string{{model.FieldDomainID, domainID.String()}}}, who)
+func (s *Service) cascadeVerified(
+	ctx context.Context,
+	who *permission.RequestContext,
+	domainID uuid.UUID,
+) {
+	zones, err := s.records.List(ctx, model.Zones, query.ListInput{
+		Limit:   zoneCascadeLimit,
+		Filters: [][2]string{{model.FieldDomainID, domainID.String()}},
+	}, who)
 	if err != nil {
 		return
 	}
 	for _, zone := range zones.Data {
 		patch := action.Object{model.FieldVerificationStatus: jx.String(model.VerificationVerified)}
-		if _, err := s.records.Update(ctx, model.Zones, zone.ID, zone.Version, patch, who, nil); err != nil {
+		if _, err := s.records.Update(
+			ctx,
+			model.Zones,
+			zone.ID,
+			zone.Version,
+			patch,
+			who,
+			nil,
+		); err != nil {
 			slog.Error("domain verified but cascading verificationStatus onto this zone failed",
 				"zone_id", zone.ID, "domain_id", domainID, standard.LogError, err)
 		}

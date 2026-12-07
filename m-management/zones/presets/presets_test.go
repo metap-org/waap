@@ -17,7 +17,13 @@ func TestEveryPresetRuleHasAValidCondition(t *testing.T) {
 		assert.Positive(t, p.ddosThreshold, key)
 		priorities := map[int]bool{}
 		for _, r := range p.rules {
-			assert.True(t, rules.IsValidMatchCondition(json.RawMessage(r.condition)), "%s / %s", key, r.name)
+			assert.True(
+				t,
+				rules.IsValidMatchCondition(json.RawMessage(r.condition)),
+				"%s / %s",
+				key,
+				r.name,
+			)
 			assert.False(t, priorities[r.priority], "%s: rules share priority %d", key, r.priority)
 			priorities[r.priority] = true
 			if r.rateThreshold > 0 {

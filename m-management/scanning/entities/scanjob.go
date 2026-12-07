@@ -28,10 +28,16 @@ func ScanJobEntity() metadata.EntityDefinition {
 		Label:     "Scan Job",
 		TableName: reconciler.TableNameFor(model.ScanJobs),
 		Fields: []metadata.EntityField{
-			metadata.NewField(model.FieldZoneID, "Zone", metadata.KindString).Require().Index().RefersTo(model.Zones),
-			metadata.EnumField(model.FieldScanType, "Scan Type", "quickScan", "fullScan", "apiScan").Require().Index(),
+			metadata.NewField(model.FieldZoneID, "Zone", metadata.KindString).
+				Require().
+				Index().
+				RefersTo(model.Zones),
+			metadata.EnumField(model.FieldScanType, "Scan Type", "quickScan", "fullScan", "apiScan").
+				Require().
+				Index(),
 			metadata.NewField(model.FieldSchedule, "Schedule (cron)", metadata.KindString),
-			metadata.EnumField(model.FieldStatus, "Status", "idle", "queued", "running", "completed", "failed").Index(),
+			metadata.EnumField(model.FieldStatus, "Status", "idle", "queued", "running", "completed", "failed").
+				Index(),
 			metadata.NewField(model.FieldLastRunAt, "Last Run At", metadata.KindDatetime).Sort(),
 		},
 		ListViews: []metadata.EntityListView{{
@@ -42,19 +48,57 @@ func ScanJobEntity() metadata.EntityDefinition {
 			MaxLimit:    model.DefaultMaxListLimit,
 		}},
 		Workflow: &metadata.EntityWorkflow{
-			StateField: model.FieldStatus, InitialState: model.ScanJobIdle, TerminalStates: []string{},
+			StateField:     model.FieldStatus,
+			InitialState:   model.ScanJobIdle,
+			TerminalStates: []string{},
 			Transitions: []metadata.WorkflowTransition{
-				metadata.Transition(model.ScanJobRun, model.ScanJobIdle, model.ScanJobQueued, "Run"),
-				metadata.Transition(model.ScanJobRun, model.ScanJobCompleted, model.ScanJobQueued, "Run again"),
-				metadata.Transition(model.ScanJobRun, model.ScanJobFailed, model.ScanJobQueued, "Retry"),
-				metadata.Transition(model.ScanJobStart, model.ScanJobQueued, model.ScanJobRunning, "Start"),
-				metadata.Transition(model.ScanJobComplete, model.ScanJobRunning, model.ScanJobCompleted, "Complete"),
-				metadata.Transition(model.ScanJobFail, model.ScanJobRunning, model.ScanJobFailed, "Fail"),
+				metadata.Transition(
+					model.ScanJobRun,
+					model.ScanJobIdle,
+					model.ScanJobQueued,
+					"Run",
+				),
+				metadata.Transition(
+					model.ScanJobRun,
+					model.ScanJobCompleted,
+					model.ScanJobQueued,
+					"Run again",
+				),
+				metadata.Transition(
+					model.ScanJobRun,
+					model.ScanJobFailed,
+					model.ScanJobQueued,
+					"Retry",
+				),
+				metadata.Transition(
+					model.ScanJobStart,
+					model.ScanJobQueued,
+					model.ScanJobRunning,
+					"Start",
+				),
+				metadata.Transition(
+					model.ScanJobComplete,
+					model.ScanJobRunning,
+					model.ScanJobCompleted,
+					"Complete",
+				),
+				metadata.Transition(
+					model.ScanJobFail,
+					model.ScanJobRunning,
+					model.ScanJobFailed,
+					"Fail",
+				),
 			},
 		},
 		Audit: &metadata.EntityAuditConfig{Enabled: true},
 		Actions: []metadata.EntityAction{
-			{Name: model.ActionRun, Label: "Run scan now", Description: "Queues the job and hands it to the scanner.", Scope: metadata.ActionScopeRecord, Requires: "transition"},
+			{
+				Name:        model.ActionRun,
+				Label:       "Run scan now",
+				Description: "Queues the job and hands it to the scanner.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "transition",
+			},
 		},
 	}
 }

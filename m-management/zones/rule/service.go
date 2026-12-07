@@ -46,11 +46,24 @@ type Service struct {
 }
 
 func NewService(d Deps) *Service {
-	return &Service{records: d.Records, quota: guard.Quota{Records: d.Records, Plans: d.Plans, Locks: d.Locks}}
+	return &Service{
+		records: d.Records,
+		quota: guard.Quota{
+			Records: d.Records,
+			Plans:   d.Plans,
+			Locks:   d.Locks,
+		},
+	}
 }
 
 // Create adds a rule, a policy or an IP entry to a zone (or, with no zone, to every zone).
-func (s *Service) Create(ctx context.Context, entity string, who *permission.RequestContext, data action.Object, reason *string) (action.Record, error) {
+func (s *Service) Create(
+	ctx context.Context,
+	entity string,
+	who *permission.RequestContext,
+	data action.Object,
+	reason *string,
+) (action.Record, error) {
 	var created action.Record
 	// 1. The zone's plan allows one more rule; the count holds until the rule is written.
 	err := s.quota.Within(ctx, entity, data, who, func(ctx context.Context) error {
@@ -78,7 +91,15 @@ func (s *Service) Create(ctx context.Context, entity string, who *permission.Req
 }
 
 // Update changes a rule. Moving it to another zone adds a rule to that zone, so it counts there.
-func (s *Service) Update(ctx context.Context, entity string, who *permission.RequestContext, id uuid.UUID, version int32, data action.Object, reason *string) (action.Record, error) {
+func (s *Service) Update(
+	ctx context.Context,
+	entity string,
+	who *permission.RequestContext,
+	id uuid.UUID,
+	version int32,
+	data action.Object,
+	reason *string,
+) (action.Record, error) {
 	var updated action.Record
 	write := func(ctx context.Context) error {
 		// 2. What the client typed is checked.
@@ -92,7 +113,15 @@ func (s *Service) Update(ctx context.Context, entity string, who *permission.Req
 		}
 		// 4. Versioned around the change.
 		versions.EnsureBaseline(ctx, s.records, from, who)
-		if updated, err = s.records.Update(ctx, entity, id, version, data, who, reason); err != nil {
+		if updated, err = s.records.Update(
+			ctx,
+			entity,
+			id,
+			version,
+			data,
+			who,
+			reason,
+		); err != nil {
 			return err
 		}
 		versions.RecordChange(ctx, s.records, from, who, "Updated", entity)
@@ -112,7 +141,14 @@ func (s *Service) Update(ctx context.Context, entity string, who *permission.Req
 }
 
 // Delete removes a rule. Removing a temporary one is always allowed: it lifts a measure.
-func (s *Service) Delete(ctx context.Context, entity string, who *permission.RequestContext, id uuid.UUID, version int32, reason *string) (action.Record, error) {
+func (s *Service) Delete(
+	ctx context.Context,
+	entity string,
+	who *permission.RequestContext,
+	id uuid.UUID,
+	version int32,
+	reason *string,
+) (action.Record, error) {
 	// 1. Under change control, only a temporary rule may be removed directly.
 	zoneID, err := s.requireChangeRequestForDelete(ctx, entity, id, who)
 	if err != nil {
@@ -129,7 +165,13 @@ func (s *Service) Delete(ctx context.Context, entity string, who *permission.Req
 
 // movesToAnotherZone says whether data would put the rule in a zone other than its own: only a
 // firewall rule is counted per zone.
-func (s *Service) movesToAnotherZone(ctx context.Context, entity string, id uuid.UUID, data action.Object, who *permission.RequestContext) (bool, error) {
+func (s *Service) movesToAnotherZone(
+	ctx context.Context,
+	entity string,
+	id uuid.UUID,
+	data action.Object,
+	who *permission.RequestContext,
+) (bool, error) {
 	to := versions.ZoneOfRule(data)
 	if entity != model.FirewallRules || to == uuid.Nil {
 		return false, nil
@@ -145,7 +187,12 @@ func (s *Service) movesToAnotherZone(ctx context.Context, entity string, id uuid
 // to say: any accountId in data is dropped first, so a global record, or a zone that cannot be read
 // or has no account, ends up with none (reachable by system-wide roles only) rather than with
 // whatever the client sent.
-func (s *Service) withZoneAccount(ctx context.Context, zoneID uuid.UUID, data action.Object, who *permission.RequestContext) action.Object {
+func (s *Service) withZoneAccount(
+	ctx context.Context,
+	zoneID uuid.UUID,
+	data action.Object,
+	who *permission.RequestContext,
+) action.Object {
 	out := jx.Clone(data)
 	delete(out, model.FieldAccountID)
 	if zoneID == uuid.Nil {
@@ -166,5 +213,8 @@ func errChangeRequestRequired(zoneID uuid.UUID) error {
 	if zoneID == uuid.Nil {
 		why = "An account has change control on, so a global rule needs a change request."
 	}
-	return action.Conflict(model.ErrChangeRequestRequired, why+" Only a temporary rule that blocks, challenges or logs (at most 72 hours, and not one the zone had in the last 72) can be added directly.")
+	return action.Conflict(
+		model.ErrChangeRequestRequired,
+		why+" Only a temporary rule that blocks, challenges or logs (at most 72 hours, and not one the zone had in the last 72) can be added directly.",
+	)
 }

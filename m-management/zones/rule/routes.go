@@ -12,15 +12,23 @@ import (
 // workflow events and attachments. None of the three has a workflow or a declared action.
 func Routes(plans func(*web.State) billing.PlanLookup) web.Mount {
 	return func(r *web.Router, state *web.State) {
-		svc := NewService(Deps{Records: state.Crud, Plans: plans(state), Locks: state.Router})
+		svc := NewService(Deps{
+			Records: state.Crud,
+			Plans:   plans(state),
+			Locks:   state.Router,
+		})
 		authed := web.Authenticated(r, state) // everything below needs a signed-in caller
 
 		for _, entity := range Entities {
-			h := &handler{entity: entity, rules: svc}
+			h := &handler{
+				entity: entity,
+				rules:  svc,
+			}
 			base := "/api/" + entity
 			authed.Group(web.CanRead(state, entity)).Get(base, web.ListRecords(state, entity))
 			authed.Group(web.CanRead(state, entity)).Get(base+"/{id}", web.GetRecord(state, entity))
-			authed.Group(web.CanRead(state, entity)).Post(base+"/aggregate", web.AggregateRecords(state, entity))
+			authed.Group(web.CanRead(state, entity)).
+				Post(base+"/aggregate", web.AggregateRecords(state, entity))
 			authed.Group(web.CanCreate(state, entity)).Post(base, h.create)
 			authed.Group(web.CanUpdate(state, entity)).Patch(base+"/{id}", h.update)
 			authed.Group(web.CanDelete(state, entity)).Delete(base+"/{id}", h.delete)

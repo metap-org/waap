@@ -52,7 +52,12 @@ waf.zones syncConfigState read
 waf.zones testOrigin update
 waf.zones validatePolicy read
 waf.zones verifyDns update`
-	assert.Equal(t, strings.Split(want, "\n"), got, "an action that reaches the network or changes the zone by itself needs more than read")
+	assert.Equal(
+		t,
+		strings.Split(want, "\n"),
+		got,
+		"an action that reaches the network or changes the zone by itself needs more than read",
+	)
 }
 
 func describe(actions []metadata.EntityAction) []string {

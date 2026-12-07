@@ -27,7 +27,12 @@ func post(t *testing.T, h http.Handler, token, body string) *httptest.ResponseRe
 }
 
 func newState(t *testing.T, queue int, token *string) *State {
-	return &State{Queue: make(chan EdgeEvent, queue), Distributor: portsmock.NewRuleSink(t), MaxRequestEvents: 3, IngestToken: token}
+	return &State{
+		Queue:            make(chan EdgeEvent, queue),
+		Distributor:      portsmock.NewRuleSink(t),
+		MaxRequestEvents: 3,
+		IngestToken:      token,
+	}
 }
 
 const twoEvents = `{"events":[{"zoneId":"z1","action":"block"},{"zoneId":"z1","action":"log"}]}`
@@ -65,7 +70,9 @@ func TestHealthReportsRedisReachability(t *testing.T) {
 			sink := portsmock.NewRuleSink(t)
 			sink.EXPECT().Ping(mock.Anything).Return(tc.pingErr)
 			rec := httptest.NewRecorder()
-			Router(&State{Distributor: sink}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
+			Router(
+				&State{Distributor: sink},
+			).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
 			assert.Equal(t, tc.status, rec.Code)
 		})
 	}
@@ -75,15 +82,23 @@ func TestRunWriterSendsOneBatchPerDrain(t *testing.T) {
 	sink := portsmock.NewEventSink(t)
 	queue := make(chan EdgeEvent, 10)
 	for i := 0; i < 3; i++ {
-		queue <- EdgeEvent{ZoneID: "z1", Action: "blocked", SourceIP: "203.0.113.7"}
+		queue <- EdgeEvent{
+			ZoneID:   "z1",
+			Action:   "blocked",
+			SourceIP: "203.0.113.7",
+		}
 	}
 	done := make(chan struct{})
-	sink.EXPECT().WriteSecurityEvents(mock.Anything, mock.MatchedBy(func(events []map[string]any) bool {
-		return len(events) == 3 && events[0]["zoneId"] == "z1" && events[0]["sourceIp"] == "203.0.113.7"
-	})).RunAndReturn(func(context.Context, []map[string]any) (int, error) {
-		close(done)
-		return 1, nil
-	}).Once()
+	sink.EXPECT().
+		WriteSecurityEvents(mock.Anything, mock.MatchedBy(func(events []map[string]any) bool {
+			return len(events) == 3 && events[0]["zoneId"] == "z1" &&
+				events[0]["sourceIp"] == "203.0.113.7"
+		})).
+		RunAndReturn(func(context.Context, []map[string]any) (int, error) {
+			close(done)
+			return 1, nil
+		}).
+		Once()
 
 	shutdown := make(chan struct{})
 	go RunWriter(context.Background(), sink, queue, 200, shutdown)
@@ -103,6 +118,10 @@ func TestIngestErrorsUseTheStandardEnvelope(t *testing.T) {
 	h := Router(newState(t, 10, nil))
 	rec := post(t, h, "", `{"events":[{},{},{},{}]}`)
 	assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
-	assert.JSONEq(t, `{"error":{"code":"too_many_events","message":"at most 3 events per request"}}`, rec.Body.String())
+	assert.JSONEq(
+		t,
+		`{"error":{"code":"too_many_events","message":"at most 3 events per request"}}`,
+		rec.Body.String(),
+	)
 	assert.Equal(t, http.StatusBadRequest, post(t, h, "", `{`).Code)
 }

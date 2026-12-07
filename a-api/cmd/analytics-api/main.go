@@ -51,7 +51,11 @@ func run() error {
 	var err error
 	// ClickHouse often comes up a few seconds after this process in a fresh compose stack.
 	for attempt := 1; ; attempt++ {
-		st, err = store.Open(ctx, env.String("CLICKHOUSE_URL", "clickhouse://default:@localhost:9000"), env.String("ANALYTICS_DATABASE", "waf_analytics"))
+		st, err = store.Open(
+			ctx,
+			env.String("CLICKHOUSE_URL", "clickhouse://default:@localhost:9000"),
+			env.String("ANALYTICS_DATABASE", "waf_analytics"),
+		)
 		if err == nil {
 			break
 		}
@@ -77,11 +81,16 @@ func run() error {
 	}
 	ingestToken := env.String("ANALYTICS_INGEST_TOKEN", "")
 	if ingestToken == "" {
-		slog.Warn("ANALYTICS_INGEST_TOKEN is not set: any valid platform token can write events for its own tenant")
+		slog.Warn(
+			"ANALYTICS_INGEST_TOKEN is not set: any valid platform token can write events for its own tenant",
+		)
 	}
 	srv := &api.Server{
-		Store:       st,
-		Verifier:    auth.NewJWKSVerifier(jwksURL, env.Seconds("JWKS_CACHE_TTL_SECONDS", 300*time.Second)),
+		Store: st,
+		Verifier: auth.NewJWKSVerifier(
+			jwksURL,
+			env.Seconds("JWKS_CACHE_TTL_SECONDS", 300*time.Second),
+		),
 		IngestToken: ingestToken,
 	}
 	addr := fmt.Sprintf(":%d", env.Int("PORT", 3030))

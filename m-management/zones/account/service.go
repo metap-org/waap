@@ -29,11 +29,19 @@ type Service struct {
 }
 
 func NewService(records action.Backend, approvers guard.ApproverCounter) *Service {
-	return &Service{records: records, approvers: approvers}
+	return &Service{
+		records:   records,
+		approvers: approvers,
+	}
 }
 
 // Create adds an account.
-func (s *Service) Create(ctx context.Context, who *permission.RequestContext, data action.Object, reason *string) (action.Record, error) {
+func (s *Service) Create(
+	ctx context.Context,
+	who *permission.RequestContext,
+	data action.Object,
+	reason *string,
+) (action.Record, error) {
 	// 1. Two-person approval is switched on only with two people who could approve.
 	if asksFourEyes(data) {
 		if err := s.requireApprovers(ctx, uuid.Nil, who); err != nil {
@@ -44,7 +52,14 @@ func (s *Service) Create(ctx context.Context, who *permission.RequestContext, da
 }
 
 // Update changes an account's fields.
-func (s *Service) Update(ctx context.Context, who *permission.RequestContext, id uuid.UUID, version int32, data action.Object, reason *string) (action.Record, error) {
+func (s *Service) Update(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+	version int32,
+	data action.Object,
+	reason *string,
+) (action.Record, error) {
 	// 1. Two-person approval is switched on only with two people who could approve. An edit of an
 	// account that already has it, a rename say, is not switching it on.
 	if asksFourEyes(data) && s.approvers != nil {
@@ -62,7 +77,15 @@ func (s *Service) Update(ctx context.Context, who *permission.RequestContext, id
 }
 
 // Transition runs a workflow action. Closing is refused while a zone of the account is running.
-func (s *Service) Transition(ctx context.Context, who *permission.RequestContext, id uuid.UUID, name string, version int32, data action.Object, reason *string) (action.Record, error) {
+func (s *Service) Transition(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+	name string,
+	version int32,
+	data action.Object,
+	reason *string,
+) (action.Record, error) {
 	// 1. An account with running zones cannot be closed.
 	if name == model.AccountClose {
 		if err := s.refuseCloseWhileRunning(ctx, id, who); err != nil {
@@ -73,7 +96,13 @@ func (s *Service) Transition(ctx context.Context, who *permission.RequestContext
 }
 
 // Delete removes an account.
-func (s *Service) Delete(ctx context.Context, who *permission.RequestContext, id uuid.UUID, version int32, reason *string) (action.Record, error) {
+func (s *Service) Delete(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+	version int32,
+	reason *string,
+) (action.Record, error) {
 	return s.records.Delete(ctx, model.Accounts, id, version, who, reason)
 }
 
@@ -83,7 +112,11 @@ func asksFourEyes(data action.Object) bool {
 }
 
 // requireApprovers judges the moment of switching on; people leaving later is not watched.
-func (s *Service) requireApprovers(ctx context.Context, accountID uuid.UUID, who *permission.RequestContext) error {
+func (s *Service) requireApprovers(
+	ctx context.Context,
+	accountID uuid.UUID,
+	who *permission.RequestContext,
+) error {
 	if s.approvers == nil {
 		return nil
 	}
@@ -91,7 +124,10 @@ func (s *Service) requireApprovers(ctx context.Context, accountID uuid.UUID, who
 	if err != nil || count >= minFourEyesApprovers {
 		return err
 	}
-	return action.Invalid(model.FieldChangeControl, "Two people who may change the rules are needed before two-person approval can be switched on.")
+	return action.Invalid(
+		model.FieldChangeControl,
+		"Two people who may change the rules are needed before two-person approval can be switched on.",
+	)
 }
 
 // runningZoneStates are the zone states in which an account still has traffic going through it.
@@ -99,14 +135,22 @@ var runningZoneStates = []string{model.ZoneStatusActive, model.ZoneStatusPaused}
 
 // refuseCloseWhileRunning is UC-02's exception: closing is refused while a zone of the account is
 // running, and the answer names them.
-func (s *Service) refuseCloseWhileRunning(ctx context.Context, accountID uuid.UUID, who *permission.RequestContext) error {
+func (s *Service) refuseCloseWhileRunning(
+	ctx context.Context,
+	accountID uuid.UUID,
+	who *permission.RequestContext,
+) error {
 	const show = 5
 	var names []string
 	var total int64
 	for _, state := range runningZoneStates {
 		res, err := s.records.List(ctx, model.Zones, query.ListInput{
-			Limit: show, WithTotal: true,
-			Filters: [][2]string{{model.FieldAccountID, accountID.String()}, {model.FieldStatus, state}},
+			Limit:     show,
+			WithTotal: true,
+			Filters: [][2]string{
+				{model.FieldAccountID, accountID.String()},
+				{model.FieldStatus, state},
+			},
 		}, who)
 		if err != nil {
 			return err
@@ -129,25 +173,60 @@ func (s *Service) refuseCloseWhileRunning(ctx context.Context, accountID uuid.UU
 	if total > int64(len(names)) {
 		more = fmt.Sprintf(" and %d more", total-int64(len(names)))
 	}
-	return action.Conflict(model.ErrAccountInUse, fmt.Sprintf("This account still has running zones: %s%s. Pause and remove them, or move them first.", strings.Join(names, ", "), more))
+	return action.Conflict(
+		model.ErrAccountInUse,
+		fmt.Sprintf(
+			"This account still has running zones: %s%s. Pause and remove them, or move them first.",
+			strings.Join(names, ", "),
+			more,
+		),
+	)
 }
 
 // Backend is the service for a caller that holds a crud.RecordBackend: route waf.accounts to it.
-func (s *Service) Backend() action.Backend { return backend{Backend: s.records, accounts: s} }
+func (s *Service) Backend() action.Backend {
+	return backend{
+		Backend:  s.records,
+		accounts: s,
+	}
+}
 
 type backend struct {
 	action.Backend
 	accounts *Service
 }
 
-func (b backend) Create(ctx context.Context, _ string, data action.Object, rc *permission.RequestContext, reason *string) (action.Record, error) {
+func (b backend) Create(
+	ctx context.Context,
+	_ string,
+	data action.Object,
+	rc *permission.RequestContext,
+	reason *string,
+) (action.Record, error) {
 	return b.accounts.Create(ctx, rc, data, reason)
 }
 
-func (b backend) Update(ctx context.Context, _ string, id uuid.UUID, version int32, data action.Object, rc *permission.RequestContext, reason *string) (action.Record, error) {
+func (b backend) Update(
+	ctx context.Context,
+	_ string,
+	id uuid.UUID,
+	version int32,
+	data action.Object,
+	rc *permission.RequestContext,
+	reason *string,
+) (action.Record, error) {
 	return b.accounts.Update(ctx, rc, id, version, data, reason)
 }
 
-func (b backend) Transition(ctx context.Context, _ string, id uuid.UUID, verb string, version int32, data action.Object, rc *permission.RequestContext, reason *string) (action.Record, error) {
+func (b backend) Transition(
+	ctx context.Context,
+	_ string,
+	id uuid.UUID,
+	verb string,
+	version int32,
+	data action.Object,
+	rc *permission.RequestContext,
+	reason *string,
+) (action.Record, error) {
 	return b.accounts.Transition(ctx, rc, id, verb, version, data, reason)
 }

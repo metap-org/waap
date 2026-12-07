@@ -82,7 +82,13 @@ type ZoneDNSCheck struct {
 // It never gates activation. checked is what was looked at, for the answer.
 func (c Config) CheckRouting(hostname string) (routed bool, checked map[string]any) {
 	cname := c.dnsLookup(hostname, "CNAME")
-	return routesToEdge(cname, c.EdgeCNAMETarget), map[string]any{"cname": cname, "expectedTarget": c.EdgeCNAMETarget}
+	return routesToEdge(
+			cname,
+			c.EdgeCNAMETarget,
+		), map[string]any{
+			"cname":          cname,
+			"expectedTarget": c.EdgeCNAMETarget,
+		}
 }
 
 // routesToEdge reports whether one of the CNAME answers ends in the edge's target.
@@ -102,7 +108,10 @@ func hasSuffix(s, suffix string) bool {
 // CheckOwnership asks the outside world whether the domain's owner placed expectedToken where only
 // they could: a TXT record under _waf-verify, or a file served over HTTP. It reports what it
 // looked at either way, and refuses a method it does not know.
-func (c Config) CheckOwnership(ctx context.Context, method, apexDomain, host, expectedToken string) (bool, map[string]any, error) {
+func (c Config) CheckOwnership(
+	ctx context.Context,
+	method, apexDomain, host, expectedToken string,
+) (bool, map[string]any, error) {
 	checked := map[string]any{"method": method, "expectedToken": expectedToken}
 	switch method {
 	case model.VerificationMethodHTTPFile:

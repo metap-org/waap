@@ -71,7 +71,11 @@ func (rl *RateLimiter) Check(key string, threshold uint32, window time.Duration)
 
 	c, ok := s.entries[key]
 	if !ok {
-		c = &counter{windowStart: now, hits: 0, lastSeen: now}
+		c = &counter{
+			windowStart: now,
+			hits:        0,
+			lastSeen:    now,
+		}
 		s.entries[key] = c
 	}
 	if now.Sub(c.windowStart) >= window {

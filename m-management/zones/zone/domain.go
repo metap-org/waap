@@ -16,7 +16,11 @@ import (
 
 // assignDomain returns data with the zone's domain. domainId is create-only: a zone's domain never
 // changes once assigned.
-func (s *Service) assignDomain(ctx context.Context, who *permission.RequestContext, data action.Object) (action.Object, error) {
+func (s *Service) assignDomain(
+	ctx context.Context,
+	who *permission.RequestContext,
+	data action.Object,
+) (action.Object, error) {
 	hostname, _ := hostnameOf(data)
 	domainID, verified, err := s.domainFor(ctx, who, hostname)
 	if err != nil {
@@ -33,7 +37,11 @@ func (s *Service) assignDomain(ctx context.Context, who *permission.RequestConte
 // domainFor looks up (or lazily creates) the Domain row for hostname's apex and returns its id, plus
 // whether that domain is already verified (a new zone under it must start verified too: the verify
 // action only cascades onto zones that exist at the time).
-func (s *Service) domainFor(ctx context.Context, who *permission.RequestContext, hostname string) (uuid.UUID, bool, error) {
+func (s *Service) domainFor(
+	ctx context.Context,
+	who *permission.RequestContext,
+	hostname string,
+) (uuid.UUID, bool, error) {
 	apex := rules.ApexDomain(hostname)
 	existing, err := s.store.first(ctx, who, model.Domains, model.FieldApexDomain, apex)
 	if err != nil {

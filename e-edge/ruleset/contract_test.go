@@ -70,7 +70,10 @@ func TestContractZoneGoldenDecodesStrictly(t *testing.T) {
 	assert.Equal(t, "x-debug", *header.Param)
 
 	require.NotNil(t, z.Rules[3].RateLimit)
-	assert.Equal(t, RateLimit{Threshold: 100, WindowSeconds: 60}, *z.Rules[3].RateLimit)
+	assert.Equal(t, RateLimit{
+		Threshold:     100,
+		WindowSeconds: 60,
+	}, *z.Rules[3].RateLimit)
 }
 
 func TestContractGoldenUsesEveryActionFieldAndOpTheEdgeKnows(t *testing.T) {

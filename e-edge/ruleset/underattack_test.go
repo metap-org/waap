@@ -10,7 +10,11 @@ import (
 func TestUnderAttackAppliesUntilItEndsOnAnActiveZoneInEitherMode(t *testing.T) {
 	now := time.Now()
 	later, earlier := now.Add(time.Minute), now.Add(-time.Second)
-	on := CompiledZone{Status: "active", ProtectionMode: "monitor", UnderAttackUntil: &later}
+	on := CompiledZone{
+		Status:           "active",
+		ProtectionMode:   "monitor",
+		UnderAttackUntil: &later,
+	}
 	assert.True(t, on.UnderAttack(now), "monitor mode does not switch it off")
 	assert.False(t, on.UnderAttack(later), "over at its end time, with no new rule-set")
 

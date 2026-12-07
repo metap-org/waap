@@ -120,11 +120,31 @@ type MatchExpr struct {
 	Not       *MatchExpr
 }
 
-func Always() MatchExpr                   { return MatchExpr{Kind: MatchAlways} }
-func PredicateExpr(p Predicate) MatchExpr { return MatchExpr{Kind: MatchPredicate, Predicate: &p} }
-func All(children []MatchExpr) MatchExpr  { return MatchExpr{Kind: MatchAll, Children: children} }
-func Any(children []MatchExpr) MatchExpr  { return MatchExpr{Kind: MatchAny, Children: children} }
-func Not(inner MatchExpr) MatchExpr       { return MatchExpr{Kind: MatchNot, Not: &inner} }
+func Always() MatchExpr { return MatchExpr{Kind: MatchAlways} }
+func PredicateExpr(p Predicate) MatchExpr {
+	return MatchExpr{
+		Kind:      MatchPredicate,
+		Predicate: &p,
+	}
+}
+func All(children []MatchExpr) MatchExpr {
+	return MatchExpr{
+		Kind:     MatchAll,
+		Children: children,
+	}
+}
+func Any(children []MatchExpr) MatchExpr {
+	return MatchExpr{
+		Kind:     MatchAny,
+		Children: children,
+	}
+}
+func Not(inner MatchExpr) MatchExpr {
+	return MatchExpr{
+		Kind: MatchNot,
+		Not:  &inner,
+	}
+}
 
 // MarshalJSON mirrors serde's default externally-tagged enum representation, which is the
 // actual wire contract edge-plane (still Rust, unported) reads from Redis: a unit variant

@@ -19,14 +19,21 @@ import (
 //
 // waf.security_events is deliberately not checked: it is an append-only log in the Analytics plane,
 // and a deleted zone's history ageing out by TTL is correct, not an orphan.
-func (s *Service) refuseIfReferenced(ctx context.Context, who *permission.RequestContext, zoneID uuid.UUID) error {
+func (s *Service) refuseIfReferenced(
+	ctx context.Context,
+	who *permission.RequestContext,
+	zoneID uuid.UUID,
+) error {
 	for _, entity := range []string{model.ScanJobs, model.Incidents} {
 		found, err := s.store.first(ctx, who, entity, model.FieldZoneID, zoneID.String())
 		if err != nil {
 			return err
 		}
 		if found != nil {
-			return action.Conflict(errcode.RecordReferenced, fmt.Sprintf("This zone is still referenced by %q and cannot be deleted.", entity))
+			return action.Conflict(
+				errcode.RecordReferenced,
+				fmt.Sprintf("This zone is still referenced by %q and cannot be deleted.", entity),
+			)
 		}
 	}
 	return nil

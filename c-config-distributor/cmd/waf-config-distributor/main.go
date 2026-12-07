@@ -58,7 +58,13 @@ func main() {
 	// Fails boot if it can't log in — unlike cron-scheduler, which degrades because some of its
 	// job types need no credential. Here every single thing this process does needs management-plane,
 	// so starting up without a session would just be a process that logs errors forever.
-	token, err := httpx.StartServiceTokenSource(bg, httpClient, cfg.LoginURL, cfg.ServiceEmail, cfg.ServicePassword)
+	token, err := httpx.StartServiceTokenSource(
+		bg,
+		httpClient,
+		cfg.LoginURL,
+		cfg.ServiceEmail,
+		cfg.ServicePassword,
+	)
 	if err != nil {
 		slog.Error("logging into management-plane", standard.LogError, err)
 		os.Exit(1)
@@ -87,8 +93,10 @@ func main() {
 
 	queue := make(chan ingest.EdgeEvent, 10_000)
 	ingestState := &ingest.State{
-		Queue: queue, Distributor: distributor,
-		MaxRequestEvents: cfg.IngestMaxRequestEvents, IngestToken: cfg.IngestToken,
+		Queue:            queue,
+		Distributor:      distributor,
+		MaxRequestEvents: cfg.IngestMaxRequestEvents,
+		IngestToken:      cfg.IngestToken,
 	}
 
 	// One shutdown signal, three listeners.
@@ -119,7 +127,11 @@ func main() {
 
 	slog.Info("waf-config-distributor starting", "addr", cfg.Addr(), "zones_url", cfg.ZonesURL,
 		"redis", cfg.RedisURL, "resync_seconds", cfg.ResyncInterval.Seconds())
-	if err := httpx.Serve(cfg.Addr(), ingest.Router(ingestState)); err != nil && err != http.ErrServerClosed {
+	if err := httpx.Serve(
+		cfg.Addr(),
+		ingest.Router(ingestState),
+	); err != nil &&
+		err != http.ErrServerClosed {
 		slog.Error("waf-config-distributor exited with an error", standard.LogError, err)
 	}
 

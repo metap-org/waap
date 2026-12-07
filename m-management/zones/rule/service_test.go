@@ -26,7 +26,12 @@ func newRules(t *testing.T) (*Service, *actionmock.Backend) {
 }
 
 func testRC() *permission.RequestContext {
-	return &permission.RequestContext{TenantID: uuid.NewString(), UserID: uuid.NewString(), Roles: []string{"admin"}, HasRoles: true}
+	return &permission.RequestContext{
+		TenantID: uuid.NewString(),
+		UserID:   uuid.NewString(),
+		Roles:    []string{"admin"},
+		HasRoles: true,
+	}
 }
 
 func obj(t *testing.T, pairs map[string]any) action.Object {
@@ -72,7 +77,15 @@ func TestInvalidIPAccessListValueIsRejectedBeforeReachingCrud(t *testing.T) {
 	assert.EqualValues(t, 422, se.Status)
 	assert.Equal(t, []string{"not a valid IP address or CIDR"}, se.FieldErrors["value"])
 
-	_, err = s.Update(context.Background(), "waf.ip_access_lists", testRC(), uuid.New(), 1, data, nil)
+	_, err = s.Update(
+		context.Background(),
+		"waf.ip_access_lists",
+		testRC(),
+		uuid.New(),
+		1,
+		data,
+		nil,
+	)
 	se, ok = action.AsError(err)
 	require.True(t, ok, "got %v", err)
 	assert.EqualValues(t, 422, se.Status)
@@ -83,7 +96,9 @@ func TestValidIPAccessListValuePassesThroughUnchanged(t *testing.T) {
 	rc := testRC()
 	data := obj(t, map[string]any{"value": "10.0.0.0/8"})
 	// A record with no zone is global, so change control looks at every account.
-	inner.EXPECT().List(mock.Anything, "waf.accounts", mock.Anything, mock.Anything).Return(action.ListResult{}, nil)
+	inner.EXPECT().
+		List(mock.Anything, "waf.accounts", mock.Anything, mock.Anything).
+		Return(action.ListResult{}, nil)
 	inner.EXPECT().Create(mock.Anything, "waf.ip_access_lists", data, rc, (*string)(nil)).
 		Return(action.Record{ID: uuid.New()}, nil)
 
@@ -95,8 +110,12 @@ func TestGlobalDdosPolicyIsWrittenAsSent(t *testing.T) {
 	s, inner := newRules(t)
 	rc := testRC()
 	data := obj(t, map[string]any{"threshold": 100})
-	inner.EXPECT().List(mock.Anything, "waf.accounts", mock.Anything, mock.Anything).Return(action.ListResult{}, nil)
-	inner.EXPECT().Create(mock.Anything, "waf.ddos_policies", data, rc, (*string)(nil)).Return(action.Record{ID: uuid.New()}, nil)
+	inner.EXPECT().
+		List(mock.Anything, "waf.accounts", mock.Anything, mock.Anything).
+		Return(action.ListResult{}, nil)
+	inner.EXPECT().
+		Create(mock.Anything, "waf.ddos_policies", data, rc, (*string)(nil)).
+		Return(action.Record{ID: uuid.New()}, nil)
 
 	_, err := s.Create(context.Background(), "waf.ddos_policies", rc, data, nil)
 	require.NoError(t, err)
@@ -108,7 +127,14 @@ func TestRuleAccountIsTheZonesNotTheClients(t *testing.T) {
 	rc := testRC()
 	zoneID, zoneAccount, forged := uuid.New(), uuid.New(), uuid.New()
 	rule := func() action.Object {
-		return obj(t, map[string]any{"zoneId": zoneID.String(), "accountId": forged.String(), "action": "block"})
+		return obj(
+			t,
+			map[string]any{
+				"zoneId":    zoneID.String(),
+				"accountId": forged.String(),
+				"action":    "block",
+			},
+		)
 	}
 	// A change request being published skips change control, and no version is kept: only the account is under test.
 	ctx := guard.Publishing(versions.WithoutVersions(context.Background()))
@@ -131,7 +157,8 @@ func TestRuleAccountIsTheZonesNotTheClients(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			s, inner := newRules(t)
 			inner.EXPECT().Get(mock.Anything, "waf.zones", zoneID, rc).Return(c.zone, c.err)
-			inner.EXPECT().Create(mock.Anything, "waf.firewall_rules", mock.MatchedBy(c.expect), rc, (*string)(nil)).
+			inner.EXPECT().
+				Create(mock.Anything, "waf.firewall_rules", mock.MatchedBy(c.expect), rc, (*string)(nil)).
 				Return(action.Record{ID: uuid.New()}, nil)
 			_, err := s.Create(ctx, "waf.firewall_rules", rc, rule(), nil)
 			require.NoError(t, err)

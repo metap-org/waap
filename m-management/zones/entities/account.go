@@ -30,9 +30,16 @@ func AccountEntity() metadata.EntityDefinition {
 		Fields: []metadata.EntityField{
 			name,
 			slug,
-			metadata.EnumField(model.FieldStatus, "Status", model.AccountActive, model.AccountClosed).Index(),
+			metadata.EnumField(model.FieldStatus, "Status", model.AccountActive, model.AccountClosed).
+				Index(),
 			// Whether changes to the policy of this account's zones need a change request (guard/changecontrol.go).
-			metadata.EnumField(model.FieldChangeControl, "Change control", model.ChangeControlOff, model.ChangeControlReview, model.ChangeControlFourEyes),
+			metadata.EnumField(
+				model.FieldChangeControl,
+				"Change control",
+				model.ChangeControlOff,
+				model.ChangeControlReview,
+				model.ChangeControlFourEyes,
+			),
 		},
 		ListViews: []metadata.EntityListView{{
 			Name: "default", Label: "Default",
@@ -43,9 +50,16 @@ func AccountEntity() metadata.EntityDefinition {
 			MaxLimit:       model.DefaultMaxListLimit,
 		}},
 		Workflow: &metadata.EntityWorkflow{
-			StateField: model.FieldStatus, InitialState: model.AccountActive, TerminalStates: []string{model.AccountClosed},
+			StateField:     model.FieldStatus,
+			InitialState:   model.AccountActive,
+			TerminalStates: []string{model.AccountClosed},
 			Transitions: []metadata.WorkflowTransition{
-				metadata.Transition(model.AccountClose, model.AccountActive, model.AccountClosed, "Close"),
+				metadata.Transition(
+					model.AccountClose,
+					model.AccountActive,
+					model.AccountClosed,
+					"Close",
+				),
 			},
 		},
 		Scopes: []permission.ScopeBinding{metadata.ScopeSelf(model.ScopeAccount)},

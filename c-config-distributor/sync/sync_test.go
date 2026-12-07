@@ -21,12 +21,19 @@ func record(id string, fields map[string]any) management.Record {
 		b, _ := json.Marshal(v)
 		data[k] = b
 	}
-	return management.Record{ID: id, Data: data}
+	return management.Record{
+		ID:   id,
+		Data: data,
+	}
 }
 
 func zone(status, hostname string) *management.Record {
 	z := record("z1", map[string]any{
-		"status": status, "hostname": hostname, "originAddress": "http://origin", "protectionMode": "enforce", "configVersion": 3,
+		"status":         status,
+		"hostname":       hostname,
+		"originAddress":  "http://origin",
+		"protectionMode": "enforce",
+		"configVersion":  3,
 	})
 	return &z
 }
@@ -44,7 +51,8 @@ func TestActiveZoneIsCompiledAndPublished(t *testing.T) {
 	src.EXPECT().Zone(mock.Anything, "z1").Return(zone("active", "shop.example.com"), nil)
 	expectNoChildren(src)
 	sink.EXPECT().Publish(mock.Anything, mock.MatchedBy(func(z ruleset.CompiledZone) bool {
-		return z.Hostname == "shop.example.com" && z.TenantID == "t1" && z.SchemaVersion == ruleset.RulesetSchemaVersion
+		return z.Hostname == "shop.example.com" && z.TenantID == "t1" &&
+			z.SchemaVersion == ruleset.RulesetSchemaVersion
 	})).Return(nil)
 
 	require.NoError(t, Zone(context.Background(), src, sink, "z1", "t1", nil))

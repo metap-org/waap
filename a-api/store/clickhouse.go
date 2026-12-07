@@ -67,7 +67,10 @@ func Open(ctx context.Context, dsn, database string) (*ClickHouse, error) {
 	if err := conn.Ping(ctx); err != nil {
 		return nil, fmt.Errorf("connecting to ClickHouse: %w", err)
 	}
-	return &ClickHouse{conn: conn, table: database + ".security_events"}, nil
+	return &ClickHouse{
+		conn:  conn,
+		table: database + ".security_events",
+	}, nil
 }
 
 func (c *ClickHouse) Close() error { return c.conn.Close() }
@@ -167,7 +170,11 @@ func (c *ClickHouse) Get(ctx context.Context, s scope.Scope, id uuid.UUID) (even
 
 // Aggregate returns rows shaped like metap's aggregate output: {"bucket"?, "group"?, <metric>...},
 // bucket as an RFC 3339 string, every metric a float.
-func (c *ClickHouse) Aggregate(ctx context.Context, s scope.Scope, q events.AggregateQuery) ([]map[string]any, error) {
+func (c *ClickHouse) Aggregate(
+	ctx context.Context,
+	s scope.Scope,
+	q events.AggregateQuery,
+) ([]map[string]any, error) {
 	plan, err := events.PlanAggregate(c.table, s, q)
 	if err != nil {
 		return nil, err

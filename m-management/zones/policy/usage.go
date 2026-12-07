@@ -35,13 +35,22 @@ type UsageIn struct {
 
 // Usage is the plan the billing domain resolves for the account plus its zone count. With no plan
 // lookup, or when it fails, the plan part is empty (nothing enforced) and the page says so.
-func Usage(ctx context.Context, backend action.Backend, plans billing.PlanLookup, rc *permission.RequestContext, in UsageIn) (UsageView, error) {
+func Usage(
+	ctx context.Context,
+	backend action.Backend,
+	plans billing.PlanLookup,
+	rc *permission.RequestContext,
+	in UsageIn,
+) (UsageView, error) {
 	account, err := accountFor(ctx, backend, rc, in.AccountID)
 	if err != nil {
 		return UsageView{}, err
 	}
 	var filters [][2]string
-	view := UsageView{Operator: rc.IsAdmin(), Plans: []billing.Plan{}}
+	view := UsageView{
+		Operator: rc.IsAdmin(),
+		Plans:    []billing.Plan{},
+	}
 	if account != uuid.Nil {
 		filters = [][2]string{{model.FieldAccountID, account.String()}}
 		view.AccountID = account.String()
@@ -56,7 +65,13 @@ func Usage(ctx context.Context, backend action.Backend, plans billing.PlanLookup
 	}
 	res, err := plans.Resolve(ctx, account)
 	if err != nil {
-		slog.Warn("plan usage without a plan: plans could not be resolved", "account", account, "error", err)
+		slog.Warn(
+			"plan usage without a plan: plans could not be resolved",
+			"account",
+			account,
+			"error",
+			err,
+		)
 		return view, nil
 	}
 	view.Enforced, view.Plan = res.Enforced, res.Plan
@@ -68,7 +83,12 @@ func Usage(ctx context.Context, backend action.Backend, plans billing.PlanLookup
 
 // accountFor is the account a plan page is about: the one named; else the only account the caller
 // holds an admin role in; else the default account (uuid.Nil when it does not exist yet).
-func accountFor(ctx context.Context, backend action.Backend, rc *permission.RequestContext, named string) (uuid.UUID, error) {
+func accountFor(
+	ctx context.Context,
+	backend action.Backend,
+	rc *permission.RequestContext,
+	named string,
+) (uuid.UUID, error) {
 	if named != "" {
 		return uuid.Parse(named)
 	}
@@ -81,7 +101,10 @@ func accountFor(ctx context.Context, backend action.Backend, rc *permission.Requ
 	if len(mine) == 1 {
 		return uuid.Parse(mine[0])
 	}
-	res, err := backend.List(ctx, model.Accounts, query.ListInput{Limit: jx.ExistenceLimit, Filters: [][2]string{{model.FieldSlug, model.DefaultAccountSlug}}}, rc)
+	res, err := backend.List(ctx, model.Accounts, query.ListInput{
+		Limit:   jx.ExistenceLimit,
+		Filters: [][2]string{{model.FieldSlug, model.DefaultAccountSlug}},
+	}, rc)
 	if err != nil || len(res.Data) == 0 {
 		return uuid.Nil, nil
 	}

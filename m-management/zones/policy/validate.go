@@ -67,7 +67,13 @@ func expiredAt(raw json.RawMessage, now time.Time) bool {
 func checkSnapshot(snap versions.Snapshot, now time.Time) ValidationReport {
 	var out []Finding
 	add := func(sev, code, entity, id, subject string) {
-		out = append(out, Finding{Severity: sev, Code: code, Entity: entity, ID: id, Subject: subject})
+		out = append(out, Finding{
+			Severity: sev,
+			Code:     code,
+			Entity:   entity,
+			ID:       id,
+			Subject:  subject,
+		})
 	}
 	name := func(d action.Object) string { s, _ := jx.AsString(d[model.FieldName]); return s }
 
@@ -75,7 +81,8 @@ func checkSnapshot(snap versions.Snapshot, now time.Time) ValidationReport {
 	priorities := map[float64][]versions.SnapshotItem{}
 	for _, r := range snap[model.FirewallRules] {
 		subject := name(r.Data)
-		if cond, ok := r.Data[model.FieldMatchCondition]; !ok || !rules.IsValidMatchCondition(cond) {
+		if cond, ok := r.Data[model.FieldMatchCondition]; !ok ||
+			!rules.IsValidMatchCondition(cond) {
 			add(SeverityError, "ruleConditionInvalid", model.FirewallRules, r.ID, subject)
 			continue
 		}
@@ -89,7 +96,13 @@ func checkSnapshot(snap versions.Snapshot, now time.Time) ValidationReport {
 		live++
 		if rt, _ := jx.AsString(r.Data[model.FieldRuleType]); rt == "rateLimit" {
 			if n, ok := jx.AsFloat(r.Data[model.FieldRateLimitThreshold]); !ok || n < 1 {
-				add(SeverityWarning, "rateLimitThresholdMissing", model.FirewallRules, r.ID, subject)
+				add(
+					SeverityWarning,
+					"rateLimitThresholdMissing",
+					model.FirewallRules,
+					r.ID,
+					subject,
+				)
 			}
 		}
 		if p, ok := jx.AsFloat(r.Data[model.FieldPriority]); ok {
@@ -108,7 +121,13 @@ func checkSnapshot(snap versions.Snapshot, now time.Time) ValidationReport {
 			for _, r := range group {
 				names = append(names, name(r.Data))
 			}
-			add(SeverityWarning, "rulePriorityShared", model.FirewallRules, group[0].ID, strings.Join(names, ", "))
+			add(
+				SeverityWarning,
+				"rulePriorityShared",
+				model.FirewallRules,
+				group[0].ID,
+				strings.Join(names, ", "),
+			)
 		}
 	}
 
@@ -157,11 +176,21 @@ func checkSnapshot(snap versions.Snapshot, now time.Time) ValidationReport {
 	if out == nil {
 		out = []Finding{}
 	}
-	return ValidationReport{Findings: out, Errors: errs, Rules: live, Entries: entries}
+	return ValidationReport{
+		Findings: out,
+		Errors:   errs,
+		Rules:    live,
+		Entries:  entries,
+	}
 }
 
 // Validate reads the zone's records as rc sees them and checks them.
-func Validate(ctx context.Context, backend action.Backend, zoneID uuid.UUID, rc *permission.RequestContext) (ValidationReport, error) {
+func Validate(
+	ctx context.Context,
+	backend action.Backend,
+	zoneID uuid.UUID,
+	rc *permission.RequestContext,
+) (ValidationReport, error) {
 	snap, _, err := versions.ReadZoneState(ctx, backend, zoneID, rc)
 	if err != nil {
 		return ValidationReport{}, err
@@ -169,7 +198,10 @@ func Validate(ctx context.Context, backend action.Backend, zoneID uuid.UUID, rc 
 	report := checkSnapshot(snap, time.Now())
 	if zoneID == uuid.Nil {
 		// "Nothing protects this" is a statement about a zone, not about the global records.
-		report.Findings = slices.DeleteFunc(report.Findings, func(f Finding) bool { return f.Code == "noProtection" })
+		report.Findings = slices.DeleteFunc(
+			report.Findings,
+			func(f Finding) bool { return f.Code == "noProtection" },
+		)
 	}
 	return report, nil
 }

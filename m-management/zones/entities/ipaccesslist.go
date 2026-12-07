@@ -32,7 +32,9 @@ func IPAccessListEntity() metadata.EntityDefinition {
 			// validateIPAccessList. Bulk-add in the portal creates N rows client-side rather
 			// than this field taking a list.
 			metadata.NewField(model.FieldValue, "IP / CIDR", metadata.KindString).Require(),
-			metadata.NewField(model.FieldEnabled, "Enabled", metadata.KindBoolean).Index().WithWidget(metadata.WidgetSwitch),
+			metadata.NewField(model.FieldEnabled, "Enabled", metadata.KindBoolean).
+				Index().
+				WithWidget(metadata.WidgetSwitch),
 			// A temporary entry (an incident mitigation): the control plane stops compiling it
 			// once this time has passed, so it lapses on its own at the next resync. Empty means
 			// permanent.
@@ -47,7 +49,10 @@ func IPAccessListEntity() metadata.EntityDefinition {
 			MaxLimit: model.LargeMaxListLimit,
 		}},
 		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
-		Audit:  &metadata.EntityAuditConfig{Enabled: true, Parent: model.FieldZoneID},
+		Audit: &metadata.EntityAuditConfig{
+			Enabled: true,
+			Parent:  model.FieldZoneID,
+		},
 	}
 }
 

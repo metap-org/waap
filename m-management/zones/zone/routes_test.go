@@ -16,7 +16,14 @@ import (
 // The endpoints of waf.zones: every one behind a sign-in, and every declared action listed.
 func TestEveryZoneEndpointIsListedAndNeedsASignIn(t *testing.T) {
 	r := router.New()
-	Routes(netcheck.Config{}, func(*web.State) billing.PlanLookup { return nil }, func(*web.State) *guard.Backend { return nil })(r, &web.State{})
+	Routes(
+		netcheck.Config{},
+		func(*web.State) billing.PlanLookup { return nil },
+		func(*web.State) *guard.Backend { return nil },
+	)(
+		r,
+		&web.State{},
+	)
 	assert.Empty(t, web.RoutesWithoutOneAccessRule(r))
 
 	got := map[string]bool{}

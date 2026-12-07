@@ -20,10 +20,14 @@ const (
 )
 
 var (
-	uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
-	jwtRe  = regexp.MustCompile(`eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*`)
+	uuidRe = regexp.MustCompile(
+		`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`,
+	)
+	jwtRe = regexp.MustCompile(`eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*`)
 	// keyRe: API keys that announce themselves by prefix.
-	keyRe  = regexp.MustCompile(`^(sk_|sk-|pk_|rk_|ghp_|gho_|ghs_|github_pat_|glpat-|xox[abprs]-|AKIA|AIza)[A-Za-z0-9_-]{8,}`)
+	keyRe = regexp.MustCompile(
+		`^(sk_|sk-|pk_|rk_|ghp_|gho_|ghs_|github_pat_|glpat-|xox[abprs]-|AKIA|AIza)[A-Za-z0-9_-]{8,}`,
+	)
 	dateRe = regexp.MustCompile(`^\d{4}[-.]\d{2}[-.]\d{2}$`)
 	// numberRe: digits with the separators people write phone, identity, account and card numbers with.
 	numberRe = regexp.MustCompile(`^\+?[0-9][0-9 .-]*$`)

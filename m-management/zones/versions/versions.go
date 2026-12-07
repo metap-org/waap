@@ -53,7 +53,12 @@ type Snapshot map[string][]SnapshotItem
 // ReadZoneState lists everything a zone's snapshot holds, as rc may see it, plus each record's
 // lock version so a restore can update it. uuid.Nil reads the global records, those with no
 // zone.
-func ReadZoneState(ctx context.Context, backend action.Backend, zoneID uuid.UUID, rc *permission.RequestContext) (Snapshot, map[string]int32, error) {
+func ReadZoneState(
+	ctx context.Context,
+	backend action.Backend,
+	zoneID uuid.UUID,
+	rc *permission.RequestContext,
+) (Snapshot, map[string]int32, error) {
 	snap := Snapshot{}
 	versions := map[string]int32{}
 	zone := ""
@@ -64,7 +69,8 @@ func ReadZoneState(ctx context.Context, backend action.Backend, zoneID uuid.UUID
 		items := []SnapshotItem{}
 		for offset := int64(0); ; offset += SnapshotPage {
 			page, err := backend.List(ctx, entity, query.ListInput{
-				Limit: SnapshotPage, Offset: offset,
+				Limit:  SnapshotPage,
+				Offset: offset,
 				// An empty value filters for "no zone".
 				Filters: [][2]string{{model.FieldZoneID, zone}},
 			}, rc)
@@ -72,7 +78,10 @@ func ReadZoneState(ctx context.Context, backend action.Backend, zoneID uuid.UUID
 				return nil, nil, err
 			}
 			for _, r := range page.Data {
-				items = append(items, SnapshotItem{ID: r.ID.String(), Data: r.Data})
+				items = append(items, SnapshotItem{
+					ID:   r.ID.String(),
+					Data: r.Data,
+				})
 				versions[r.ID.String()] = r.Version
 			}
 			if int64(len(page.Data)) < SnapshotPage {
@@ -105,10 +114,16 @@ func AsAdmin(rc *permission.RequestContext) *permission.RequestContext {
 }
 
 // latestVersion returns the zone's newest version row, or nil when it has none.
-func latestVersion(ctx context.Context, backend action.Backend, zoneID uuid.UUID, rc *permission.RequestContext) (*action.Record, error) {
+func latestVersion(
+	ctx context.Context,
+	backend action.Backend,
+	zoneID uuid.UUID,
+	rc *permission.RequestContext,
+) (*action.Record, error) {
 	sortExpr := "-" + model.FieldVersion
 	page, err := backend.List(ctx, model.PolicyVersions, query.ListInput{
-		Limit: jx.ExistenceLimit, Sort: &sortExpr,
+		Limit:   jx.ExistenceLimit,
+		Sort:    &sortExpr,
 		Filters: [][2]string{{model.FieldZoneID, zoneID.String()}},
 	}, AsAdmin(rc))
 	if err != nil || len(page.Data) == 0 {
@@ -131,7 +146,12 @@ type Note struct {
 
 // Published is the note of the version a change request produced.
 func Published(summary, changeRequestID, approvedBy string) Note {
-	return Note{source: versionSourceChange, summary: summary, changeRequestID: changeRequestID, approvedBy: approvedBy}
+	return Note{
+		source:          versionSourceChange,
+		summary:         summary,
+		changeRequestID: changeRequestID,
+		approvedBy:      approvedBy,
+	}
 }
 
 // Hash identifies a snapshot's content.
@@ -139,7 +159,13 @@ func Hash(snap Snapshot) (string, error) { return hashSnapshot(snap) }
 
 // RecordVersion snapshots the zone as rc sees it and stores it as the next version. It returns the
 // version number, or 0 when nothing was recorded because the content has not changed.
-func RecordVersion(ctx context.Context, backend action.Backend, zoneID uuid.UUID, rc *permission.RequestContext, note Note) (int, error) {
+func RecordVersion(
+	ctx context.Context,
+	backend action.Backend,
+	zoneID uuid.UUID,
+	rc *permission.RequestContext,
+	note Note,
+) (int, error) {
 	snap, _, err := ReadZoneState(ctx, backend, zoneID, rc)
 	if err != nil {
 		return 0, err
@@ -229,7 +255,12 @@ func IsVersioned(entity string) bool {
 
 // EnsureBaseline records the zone as it is before its first tracked change, so version 1 is what
 // the customer had and the change that follows is version 2. Best effort, like RecordChange.
-func EnsureBaseline(ctx context.Context, backend action.Backend, zoneID uuid.UUID, rc *permission.RequestContext) {
+func EnsureBaseline(
+	ctx context.Context,
+	backend action.Backend,
+	zoneID uuid.UUID,
+	rc *permission.RequestContext,
+) {
 	if zoneID == uuid.Nil || versionsOff(ctx) {
 		return
 	}
@@ -240,18 +271,30 @@ func EnsureBaseline(ctx context.Context, backend action.Backend, zoneID uuid.UUI
 		}
 		return
 	}
-	if _, err := RecordVersion(ctx, backend, zoneID, rc, Note{source: versionSourceBaseline, summary: "State before the first tracked change"}); err != nil {
+	if _, err := RecordVersion(ctx, backend, zoneID, rc, Note{
+		source:  versionSourceBaseline,
+		summary: "State before the first tracked change",
+	}); err != nil {
 		slog.Warn("policy version baseline failed", "zone", zoneID, "error", err)
 	}
 }
 
 // RecordChange snapshots the zone after a rule change. A failure here is logged, not returned: the
 // change itself already happened and refusing it now would only hide that.
-func RecordChange(ctx context.Context, backend action.Backend, zoneID uuid.UUID, rc *permission.RequestContext, verb, entity string) {
+func RecordChange(
+	ctx context.Context,
+	backend action.Backend,
+	zoneID uuid.UUID,
+	rc *permission.RequestContext,
+	verb, entity string,
+) {
 	if zoneID == uuid.Nil || versionsOff(ctx) {
 		return
 	}
-	if _, err := RecordVersion(ctx, backend, zoneID, rc, Note{source: versionSourceChange, summary: verb + " " + entityLabel(entity)}); err != nil {
+	if _, err := RecordVersion(ctx, backend, zoneID, rc, Note{
+		source:  versionSourceChange,
+		summary: verb + " " + entityLabel(entity),
+	}); err != nil {
 		slog.Warn("policy version not recorded", "zone", zoneID, "error", err)
 	}
 }
@@ -284,7 +327,12 @@ type RollbackResult struct {
 // so a failure part-way leaves the zone as it was; called on its own it is not atomic, and a partial
 // restore is completed by the next rollback to the same version. Then it records a new version so the
 // history shows the rollback.
-func RollbackToVersion(ctx context.Context, backend action.Backend, versionID uuid.UUID, rc *permission.RequestContext) (RollbackResult, error) {
+func RollbackToVersion(
+	ctx context.Context,
+	backend action.Backend,
+	versionID uuid.UUID,
+	rc *permission.RequestContext,
+) (RollbackResult, error) {
 	var out RollbackResult
 	got, err := backend.Get(ctx, model.PolicyVersions, versionID, rc)
 	if err != nil {
@@ -296,7 +344,11 @@ func RollbackToVersion(ctx context.Context, backend action.Backend, versionID uu
 	}
 	var target Snapshot
 	if err := json.Unmarshal(got.Record.Data[model.FieldSnapshot], &target); err != nil {
-		return out, action.NewError(500, errcode.ValidationFailed, "Version snapshot is unreadable.")
+		return out, action.NewError(
+			500,
+			errcode.ValidationFailed,
+			"Version snapshot is unreadable.",
+		)
 	}
 	n, _ := jx.AsFloat(got.Record.Data[model.FieldVersion])
 	out.RestoredVersion = int(n)
@@ -337,7 +389,15 @@ func RollbackToVersion(ctx context.Context, backend action.Backend, versionID uu
 				continue
 			}
 			id, _ := uuid.Parse(it.ID)
-			if _, err := backend.Update(ctx, entity, id, lockVersions[it.ID], it.Data, rc, nil); err != nil {
+			if _, err := backend.Update(
+				ctx,
+				entity,
+				id,
+				lockVersions[it.ID],
+				it.Data,
+				rc,
+				nil,
+			); err != nil {
 				return out, err
 			}
 			out.Updated++
@@ -347,8 +407,10 @@ func RollbackToVersion(ctx context.Context, backend action.Backend, versionID uu
 		return out, err
 	}
 	next, err := RecordVersion(ctx, backend, zoneID, rc, Note{
-		source: versionSourceRollback, restoredFrom: out.RestoredVersion, force: true,
-		summary: fmt.Sprintf("Rolled back to version %d", out.RestoredVersion),
+		source:       versionSourceRollback,
+		restoredFrom: out.RestoredVersion,
+		force:        true,
+		summary:      fmt.Sprintf("Rolled back to version %d", out.RestoredVersion),
 	})
 	if err != nil {
 		return out, err
@@ -365,10 +427,18 @@ func sameJSON(a, b action.Object) bool {
 
 // SyncHasConfig is syncConfigState over a backend: Zone.hasConfig mirrors whether the zone has any
 // DDoS policy or firewall rule, which a restore can flip either way.
-func SyncHasConfig(ctx context.Context, backend action.Backend, zoneID uuid.UUID, rc *permission.RequestContext) error {
+func SyncHasConfig(
+	ctx context.Context,
+	backend action.Backend,
+	zoneID uuid.UUID,
+	rc *permission.RequestContext,
+) error {
 	has := false
 	for _, entity := range []string{model.DdosPolicies, model.FirewallRules} {
-		page, err := backend.List(ctx, entity, query.ListInput{Limit: jx.ExistenceLimit, Filters: [][2]string{{model.FieldZoneID, zoneID.String()}}}, rc)
+		page, err := backend.List(ctx, entity, query.ListInput{
+			Limit:   jx.ExistenceLimit,
+			Filters: [][2]string{{model.FieldZoneID, zoneID.String()}},
+		}, rc)
 		if err != nil {
 			return err
 		}
@@ -381,7 +451,15 @@ func SyncHasConfig(ctx context.Context, backend action.Backend, zoneID uuid.UUID
 	if current, _ := jx.AsBool(zone.Record.Data[model.FieldHasConfig]); current == has {
 		return nil
 	}
-	_, err = backend.Update(ctx, model.Zones, zoneID, zone.Record.Version, action.Object{model.FieldHasConfig: jx.Bool(has)}, rc, nil)
+	_, err = backend.Update(
+		ctx,
+		model.Zones,
+		zoneID,
+		zone.Record.Version,
+		action.Object{model.FieldHasConfig: jx.Bool(has)},
+		rc,
+		nil,
+	)
 	return err
 }
 

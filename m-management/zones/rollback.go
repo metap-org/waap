@@ -23,7 +23,11 @@ type Rollbacks struct {
 // Rollback makes the zone's rules, DDoS policies and IP lists equal to a version's snapshot. The
 // whole restore is one step, so a failure part-way leaves the zone as it was instead of half
 // restored, and the rollback's own version is recorded with it.
-func (s Rollbacks) Rollback(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (versions.RollbackResult, error) {
+func (s Rollbacks) Rollback(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+) (versions.RollbackResult, error) {
 	// 1. Under change control a rollback needs no approval only because its target was approved before.
 	// (RollbackToVersion reads the version as the caller itself, so a version they may not read fails there.)
 	if err := s.requireApprovedTarget(ctx, id, who); err != nil {
@@ -48,7 +52,11 @@ func (s Rollbacks) Rollback(ctx context.Context, who *permission.RequestContext,
 
 // requireApprovedTarget: under change control a rollback needs no approval only because its target
 // was approved before (BR-40).
-func (s Rollbacks) requireApprovedTarget(ctx context.Context, id uuid.UUID, who *permission.RequestContext) error {
+func (s Rollbacks) requireApprovedTarget(
+	ctx context.Context,
+	id uuid.UUID,
+	who *permission.RequestContext,
+) error {
 	target, err := s.Records.Get(ctx, model.PolicyVersions, id, who)
 	if err != nil {
 		return err
@@ -62,5 +70,8 @@ func (s Rollbacks) requireApprovedTarget(ctx context.Context, id uuid.UUID, who 
 	if err != nil || approved {
 		return err
 	}
-	return action.Conflict(model.ErrRollbackNotApproved, "This zone's account requires approval, and this version never had it. Propose the change you want as a change request.")
+	return action.Conflict(
+		model.ErrRollbackNotApproved,
+		"This zone's account requires approval, and this version never had it. Propose the change you want as a change request.",
+	)
 }

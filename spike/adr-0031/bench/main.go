@@ -42,8 +42,16 @@ func main() {
 	idle := flag.Int("idle", 0, "open this many idle keep-alive connections first and hold them")
 	flag.Parse()
 
-	tr := &http.Transport{MaxIdleConns: *conns, MaxIdleConnsPerHost: *conns, MaxConnsPerHost: *conns, DisableCompression: true}
-	cl := &http.Client{Transport: tr, Timeout: 10 * time.Second}
+	tr := &http.Transport{
+		MaxIdleConns:        *conns,
+		MaxIdleConnsPerHost: *conns,
+		MaxConnsPerHost:     *conns,
+		DisableCompression:  true,
+	}
+	cl := &http.Client{
+		Transport: tr,
+		Timeout:   10 * time.Second,
+	}
 	_ = idle
 
 	var mu sync.Mutex
@@ -127,8 +135,22 @@ func main() {
 	}
 	sort.Slice(lats, func(i, j int) bool { return lats[i] < lats[j] })
 	f := func(d time.Duration) string { return fmt.Sprintf("%.2fms", float64(d.Microseconds())/1000) }
-	fmt.Printf("sent=%d errors=%d codes=%v elapsed=%.1fs achieved=%.0f rps\n", sent.Load(), errs, codes, elapsed.Seconds(), float64(len(all))/elapsed.Seconds())
-	fmt.Printf("p50=%s p90=%s p99=%s p99.9=%s max=%s\n", f(pct(lats, .5)), f(pct(lats, .9)), f(pct(lats, .99)), f(pct(lats, .999)), f(pct(lats, 1)))
+	fmt.Printf(
+		"sent=%d errors=%d codes=%v elapsed=%.1fs achieved=%.0f rps\n",
+		sent.Load(),
+		errs,
+		codes,
+		elapsed.Seconds(),
+		float64(len(all))/elapsed.Seconds(),
+	)
+	fmt.Printf(
+		"p50=%s p90=%s p99=%s p99.9=%s max=%s\n",
+		f(pct(lats, .5)),
+		f(pct(lats, .9)),
+		f(pct(lats, .99)),
+		f(pct(lats, .999)),
+		f(pct(lats, 1)),
+	)
 	if *timeline {
 		buckets := map[int][]time.Duration{}
 		berr := map[int]int{}

@@ -20,7 +20,13 @@ func ChangeRequestEntity() metadata.EntityDefinition {
 	action := func(name, label, description string) metadata.EntityAction {
 		// Requires "read": each handler decides who may act (the author, or someone who may make the
 		// writes the change contains).
-		return metadata.EntityAction{Name: name, Label: label, Description: description, Scope: metadata.ActionScopeRecord, Requires: "read"}
+		return metadata.EntityAction{
+			Name:        name,
+			Label:       label,
+			Description: description,
+			Scope:       metadata.ActionScopeRecord,
+			Requires:    "read",
+		}
 	}
 	return metadata.EntityDefinition{
 		Name:      model.ChangeRequests,
@@ -33,8 +39,15 @@ func ChangeRequestEntity() metadata.EntityDefinition {
 			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
 			metadata.NewField(model.FieldTitle, "Title", metadata.KindString).Require().Sort(),
 			metadata.NewField(model.FieldDescription, "Description", metadata.KindString),
-			metadata.EnumField(model.FieldStatus, "Status",
-				model.ChangeDraft, model.ChangePendingReview, model.ChangePublished, model.ChangeRejected, model.ChangeCancelled).Require().Index(),
+			metadata.EnumField(
+				model.FieldStatus,
+				"Status",
+				model.ChangeDraft,
+				model.ChangePendingReview,
+				model.ChangePublished,
+				model.ChangeRejected,
+				model.ChangeCancelled,
+			).Require().Index(),
 			metadata.NewField(model.FieldOperations, "Operations", metadata.KindJSON).Require(),
 			metadata.NewField(model.FieldDiff, "Diff", metadata.KindJSON),
 			metadata.NewField(model.FieldCheckResult, "Check result", metadata.KindJSON),
@@ -44,26 +57,71 @@ func ChangeRequestEntity() metadata.EntityDefinition {
 			metadata.NewField(model.FieldSubmittedAt, "Submitted at", metadata.KindDatetime).Sort(),
 			metadata.NewField(model.FieldDecidedBy, "Decided by", metadata.KindString),
 			metadata.NewField(model.FieldDecidedAt, "Decided at", metadata.KindDatetime),
-			metadata.EnumField(model.FieldDecision, "Decision", model.DecisionApproved, model.DecisionSelfConfirmed, model.DecisionRejected),
+			metadata.EnumField(
+				model.FieldDecision,
+				"Decision",
+				model.DecisionApproved,
+				model.DecisionSelfConfirmed,
+				model.DecisionRejected,
+			),
 			metadata.NewField(model.FieldDecisionComment, "Comment", metadata.KindString),
-			metadata.NewField(model.FieldPublishedVersion, "Published version", metadata.KindNumber),
+			metadata.NewField(
+				model.FieldPublishedVersion,
+				"Published version",
+				metadata.KindNumber,
+			),
 		},
-		ListViews: []metadata.EntityListView{{
-			Name: "default", Label: "Default",
-			Fields:   []string{model.FieldZoneID, "title", "status", "authorId", "submittedAt", "decidedBy"},
-			Filters:  []string{model.FieldZoneID, "status", "authorId"},
-			MaxLimit: model.DefaultMaxListLimit,
-		}},
+		ListViews: []metadata.EntityListView{
+			{
+				Name:  "default",
+				Label: "Default",
+				Fields: []string{
+					model.FieldZoneID,
+					"title",
+					"status",
+					"authorId",
+					"submittedAt",
+					"decidedBy",
+				},
+				Filters:  []string{model.FieldZoneID, "status", "authorId"},
+				MaxLimit: model.DefaultMaxListLimit,
+			},
+		},
 		Actions: []metadata.EntityAction{
-			{Name: model.ActionCreateGlobalChange, Label: "Propose a global change", Description: "Drafts a change to the rules and IP lists that apply to every zone.", Scope: metadata.ActionScopeEntity, Requires: "read"},
-			action(model.ActionReviseChange, "Revise", "The author replaces the operations; the change goes back to draft."),
-			action(model.ActionSubmitChange, "Submit", "The author asks for the diff to be approved."),
-			action(model.ActionApproveChange, "Approve and publish", "Publishes the approved diff. Confirming your own needs an account without four-eyes."),
-			action(model.ActionRejectChange, "Reject", "Sends the change back to its author with a comment."),
+			{
+				Name:        model.ActionCreateGlobalChange,
+				Label:       "Propose a global change",
+				Description: "Drafts a change to the rules and IP lists that apply to every zone.",
+				Scope:       metadata.ActionScopeEntity,
+				Requires:    "read",
+			},
+			action(
+				model.ActionReviseChange,
+				"Revise",
+				"The author replaces the operations; the change goes back to draft.",
+			),
+			action(
+				model.ActionSubmitChange,
+				"Submit",
+				"The author asks for the diff to be approved.",
+			),
+			action(
+				model.ActionApproveChange,
+				"Approve and publish",
+				"Publishes the approved diff. Confirming your own needs an account without four-eyes.",
+			),
+			action(
+				model.ActionRejectChange,
+				"Reject",
+				"Sends the change back to its author with a comment.",
+			),
 			action(model.ActionCancelChange, "Cancel", "Closes the change without publishing it."),
 		},
 		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
-		Audit:  &metadata.EntityAuditConfig{Enabled: true, Parent: model.FieldZoneID},
+		Audit: &metadata.EntityAuditConfig{
+			Enabled: true,
+			Parent:  model.FieldZoneID,
+		},
 	}
 }
 

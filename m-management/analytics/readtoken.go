@@ -41,7 +41,9 @@ func init() {
 	permission.DeclareResource(permission.Resource{
 		Name:        EventsResource,
 		Description: "Security events of a zone",
-		Actions:     []permission.ResourceAction{{Name: "read", Description: "See the security events of a zone"}},
+		Actions: []permission.ResourceAction{
+			{Name: "read", Description: "See the security events of a zone"},
+		},
 	})
 }
 
@@ -98,6 +100,10 @@ func (t *ReadTokens) mint(tenant, user uuid.UUID, access string, zones []string)
 		claims[ClaimZones] = zones
 	}
 	return jwks.MintDownstream(t.Signer, jwks.DownstreamToken{
-		Audience: ReadAudience, TenantID: tenant, UserID: user, TTL: ReadTTL, Claims: claims,
+		Audience: ReadAudience,
+		TenantID: tenant,
+		UserID:   user,
+		TTL:      ReadTTL,
+		Claims:   claims,
 	})
 }

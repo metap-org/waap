@@ -48,7 +48,10 @@ func (c Config) deliver(ctx context.Context, channels json.RawMessage, payload a
 				return false, "webhook refused: not a valid URL"
 			}
 			req.Header.Set(standard.HeaderContentType, standard.MediaTypeJSON)
-			resp, err := safehttp.NewClient(safehttp.Options{Timeout: deliveryTimeout, AllowPrivate: c.AllowPrivateTargets}).Do(req)
+			resp, err := safehttp.NewClient(safehttp.Options{
+				Timeout:      deliveryTimeout,
+				AllowPrivate: c.AllowPrivateTargets,
+			}).Do(req)
 			if err != nil {
 				if errors.Is(err, safehttp.ErrPrivateTarget) {
 					return false, "webhook refused: the address is not public"
@@ -110,7 +113,14 @@ func channelName(channels json.RawMessage) string {
 
 // recordNotification writes the delivery-log row every firing produces, sent or failed alike —
 // an alert that failed to deliver is exactly the one an operator needs to find later.
-func recordNotification(ctx context.Context, records action.Backend, rc *permission.RequestContext, policy action.Record, channel string, delivered bool) (uuid.UUID, error) {
+func recordNotification(
+	ctx context.Context,
+	records action.Backend,
+	rc *permission.RequestContext,
+	policy action.Record,
+	channel string,
+	delivered bool,
+) (uuid.UUID, error) {
 	status := "failed"
 	if delivered {
 		status = "sent"

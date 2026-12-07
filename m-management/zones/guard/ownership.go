@@ -32,12 +32,15 @@ const (
 // write: for a domain with the server's own token, for a zone without a status.
 func RefuseOwnershipClaims(entity string, data action.Object) (action.Object, error) {
 	if raw, ok := data[model.FieldVerificationStatus]; ok && !unverified(raw) {
-		return nil, refuse(map[string][]string{model.FieldVerificationStatus: {msgOnlyVerification}})
+		return nil, refuse(
+			map[string][]string{model.FieldVerificationStatus: {msgOnlyVerification}},
+		)
 	}
 	if raw, ok := data[model.FieldHasConfig]; ok && entity == model.Zones && !falsy(raw) {
 		return nil, refuse(map[string][]string{model.FieldHasConfig: {msgComputed}})
 	}
-	if raw, ok := data[model.FieldUnderAttackUntil]; ok && entity == model.Zones && string(bytes.TrimSpace(raw)) != "null" {
+	if raw, ok := data[model.FieldUnderAttackUntil]; ok && entity == model.Zones &&
+		string(bytes.TrimSpace(raw)) != "null" {
 		return nil, refuse(map[string][]string{model.FieldUnderAttackUntil: {msgUnderAttack}})
 	}
 	data = jx.Clone(data)
@@ -54,13 +57,30 @@ func RefuseOwnershipClaims(entity string, data action.Object) (action.Object, er
 
 // protectedFields are the fields of each entity a change to which this guard judges.
 var protectedFields = map[string][]string{
-	model.Domains: {model.FieldVerificationStatus, model.FieldVerificationToken, model.FieldApexDomain},
-	model.Zones:   {model.FieldVerificationStatus, model.FieldDomainID, model.FieldHostname, model.FieldHasConfig, model.FieldUnderAttackUntil},
+	model.Domains: {
+		model.FieldVerificationStatus,
+		model.FieldVerificationToken,
+		model.FieldApexDomain,
+	},
+	model.Zones: {
+		model.FieldVerificationStatus,
+		model.FieldDomainID,
+		model.FieldHostname,
+		model.FieldHasConfig,
+		model.FieldUnderAttackUntil,
+	},
 }
 
 // CheckOwnership judges a change to an existing domain or zone. The record is read only when data names a protected
 // field, as the caller, so a record the caller may not read cannot be changed here either.
-func CheckOwnership(ctx context.Context, records action.Backend, entity string, id uuid.UUID, data action.Object, rc *permission.RequestContext) error {
+func CheckOwnership(
+	ctx context.Context,
+	records action.Backend,
+	entity string,
+	id uuid.UUID,
+	data action.Object,
+	rc *permission.RequestContext,
+) error {
 	var named []string
 	for _, field := range protectedFields[entity] {
 		if _, ok := data[field]; ok {

@@ -47,22 +47,60 @@ const (
 	PresetStrict    = "strict"
 )
 
-var sensitiveFiles = presetRule{name: "Block access to sensitive files", priority: 100, action: "block",
-	condition: `{"any":[{"field":"uri.path","op":"contains","value":"/.env"},{"field":"uri.path","op":"contains","value":"/.git/"},{"field":"uri.path","op":"endsWith","value":".sql"},{"field":"uri.path","op":"endsWith","value":".bak"}]}`}
+var sensitiveFiles = presetRule{
+	name:      "Block access to sensitive files",
+	priority:  100,
+	action:    "block",
+	condition: `{"any":[{"field":"uri.path","op":"contains","value":"/.env"},{"field":"uri.path","op":"contains","value":"/.git/"},{"field":"uri.path","op":"endsWith","value":".sql"},{"field":"uri.path","op":"endsWith","value":".bak"}]}`,
+}
 
 var presets = map[string]preset{
 	// Reasonable for most sites: challenge floods, shut the doors that should never be open.
-	PresetEssential: {key: PresetEssential, ddosSensitivity: "medium", ddosAction: "challenge", ddosThreshold: 500, ddosWin: 60,
-		rules: []presetRule{sensitiveFiles}},
+	PresetEssential: {
+		key:             PresetEssential,
+		ddosSensitivity: "medium",
+		ddosAction:      "challenge",
+		ddosThreshold:   500,
+		ddosWin:         60,
+		rules:           []presetRule{sensitiveFiles},
+	},
 	// For a site that is mostly an API: tighter limits, and a brake on credential guessing.
-	PresetAPI: {key: PresetAPI, ddosSensitivity: "high", ddosAction: "block", ddosThreshold: 300, ddosWin: 60,
-		rules: []presetRule{sensitiveFiles, {name: "Rate limit sign-in", priority: 110, action: "block", rateThreshold: 20, rateWindow: 60,
-			condition: `{"field":"uri.path","op":"contains","value":"/login"}`}}},
+	PresetAPI: {
+		key:             PresetAPI,
+		ddosSensitivity: "high",
+		ddosAction:      "block",
+		ddosThreshold:   300,
+		ddosWin:         60,
+		rules: []presetRule{
+			sensitiveFiles,
+			{
+				name:          "Rate limit sign-in",
+				priority:      110,
+				action:        "block",
+				rateThreshold: 20,
+				rateWindow:    60,
+				condition:     `{"field":"uri.path","op":"contains","value":"/login"}`,
+			},
+		},
+	},
 	// For a site under pressure or with little tolerance: blocks rather than challenges, and also
 	// refuses methods a normal browser session does not use.
-	PresetStrict: {key: PresetStrict, ddosSensitivity: "aggressive", ddosAction: "block", ddosThreshold: 200, ddosWin: 60,
-		rules: []presetRule{sensitiveFiles, {name: "Refuse uncommon methods", priority: 120, action: "block",
-			condition: `{"field":"method","op":"in","values":["TRACE","CONNECT","TRACK","DEBUG"]}`}}},
+	PresetStrict: {
+		key:             PresetStrict,
+		ddosSensitivity: "aggressive",
+		ddosAction:      "block",
+		ddosThreshold:   200,
+		ddosWin:         60,
+		rules: []presetRule{
+			sensitiveFiles,
+			{
+				name:      "Refuse uncommon methods",
+				priority:  120,
+				action:    "block",
+				condition: `{"field":"method","op":"in","values":["TRACE","CONNECT","TRACK","DEBUG"]}`,
+			},
+		},
+	},
 }
 
 // PresetKeys lists the presets that exist.
@@ -77,7 +115,13 @@ type Result struct {
 
 // Apply gives the zone the preset's protections through backend (the guarded one), as rc, and
 // returns what was added.
-func Apply(ctx context.Context, backend *guard.Backend, zoneID uuid.UUID, key string, rc *permission.RequestContext) (Result, error) {
+func Apply(
+	ctx context.Context,
+	backend *guard.Backend,
+	zoneID uuid.UUID,
+	key string,
+	rc *permission.RequestContext,
+) (Result, error) {
 	p, ok := presets[key]
 	if !ok {
 		return Result{}, action.Invalid("preset", "unknown preset")
@@ -90,15 +134,24 @@ func Apply(ctx context.Context, backend *guard.Backend, zoneID uuid.UUID, key st
 	zone := jx.String(zoneID.String())
 	added := []string{}
 
-	policies, err := backend.List(ctx, model.DdosPolicies, query.ListInput{Limit: 1, Filters: [][2]string{{model.FieldZoneID, zoneID.String()}}}, rc)
+	policies, err := backend.List(ctx, model.DdosPolicies, query.ListInput{
+		Limit:   1,
+		Filters: [][2]string{{model.FieldZoneID, zoneID.String()}},
+	}, rc)
 	if err != nil {
 		return Result{}, err
 	}
 	if len(policies.Data) == 0 {
 		_, err := backend.Create(quiet, model.DdosPolicies, action.Object{
-			model.FieldZoneID: zone, model.FieldSensitivity: jx.String(p.ddosSensitivity), model.FieldAction: jx.String(p.ddosAction),
-			model.FieldRequestRateThreshold: json.RawMessage(fmt.Sprint(p.ddosThreshold)), model.FieldBurstWindow: json.RawMessage(fmt.Sprint(p.ddosWin)),
-			model.FieldPriority: json.RawMessage("100"), model.FieldEnabled: jx.Bool(true),
+			model.FieldZoneID:      zone,
+			model.FieldSensitivity: jx.String(p.ddosSensitivity),
+			model.FieldAction:      jx.String(p.ddosAction),
+			model.FieldRequestRateThreshold: json.RawMessage(
+				fmt.Sprint(p.ddosThreshold),
+			),
+			model.FieldBurstWindow: json.RawMessage(fmt.Sprint(p.ddosWin)),
+			model.FieldPriority:    json.RawMessage("100"),
+			model.FieldEnabled:     jx.Bool(true),
 		}, rc, nil)
 		if err != nil {
 			return Result{}, err
@@ -120,9 +173,15 @@ func Apply(ctx context.Context, backend *guard.Backend, zoneID uuid.UUID, key st
 			continue
 		}
 		data := action.Object{
-			model.FieldZoneID: zone, model.FieldName: jx.String(r.name), model.FieldPriority: json.RawMessage(fmt.Sprint(r.priority)),
-			model.FieldMatchCondition: json.RawMessage(r.condition), model.FieldRuleType: jx.String("waf"),
-			model.FieldAction: jx.String(r.action), model.FieldEnabled: jx.Bool(true),
+			model.FieldZoneID:   zone,
+			model.FieldName:     jx.String(r.name),
+			model.FieldPriority: json.RawMessage(fmt.Sprint(r.priority)),
+			model.FieldMatchCondition: json.RawMessage(
+				r.condition,
+			),
+			model.FieldRuleType: jx.String("waf"),
+			model.FieldAction:   jx.String(r.action),
+			model.FieldEnabled:  jx.Bool(true),
 		}
 		if r.rateThreshold > 0 {
 			data[model.FieldRuleType] = jx.String("rateLimit")
@@ -139,7 +198,17 @@ func Apply(ctx context.Context, backend *guard.Backend, zoneID uuid.UUID, key st
 		if err := versions.SyncHasConfig(ctx, backend.Base(), zoneID, rc); err != nil {
 			return Result{}, err
 		}
-		versions.RecordChange(ctx, backend.Base(), zoneID, rc, "Applied the "+key+" preset:", fmt.Sprint(len(added), " items"))
+		versions.RecordChange(
+			ctx,
+			backend.Base(),
+			zoneID,
+			rc,
+			"Applied the "+key+" preset:",
+			fmt.Sprint(len(added), " items"),
+		)
 	}
-	return Result{Preset: key, Added: added}, nil
+	return Result{
+		Preset: key,
+		Added:  added,
+	}, nil
 }

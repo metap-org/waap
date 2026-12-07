@@ -81,7 +81,11 @@ type JWKSVerifier struct {
 }
 
 func NewJWKSVerifier(url string, ttl time.Duration) *JWKSVerifier {
-	return &JWKSVerifier{url: url, ttl: ttl, client: &http.Client{Timeout: 5 * time.Second}}
+	return &JWKSVerifier{
+		url:    url,
+		ttl:    ttl,
+		client: &http.Client{Timeout: 5 * time.Second},
+	}
 }
 
 func (v *JWKSVerifier) fetch(ctx context.Context) error {
@@ -165,7 +169,11 @@ func (v *JWKSVerifier) Verify(ctx context.Context, token string) (Identity, erro
 	if err != nil {
 		return Identity{}, errors.New("token has no valid tenantId")
 	}
-	id := Identity{TenantID: tenant, Subject: c.Subject, Token: token}
+	id := Identity{
+		TenantID: tenant,
+		Subject:  c.Subject,
+		Token:    token,
+	}
 	switch {
 	case slices.Contains(c.Audience, ReadAudience):
 		if c.ZoneAccess != ZoneAccessAll && c.ZoneAccess != ZoneAccessLimited {
@@ -198,13 +206,21 @@ func WithIdentity(ctx context.Context, id Identity) context.Context {
 }
 
 // Middleware requires "Authorization: Bearer <token>" and attaches the verified identity.
-func Middleware(v Verifier, onError func(w http.ResponseWriter, status int, code, msg string)) func(http.Handler) http.Handler {
+func Middleware(
+	v Verifier,
+	onError func(w http.ResponseWriter, status int, code, msg string),
+) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			header := r.Header.Get(standard.HeaderAuthorization)
 			token, ok := httpx.BearerToken(header)
 			if !ok {
-				onError(w, http.StatusUnauthorized, errcode.Unauthorized, "missing or malformed Authorization header")
+				onError(
+					w,
+					http.StatusUnauthorized,
+					errcode.Unauthorized,
+					"missing or malformed Authorization header",
+				)
 				return
 			}
 			id, err := v.Verify(r.Context(), token)

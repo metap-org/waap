@@ -26,10 +26,16 @@ func IncidentEntity() metadata.EntityDefinition {
 		Label:     "Incident",
 		TableName: reconciler.TableNameFor(model.Incidents),
 		Fields: []metadata.EntityField{
-			metadata.NewField(model.FieldZoneID, "Zone", metadata.KindString).Require().Index().RefersTo(model.Zones),
+			metadata.NewField(model.FieldZoneID, "Zone", metadata.KindString).
+				Require().
+				Index().
+				RefersTo(model.Zones),
 			metadata.NewField(model.FieldTitle, "Title", metadata.KindString).Require().Sort(),
-			metadata.EnumField(model.FieldSeverity, "Severity", "low", "medium", "high", "critical").Require().Index(),
-			metadata.EnumField(model.FieldStatus, "Status", "open", "acknowledged", "mitigating", "resolved").Index(),
+			metadata.EnumField(model.FieldSeverity, "Severity", "low", "medium", "high", "critical").
+				Require().
+				Index(),
+			metadata.EnumField(model.FieldStatus, "Status", "open", "acknowledged", "mitigating", "resolved").
+				Index(),
 			metadata.NewField(model.FieldEventCount, "Event Count", metadata.KindNumber).Sort(),
 			metadata.NewField(model.FieldAssignedTo, "Assigned To", metadata.KindString).Index(),
 		},
@@ -46,14 +52,35 @@ func IncidentEntity() metadata.EntityDefinition {
 			InitialState:   model.IncidentOpen,
 			TerminalStates: []string{model.IncidentResolved},
 			Transitions: []metadata.WorkflowTransition{
-				metadata.Transition(model.IncidentAcknowledge, model.IncidentOpen, model.IncidentAcknowledged, "Acknowledge"),
-				metadata.Transition(model.IncidentStartMitigating, model.IncidentAcknowledged, model.IncidentMitigating, "Start Mitigating"),
-				metadata.Transition(model.IncidentResolve, model.IncidentMitigating, model.IncidentResolved, "Resolve"),
+				metadata.Transition(
+					model.IncidentAcknowledge,
+					model.IncidentOpen,
+					model.IncidentAcknowledged,
+					"Acknowledge",
+				),
+				metadata.Transition(
+					model.IncidentStartMitigating,
+					model.IncidentAcknowledged,
+					model.IncidentMitigating,
+					"Start Mitigating",
+				),
+				metadata.Transition(
+					model.IncidentResolve,
+					model.IncidentMitigating,
+					model.IncidentResolved,
+					"Resolve",
+				),
 			},
 		},
 		Audit: &metadata.EntityAuditConfig{Enabled: true},
 		Actions: []metadata.EntityAction{
-			{Name: model.ActionCorrelate, Label: "Correlate incidents", Description: "Opens incidents for recent events grouped by zone and source IP.", Scope: metadata.ActionScopeEntity, Requires: "update"},
+			{
+				Name:        model.ActionCorrelate,
+				Label:       "Correlate incidents",
+				Description: "Opens incidents for recent events grouped by zone and source IP.",
+				Scope:       metadata.ActionScopeEntity,
+				Requires:    "update",
+			},
 		},
 	}
 }

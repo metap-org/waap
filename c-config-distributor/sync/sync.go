@@ -30,7 +30,13 @@ import (
 // matters for the delete case: once the record is gone there is nothing left to read a hostname
 // from, so without it the stale rule-set would sit in Redis — still protecting (or still
 // exposing) that hostname — until the next full resync noticed.
-func Zone(ctx context.Context, dp ports.ConfigSource, distributor ports.RuleSink, zoneID, tenantID string, knownHostname *string) error {
+func Zone(
+	ctx context.Context,
+	dp ports.ConfigSource,
+	distributor ports.RuleSink,
+	zoneID, tenantID string,
+	knownHostname *string,
+) error {
 	zone, err := dp.Zone(ctx, zoneID)
 	if err != nil {
 		return err
@@ -39,7 +45,11 @@ func Zone(ctx context.Context, dp ports.ConfigSource, distributor ports.RuleSink
 		if knownHostname != nil {
 			return distributor.Unpublish(ctx, *knownHostname)
 		}
-		slog.Debug("zone deleted and no known hostname — leaving it to the next resync", "zone_id", zoneID)
+		slog.Debug(
+			"zone deleted and no known hostname — leaving it to the next resync",
+			"zone_id",
+			zoneID,
+		)
 		return nil
 	}
 

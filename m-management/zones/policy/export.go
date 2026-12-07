@@ -18,7 +18,12 @@ import (
 
 // exportedEntities are the entities in an export, in the order a reader meets them.
 var exportedEntities = []string{
-	model.Accounts, model.Domains, model.Zones, model.DdosPolicies, model.FirewallRules, model.IPAccessLists,
+	model.Accounts,
+	model.Domains,
+	model.Zones,
+	model.DdosPolicies,
+	model.FirewallRules,
+	model.IPAccessLists,
 }
 
 // exportRecord is one record of an export: id and the values, nothing internal.
@@ -40,20 +45,32 @@ type ExportDocument struct {
 }
 
 // Export reads every exported entity in full, a page at a time.
-func Export(ctx context.Context, backend action.Backend, rc *permission.RequestContext) (ExportDocument, error) {
+func Export(
+	ctx context.Context,
+	backend action.Backend,
+	rc *permission.RequestContext,
+) (ExportDocument, error) {
 	doc := ExportDocument{
-		ExportedAt: time.Now().UTC().Format(time.RFC3339), TenantID: rc.TenantID,
-		Entities: map[string][]exportRecord{}, Truncated: []string{},
+		ExportedAt: time.Now().UTC().Format(time.RFC3339),
+		TenantID:   rc.TenantID,
+		Entities:   map[string][]exportRecord{},
+		Truncated:  []string{},
 	}
 	for _, entity := range exportedEntities {
 		records := []exportRecord{}
 		for offset := int64(0); ; offset += versions.SnapshotPage {
-			page, err := backend.List(ctx, entity, query.ListInput{Limit: versions.SnapshotPage, Offset: offset}, rc)
+			page, err := backend.List(ctx, entity, query.ListInput{
+				Limit:  versions.SnapshotPage,
+				Offset: offset,
+			}, rc)
 			if err != nil {
 				return ExportDocument{}, err
 			}
 			for _, r := range page.Data {
-				records = append(records, exportRecord{ID: r.ID.String(), Data: r.Data})
+				records = append(records, exportRecord{
+					ID:   r.ID.String(),
+					Data: r.Data,
+				})
 			}
 			if int64(len(page.Data)) < versions.SnapshotPage {
 				break

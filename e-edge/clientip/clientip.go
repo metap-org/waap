@@ -30,9 +30,15 @@ func New(header string, proxies []string) (Resolver, error) {
 	}
 	header = strings.TrimSpace(header)
 	if header != "" && len(trusted) == 0 {
-		return Resolver{}, fmt.Errorf("CLIENT_IP_HEADER=%s needs TRUSTED_PROXIES: the addresses of the proxies in front of this node", header)
+		return Resolver{}, fmt.Errorf(
+			"CLIENT_IP_HEADER=%s needs TRUSTED_PROXIES: the addresses of the proxies in front of this node",
+			header,
+		)
 	}
-	return Resolver{header: http.CanonicalHeaderKey(header), trusted: trusted}, nil
+	return Resolver{
+		header:  http.CanonicalHeaderKey(header),
+		trusted: trusted,
+	}, nil
 }
 
 // Of is the client's address: the TCP peer, unless the peer is a trusted proxy. Then

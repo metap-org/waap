@@ -21,25 +21,41 @@ func asCookieHeader(setCookie string) string {
 func TestIssuedClearanceVerifiesForTheSameZoneAndIp(t *testing.T) {
 	cookie := Issue("waf_clearance", "secret", "zone-1", "1.2.3.4", 60*time.Second)
 	header := asCookieHeader(cookie)
-	assert.True(t, Verify(header, "waf_clearance", "secret", "zone-1", "1.2.3.4"), "expected the issued clearance to verify")
+	assert.True(
+		t,
+		Verify(header, "waf_clearance", "secret", "zone-1", "1.2.3.4"),
+		"expected the issued clearance to verify",
+	)
 }
 
 func TestClearanceDoesNotTransferToADifferentZone(t *testing.T) {
 	cookie := Issue("waf_clearance", "secret", "zone-1", "1.2.3.4", 60*time.Second)
 	header := asCookieHeader(cookie)
-	assert.False(t, Verify(header, "waf_clearance", "secret", "zone-2", "1.2.3.4"), "expected the clearance to not transfer to a different zone")
+	assert.False(
+		t,
+		Verify(header, "waf_clearance", "secret", "zone-2", "1.2.3.4"),
+		"expected the clearance to not transfer to a different zone",
+	)
 }
 
 func TestClearanceDoesNotTransferToADifferentIp(t *testing.T) {
 	cookie := Issue("waf_clearance", "secret", "zone-1", "1.2.3.4", 60*time.Second)
 	header := asCookieHeader(cookie)
-	assert.False(t, Verify(header, "waf_clearance", "secret", "zone-1", "9.9.9.9"), "expected the clearance to not transfer to a different IP")
+	assert.False(
+		t,
+		Verify(header, "waf_clearance", "secret", "zone-1", "9.9.9.9"),
+		"expected the clearance to not transfer to a different IP",
+	)
 }
 
 func TestWrongSecretIsRejected(t *testing.T) {
 	cookie := Issue("waf_clearance", "secret-a", "zone-1", "1.2.3.4", 60*time.Second)
 	header := asCookieHeader(cookie)
-	assert.False(t, Verify(header, "waf_clearance", "secret-b", "zone-1", "1.2.3.4"), "expected a wrong secret to be rejected")
+	assert.False(
+		t,
+		Verify(header, "waf_clearance", "secret-b", "zone-1", "1.2.3.4"),
+		"expected a wrong secret to be rejected",
+	)
 }
 
 func TestTamperedExpiryIsRejectedBecauseExpiryIsInsideTheSignedInput(t *testing.T) {
@@ -51,7 +67,11 @@ func TestTamperedExpiryIsRejectedBecauseExpiryIsInsideTheSignedInput(t *testing.
 	lastDot := strings.LastIndex(header, ".")
 	nameAndExpiry, signature := header[:lastDot], header[lastDot+1:]
 	forged := nameAndExpiry + "9." + signature
-	assert.False(t, Verify(forged, "waf_clearance", "secret", "zone-1", "1.2.3.4"), "expected a tampered expiry to be rejected")
+	assert.False(
+		t,
+		Verify(forged, "waf_clearance", "secret", "zone-1", "1.2.3.4"),
+		"expected a tampered expiry to be rejected",
+	)
 }
 
 func TestExpiredClearanceIsRejected(t *testing.T) {
@@ -60,18 +80,42 @@ func TestExpiredClearanceIsRejected(t *testing.T) {
 	past := nowSecs() - 10
 	signature := sign("secret", "zone-1", "1.2.3.4", past)
 	header := "waf_clearance=" + strconv.FormatUint(past, 10) + "." + signature
-	assert.False(t, Verify(header, "waf_clearance", "secret", "zone-1", "1.2.3.4"), "expected an expired clearance to be rejected")
+	assert.False(
+		t,
+		Verify(header, "waf_clearance", "secret", "zone-1", "1.2.3.4"),
+		"expected an expired clearance to be rejected",
+	)
 }
 
 func TestMissingCookieIsRejected(t *testing.T) {
-	assert.False(t, Verify("other_cookie=xyz", "waf_clearance", "secret", "zone-1", "1.2.3.4"), "expected a missing cookie to be rejected")
-	assert.False(t, Verify("", "waf_clearance", "secret", "zone-1", "1.2.3.4"), "expected an empty header to be rejected")
+	assert.False(
+		t,
+		Verify("other_cookie=xyz", "waf_clearance", "secret", "zone-1", "1.2.3.4"),
+		"expected a missing cookie to be rejected",
+	)
+	assert.False(
+		t,
+		Verify("", "waf_clearance", "secret", "zone-1", "1.2.3.4"),
+		"expected an empty header to be rejected",
+	)
 }
 
 func TestMalformedCookieValueIsRejectedNotPanicking(t *testing.T) {
-	assert.False(t, Verify("waf_clearance=not-a-valid-format", "waf_clearance", "secret", "zone-1", "1.2.3.4"), "expected a malformed value to be rejected")
-	assert.False(t, Verify("waf_clearance=123", "waf_clearance", "secret", "zone-1", "1.2.3.4"), "expected a value with no signature to be rejected")
-	assert.False(t, Verify("waf_clearance=abc.def", "waf_clearance", "secret", "zone-1", "1.2.3.4"), "expected a non-numeric expiry to be rejected")
+	assert.False(
+		t,
+		Verify("waf_clearance=not-a-valid-format", "waf_clearance", "secret", "zone-1", "1.2.3.4"),
+		"expected a malformed value to be rejected",
+	)
+	assert.False(
+		t,
+		Verify("waf_clearance=123", "waf_clearance", "secret", "zone-1", "1.2.3.4"),
+		"expected a value with no signature to be rejected",
+	)
+	assert.False(
+		t,
+		Verify("waf_clearance=abc.def", "waf_clearance", "secret", "zone-1", "1.2.3.4"),
+		"expected a non-numeric expiry to be rejected",
+	)
 }
 
 func TestCookieValueExtractsFromAMultiCookieHeader(t *testing.T) {
@@ -106,7 +150,11 @@ func TestASolvedPuzzleIsAcceptedOnlyForItsZoneClientAndSecret(t *testing.T) {
 	assert.False(t, VerifySolution(header, "waf_clearance", "secret", "zone-2", "1.2.3.4", 12))
 	assert.False(t, VerifySolution(header, "waf_clearance", "secret", "zone-1", "9.9.9.9", 12))
 	assert.False(t, VerifySolution(header, "waf_clearance", "other", "zone-1", "1.2.3.4", 12))
-	assert.False(t, VerifySolution(header, "waf_clearance", "secret", "zone-1", "1.2.3.4", 13), "easier than this node asks")
+	assert.False(
+		t,
+		VerifySolution(header, "waf_clearance", "secret", "zone-1", "1.2.3.4", 13),
+		"easier than this node asks",
+	)
 }
 
 func TestAPuzzleWithoutTheWorkIsRefused(t *testing.T) {
@@ -117,7 +165,17 @@ func TestAPuzzleWithoutTheWorkIsRefused(t *testing.T) {
 			unsolved = s
 		}
 	}
-	assert.False(t, VerifySolution("waf_clearance_pow="+unsolved, "waf_clearance", "secret", "zone-1", "1.2.3.4", 20))
+	assert.False(
+		t,
+		VerifySolution(
+			"waf_clearance_pow="+unsolved,
+			"waf_clearance",
+			"secret",
+			"zone-1",
+			"1.2.3.4",
+			20,
+		),
+	)
 }
 
 func TestAClientCannotLowerTheDifficultyOrExtendThePuzzle(t *testing.T) {
@@ -127,14 +185,28 @@ func TestAClientCannotLowerTheDifficultyOrExtendThePuzzle(t *testing.T) {
 		parts[0] + "9.20." + parts[2],
 	} {
 		header := "waf_clearance_pow=" + solve(forged, 8)
-		assert.False(t, VerifySolution(header, "waf_clearance", "secret", "zone-1", "1.2.3.4", 8), forged)
+		assert.False(
+			t,
+			VerifySolution(header, "waf_clearance", "secret", "zone-1", "1.2.3.4", 8),
+			forged,
+		)
 	}
 }
 
 func TestAnExpiredPuzzleIsRefused(t *testing.T) {
 	past := strconv.FormatUint(nowSecs()-1, 10)
 	puzzle := past + ".8." + puzzleMAC("secret", "zone-1", "1.2.3.4", past, "8")
-	assert.False(t, VerifySolution("waf_clearance_pow="+solve(puzzle, 8), "waf_clearance", "secret", "zone-1", "1.2.3.4", 8))
+	assert.False(
+		t,
+		VerifySolution(
+			"waf_clearance_pow="+solve(puzzle, 8),
+			"waf_clearance",
+			"secret",
+			"zone-1",
+			"1.2.3.4",
+			8,
+		),
+	)
 }
 
 // The challenge hands out no clearance, so a client that only keeps cookies and retries stays out.

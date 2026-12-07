@@ -86,7 +86,15 @@ func TestVerify(t *testing.T) {
 	require.Error(t, err)
 
 	// HS256 with the public key as secret (alg confusion) is refused outright.
-	hs := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{"iss": Issuer, "aud": Audience, "exp": time.Now().Add(time.Hour).Unix(), "tenantId": uuid.NewString()})
+	hs := jwt.NewWithClaims(
+		jwt.SigningMethodHS256,
+		jwt.MapClaims{
+			"iss":      Issuer,
+			"aud":      Audience,
+			"exp":      time.Now().Add(time.Hour).Unix(),
+			"tenantId": uuid.NewString(),
+		},
+	)
 	hs.Header["kid"] = "k1"
 	s, _ := hs.SignedString([]byte(is.keys["k1"].Public().(ed25519.PublicKey)))
 	_, err = v.Verify(ctx, s)
@@ -110,7 +118,10 @@ func TestRotationRefetchesOnUnknownKid(t *testing.T) {
 
 	// Unknown kids don't hammer the issuer: within minRefetch there is no second fetch.
 	for i := 0; i < 5; i++ {
-		tok := jwt.NewWithClaims(jwt.SigningMethodEdDSA, jwt.MapClaims{"exp": time.Now().Add(time.Hour).Unix()})
+		tok := jwt.NewWithClaims(
+			jwt.SigningMethodEdDSA,
+			jwt.MapClaims{"exp": time.Now().Add(time.Hour).Unix()},
+		)
 		tok.Header["kid"] = "bogus"
 		s, _ := tok.SignedString(priv)
 		_, err := v.Verify(ctx, s)
@@ -136,7 +147,12 @@ func TestAReadTokenCarriesWhatTheCallerMaySee(t *testing.T) {
 	require.True(t, ok)
 	require.True(t, sc.Allows("zone", "any"), "all: no zone limit")
 
-	id, err = v.Verify(ctx, read(func(c jwt.MapClaims) { c["zoneAccess"] = ZoneAccessLimited; c["zones"] = []string{"z1", "z2"} }))
+	id, err = v.Verify(
+		ctx,
+		read(
+			func(c jwt.MapClaims) { c["zoneAccess"] = ZoneAccessLimited; c["zones"] = []string{"z1", "z2"} },
+		),
+	)
 	require.NoError(t, err)
 	sc, _ = id.Scope()
 	require.True(t, sc.Allows("zone", "z1"))
@@ -148,7 +164,11 @@ func TestAReadTokenCarriesWhatTheCallerMaySee(t *testing.T) {
 	require.False(t, sc.Allows("zone", "z1"), "limited to no zone sees none, it does not fall open")
 
 	_, err = v.Verify(ctx, read(func(c jwt.MapClaims) {}))
-	require.Error(t, err, "a read token that says nothing about zones is refused, not read as 'all'")
+	require.Error(
+		t,
+		err,
+		"a read token that says nothing about zones is refused, not read as 'all'",
+	)
 
 	_, err = v.Verify(ctx, read(func(c jwt.MapClaims) { c["zoneAccess"] = "everything" }))
 	require.Error(t, err)
@@ -158,7 +178,9 @@ func TestAnOrdinaryTokenIsNotAReader(t *testing.T) {
 	is := newIssuer(t, "k1")
 	v := NewJWKSVerifier(is.srv.URL, time.Minute)
 	id, err := v.Verify(context.Background(), is.sign(t, "k1", func(c jwt.MapClaims) {
-		c["zoneAccess"], c["zones"] = ZoneAccessAll, []string{"z1"} // claims it has no business carrying
+		c["zoneAccess"], c["zones"] = ZoneAccessAll, []string{
+			"z1",
+		} // claims it has no business carrying
 	}))
 	require.NoError(t, err, "still good for what it is for: identifying the control plane's ingest")
 	_, ok := id.Scope()
@@ -168,7 +190,10 @@ func TestAnOrdinaryTokenIsNotAReader(t *testing.T) {
 func TestATokenForAnotherServiceIsRefused(t *testing.T) {
 	is := newIssuer(t, "k1")
 	v := NewJWKSVerifier(is.srv.URL, time.Minute)
-	_, err := v.Verify(context.Background(), is.sign(t, "k1", func(c jwt.MapClaims) { c["aud"] = "somebody-else" }))
+	_, err := v.Verify(
+		context.Background(),
+		is.sign(t, "k1", func(c jwt.MapClaims) { c["aud"] = "somebody-else" }),
+	)
 	require.Error(t, err)
 }
 

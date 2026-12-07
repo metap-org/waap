@@ -107,7 +107,13 @@ func (e *Error) Error() string {
 
 // Forward proxies request to originAddress, rewriting headers per this package's own doc
 // comment, and writes the origin's response (or an error) to w.
-func Forward(client *http.Client, w http.ResponseWriter, r *http.Request, originAddress, clientIP, host string, maxBody int64) error {
+func Forward(
+	client *http.Client,
+	w http.ResponseWriter,
+	r *http.Request,
+	originAddress, clientIP, host string,
+	maxBody int64,
+) error {
 	pathAndQuery := r.URL.Path
 	if r.URL.RawQuery != "" {
 		pathAndQuery += "?" + r.URL.RawQuery

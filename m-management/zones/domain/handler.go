@@ -35,7 +35,15 @@ func (h *handler) transition(w http.ResponseWriter, r *http.Request) {
 	if !ok || !web.DecodeJSONBody(w, r, &body) {
 		return
 	}
-	rec, err := h.domains.Transition(r.Context(), web.RC(r), id, r.PathValue("action"), body.Version, body.Data, body.Reason)
+	rec, err := h.domains.Transition(
+		r.Context(),
+		web.RC(r),
+		id,
+		r.PathValue("action"),
+		body.Version,
+		body.Data,
+		body.Reason,
+	)
 	web.Respond(w, http.StatusOK, rec, err)
 }
 

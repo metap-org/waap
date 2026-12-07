@@ -74,15 +74,26 @@ const maxIngestBodyBytes int64 = 16 << 20
 func ingestHandler(state *State) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// SecretEqual compares in constant time and never matches an empty token.
-		if state.IngestToken != nil && !httpx.SecretEqual(r.Header.Get("x-waf-ingest-token"), *state.IngestToken) {
-			httpx.WriteError(w, http.StatusUnauthorized, errcode.Unauthorized, "invalid ingest token")
+		if state.IngestToken != nil &&
+			!httpx.SecretEqual(r.Header.Get("x-waf-ingest-token"), *state.IngestToken) {
+			httpx.WriteError(
+				w,
+				http.StatusUnauthorized,
+				errcode.Unauthorized,
+				"invalid ingest token",
+			)
 			return
 		}
 
 		var body ingestBody
 		if err := httpx.DecodeJSON(w, r, &body, maxIngestBodyBytes); err != nil {
 			if errors.Is(err, httpx.ErrBodyTooLarge) {
-				httpx.WriteError(w, http.StatusRequestEntityTooLarge, errcode.PayloadTooLarge, "ingest body is too large")
+				httpx.WriteError(
+					w,
+					http.StatusRequestEntityTooLarge,
+					errcode.PayloadTooLarge,
+					"ingest body is too large",
+				)
 				return
 			}
 			httpx.WriteError(w, http.StatusBadRequest, errcode.InvalidRequestBody, "malformed body")
@@ -110,7 +121,11 @@ func ingestHandler(state *State) http.HandlerFunc {
 			slog.Warn("ingest buffer full, dropped events", "dropped", dropped)
 		}
 
-		httpx.WriteJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{"accepted": accepted, "dropped": dropped}})
+		httpx.WriteJSON(
+			w,
+			http.StatusAccepted,
+			map[string]any{"data": map[string]any{"accepted": accepted, "dropped": dropped}},
+		)
 	}
 }
 
@@ -121,7 +136,11 @@ func healthHandler(state *State) http.HandlerFunc {
 		if !redisOK {
 			status = http.StatusServiceUnavailable
 		}
-		httpx.WriteJSON(w, status, map[string]any{"data": map[string]any{"self": "ok", "redis": redisOK}})
+		httpx.WriteJSON(
+			w,
+			status,
+			map[string]any{"data": map[string]any{"self": "ok", "redis": redisOK}},
+		)
 	}
 }
 
@@ -134,7 +153,13 @@ func Router(state *State) http.Handler {
 }
 
 // RunWriter drains the buffer into the Analytics plane, one ingest request per batch.
-func RunWriter(ctx context.Context, dp ports.EventSink, queue <-chan EdgeEvent, maxBatch int, shutdown <-chan struct{}) {
+func RunWriter(
+	ctx context.Context,
+	dp ports.EventSink,
+	queue <-chan EdgeEvent,
+	maxBatch int,
+	shutdown <-chan struct{},
+) {
 	for {
 		var batch []EdgeEvent
 		select {
@@ -165,9 +190,14 @@ func RunWriter(ctx context.Context, dp ports.EventSink, queue <-chan EdgeEvent, 
 		payloads := make([]map[string]any, 0, len(batch))
 		for _, event := range batch {
 			payloads = append(payloads, map[string]any{
-				model.FieldZoneID: event.ZoneID, "triggeredBy": event.TriggeredBy, "triggeredById": event.TriggeredByID,
-				"triggeredByName": event.TriggeredByName, "action": event.Action, "sourceIp": event.SourceIP,
-				"requestPath": event.RequestPath, "occurredAt": event.OccurredAt,
+				model.FieldZoneID: event.ZoneID,
+				"triggeredBy":     event.TriggeredBy,
+				"triggeredById":   event.TriggeredByID,
+				"triggeredByName": event.TriggeredByName,
+				"action":          event.Action,
+				"sourceIp":        event.SourceIP,
+				"requestPath":     event.RequestPath,
+				"occurredAt":      event.OccurredAt,
 			})
 		}
 		rejected, err := dp.WriteSecurityEvents(ctx, payloads)
@@ -175,11 +205,23 @@ func RunWriter(ctx context.Context, dp ports.EventSink, queue <-chan EdgeEvent, 
 			// Logged and dropped, not retried: a retry loop here would stall the whole buffer
 			// behind one bad batch, and this package's own doc comment already owns the
 			// "telemetry is lossy under failure" trade.
-			slog.Warn("failed to write security events", standard.LogError, err, "batch", len(batch))
+			slog.Warn(
+				"failed to write security events",
+				standard.LogError,
+				err,
+				"batch",
+				len(batch),
+			)
 			continue
 		}
 		if rejected > 0 {
-			slog.Warn("analytics rejected invalid security events", "rejected", rejected, "batch", len(batch))
+			slog.Warn(
+				"analytics rejected invalid security events",
+				"rejected",
+				rejected,
+				"batch",
+				len(batch),
+			)
 		}
 		written := len(batch) - rejected
 		slog.Debug("ingest batch written", "batch", len(batch), "written", written)
