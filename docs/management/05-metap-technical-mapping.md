@@ -108,7 +108,7 @@ field của Reference, tự động).
 | `occurredAt` | Datetime, indexed, sortable | |
 
 **Table-per-entity**: cơ chế có thật, code-complete. ~~Trước đó ghi "chưa có orchestrator đa
-tenant" — đã lỗi thời.~~ `docs/roadmap/44-reconciler-orchestrator-service.md` xác nhận
+tenant" — đã lỗi thời.~~ xác nhận
 `reconciler-orchestrator` **đã Done** (2026-08-27, đóng nốt gap 2026-08-28): crate riêng chạy
 thật, `run_tick` fan-out cả tenant kiểu `Schema` lẫn `DedicatedDb`, topo-sort theo FK, có API
 `POST /platform/reconciler/wave-rollout`. Vậy cho `waf.security_events`: **không cần** copy cách
