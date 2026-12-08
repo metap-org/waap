@@ -17,8 +17,10 @@ gRPC, `OPERATOR_TENANT_ID`, `tenant_id`, `metadata.*`/`control.*` or `waf.waf_*`
   import only `github.com/metap-org/metap/pkg/kit/*` (depguard). A new service is a new `<prefix>-<name>/` directory
   (`m-` management, `c-` control, `e-` edge, `a-` analytics), never a sub-folder.
 - **Management is one service**, `m-management/cmd/management-service` (port 3000, the only JWKS token issuer). Its domains are packages
-  of `m-management/`: `zones`, `scanning`, `alerting`, `billing`, `analytics`; they call each other in process. `zones/rules/` is standard
-  library only, `*/entities/` only declares (both enforced by `.golangci.yml`). The portal (`m-web`, nginx, `API_URL`) talks to it directly.
+  of `m-management/`: `zones`, `scanning`, `alerting`, `billing`, `analytics`; they call each other in process. `zones` imports no other domain: what it needs from billing is a type or
+  an interface in `model/` (`model.PlanLookup`, which billing implements and zones asks). The one cross-domain import left is
+  `alerting` reading the telemetry read model of `analytics`. `zones/rules/` is the standard library
+  plus the Public Suffix List, `*/entities/` only declares (both enforced by `.golangci.yml`). The portal (`m-web`, nginx, `API_URL`) talks to it directly.
   Layout and conventions: `docs/architecture/08-cross-cutting/20-code-structure-standard.md`, `21-metap-vs-app-map.md`.
 - **No tenants.** One database, one constant tenant id (`model.SingleTenantID`, `app.Options.SingleDatabase`); the tenant is only a routing
   key still carried in tokens, the rule-set contract (`tenantId`) and a-api's read-token claim. Customers are accounts (`waf.accounts`;

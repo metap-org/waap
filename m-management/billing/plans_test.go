@@ -3,13 +3,14 @@ package billing
 import (
 	"testing"
 
+	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestSortPlansPutsSmallestFirstAndUnlimitedLast(t *testing.T) {
 	got := sortPlans(
-		[]Plan{
-			{Name: "big", MaxZones: Unlimited},
+		[]model.Plan{
+			{Name: "big", MaxZones: model.Unlimited},
 			{Name: "mid", MaxZones: 25},
 			{Name: "small", MaxZones: 1},
 		},

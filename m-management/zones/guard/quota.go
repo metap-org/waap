@@ -12,7 +12,6 @@ import (
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
-	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/zones/internal/jx"
 	"github.com/metap-org/waap/m-management/zones/versions"
 	"github.com/metap-org/waap/model"
@@ -24,7 +23,7 @@ import (
 // enforced.
 type Quota struct {
 	Records action.Backend
-	Plans   billing.PlanLookup
+	Plans   model.PlanLookup
 	// Locks serialises count-then-create; nil means in this process only.
 	Locks Locker
 }
@@ -199,7 +198,7 @@ func (q Quota) checkQuota(
 		limit, what = plan.MaxRulesPerZone, "firewall rules per zone"
 		filters = [][2]string{{model.FieldZoneID, zone.String()}}
 	}
-	if limit == billing.Unlimited {
+	if limit == model.Unlimited {
 		return nil
 	}
 	used, err := jx.Count(ctx, q.Records, entity, filters, rc)

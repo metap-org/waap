@@ -7,29 +7,28 @@ import (
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/action/actiontest"
-	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
 )
 
 type plans struct {
-	res billing.Resolution
+	res model.PlanResolution
 	err error
 }
 
 func (p plans) Resolve(
 	context.Context,
 	uuid.UUID,
-) (billing.Resolution, error) {
+) (model.PlanResolution, error) {
 	return p.res, p.err
 }
 
 // limits is an enforced plan allowing n zones and n rules per zone.
 func limits(n int) plans {
-	return plans{res: billing.Resolution{
+	return plans{res: model.PlanResolution{
 		Enforced: true,
-		Plan: billing.Plan{
+		Plan: model.Plan{
 			Name:            "Tiny",
 			MaxZones:        n,
 			MaxRulesPerZone: n,
@@ -39,7 +38,7 @@ func limits(n int) plans {
 
 func (f *fixture) quota(
 	t *testing.T,
-	p billing.PlanLookup,
+	p model.PlanLookup,
 	entity string,
 	data map[string]any,
 ) int {
@@ -59,7 +58,7 @@ func TestPlanLimits(t *testing.T) {
 
 	for _, tc := range []struct {
 		name   string
-		plan   billing.PlanLookup
+		plan   model.PlanLookup
 		entity string
 		data   map[string]any
 		status int
@@ -70,7 +69,7 @@ func TestPlanLimits(t *testing.T) {
 		{"zone limit reached", limits(1), model.Zones, inAccount, 409},
 		{"the default account when none is named", limits(1), model.Zones, nil, 409},
 		{"room left", limits(2), model.Zones, inAccount, 200},
-		{"unlimited", limits(billing.Unlimited), model.Zones, inAccount, 200},
+		{"unlimited", limits(model.Unlimited), model.Zones, inAccount, 200},
 		{"rule limit reached", limits(1), model.FirewallRules, inZone, 409},
 		{"a global rule has no quota", limits(0), model.FirewallRules, nil, 200},
 		{"a rule of an unknown zone counts that zone", limits(1), model.FirewallRules, map[string]any{"zoneId": uuid.NewString()}, 200},

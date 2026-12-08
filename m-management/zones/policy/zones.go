@@ -8,13 +8,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
-	"github.com/metap-org/waap/m-management/billing"
+	"github.com/metap-org/waap/model"
 )
 
 // Reports reads policy through records; plans may be nil (no limits).
 type Reports struct {
 	Records action.Backend
-	Plans   billing.PlanLookup
+	Plans   model.PlanLookup
 }
 
 func (r Reports) Validate(

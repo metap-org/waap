@@ -33,7 +33,6 @@ import (
 	"github.com/metap-org/metap/pkg/tenancy"
 	"github.com/metap-org/metap/pkg/testkit"
 	"github.com/metap-org/metap/pkg/web"
-	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/zones"
 	"github.com/metap-org/waap/m-management/zones/entities"
 	"github.com/metap-org/waap/m-management/zones/guard"
@@ -41,6 +40,7 @@ import (
 	"github.com/metap-org/waap/m-management/zones/presets"
 	"github.com/metap-org/waap/m-management/zones/rollback"
 	"github.com/metap-org/waap/m-management/zones/zone"
+	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -55,7 +55,7 @@ func testPool(t *testing.T) *pgxpool.Pool {
 type zoneInput = zone.PresetInput
 
 // zoneService is the zone service the way main.go builds it, for tests that call its actions.
-func zoneService(state *web.State, plans billing.PlanLookup) *zone.Service {
+func zoneService(state *web.State, plans model.PlanLookup) *zone.Service {
 	return zone.NewService(zone.Deps{
 		Records: state.Crud,
 		Guards: guard.ZoneChecks{
@@ -454,10 +454,10 @@ func TestConcurrentCreatesDoNotOvershootThePlan(t *testing.T) {
 		)
 	})
 	const allowed, attempts = 2, 8
-	client := planLookupFunc(func(context.Context, uuid.UUID) (billing.Resolution, error) {
-		return billing.Resolution{
+	client := planLookupFunc(func(context.Context, uuid.UUID) (model.PlanResolution, error) {
+		return model.PlanResolution{
 			Enforced: true,
-			Plan: billing.Plan{
+			Plan: model.Plan{
 				Name:            "Small",
 				MaxZones:        allowed,
 				MaxRulesPerZone: 1,
@@ -524,10 +524,10 @@ func TestPlanLimitLockDoesNotStarveASmallPool(t *testing.T) {
 	defer cancel()
 
 	const allowed = 3
-	plans := planLookupFunc(func(context.Context, uuid.UUID) (billing.Resolution, error) {
-		return billing.Resolution{
+	plans := planLookupFunc(func(context.Context, uuid.UUID) (model.PlanResolution, error) {
+		return model.PlanResolution{
 			Enforced: true,
-			Plan: billing.Plan{
+			Plan: model.Plan{
 				Name:            "Small",
 				MaxZones:        allowed,
 				MaxRulesPerZone: 100,
@@ -594,13 +594,13 @@ func TestPlanLimitLockDoesNotStarveASmallPool(t *testing.T) {
 
 func second(_ action.Record, err error) error { return err }
 
-type planLookupFunc func(context.Context, uuid.UUID) (billing.Resolution, error)
+type planLookupFunc func(context.Context, uuid.UUID) (model.PlanResolution, error)
 
 // Resolve makes the func a billing.PlanLookup.
 func (f planLookupFunc) Resolve(
 	ctx context.Context,
 	account uuid.UUID,
-) (billing.Resolution, error) {
+) (model.PlanResolution, error) {
 	return f(ctx, account)
 }
 
@@ -630,12 +630,12 @@ func TestApplyPresetThatHitsAPlanLimitLeavesNothingBehind(t *testing.T) {
 	require.NoError(t, err)
 
 	// One rule per zone: the "api" preset wants two.
-	oneRule := planLookupFunc(func(context.Context, uuid.UUID) (billing.Resolution, error) {
-		return billing.Resolution{
+	oneRule := planLookupFunc(func(context.Context, uuid.UUID) (model.PlanResolution, error) {
+		return model.PlanResolution{
 			Enforced: true,
-			Plan: billing.Plan{
+			Plan: model.Plan{
 				Name:            "Tiny",
-				MaxZones:        billing.Unlimited,
+				MaxZones:        model.Unlimited,
 				MaxRulesPerZone: 1,
 			},
 		}, nil

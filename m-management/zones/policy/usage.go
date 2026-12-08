@@ -10,7 +10,6 @@ import (
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
-	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/zones/internal/jx"
 	"github.com/metap-org/waap/model"
 )
@@ -20,11 +19,11 @@ type UsageView struct {
 	Enforced bool `json:"enforced"`
 	// Operator is true for the service provider's admin (the system-wide admin role), who manages
 	// plans and subscriptions and is not on a plan page of its own.
-	Operator  bool           `json:"operator"`
-	AccountID string         `json:"accountId,omitempty"`
-	Plan      billing.Plan   `json:"plan"`
-	Zones     int64          `json:"zones"`
-	Plans     []billing.Plan `json:"plans"`
+	Operator  bool         `json:"operator"`
+	AccountID string       `json:"accountId,omitempty"`
+	Plan      model.Plan   `json:"plan"`
+	Zones     int64        `json:"zones"`
+	Plans     []model.Plan `json:"plans"`
 }
 
 // UsageIn names the account asked about; empty means the only account the caller administers, else
@@ -38,7 +37,7 @@ type UsageIn struct {
 func Usage(
 	ctx context.Context,
 	backend action.Backend,
-	plans billing.PlanLookup,
+	plans model.PlanLookup,
 	rc *permission.RequestContext,
 	in UsageIn,
 ) (UsageView, error) {
@@ -49,7 +48,7 @@ func Usage(
 	var filters [][2]string
 	view := UsageView{
 		Operator: rc.IsAdmin(),
-		Plans:    []billing.Plan{},
+		Plans:    []model.Plan{},
 	}
 	if account != uuid.Nil {
 		filters = [][2]string{{model.FieldAccountID, account.String()}}

@@ -9,14 +9,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
-	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/model"
 )
 
 // ZoneChecks is the plan limit, ownership and change control of zones.
 type ZoneChecks struct {
 	Records action.Backend
-	Plans   billing.PlanLookup
+	Plans   model.PlanLookup
 	Locks   Locker
 }
 
@@ -50,7 +49,7 @@ func (c ZoneChecks) CheckChange(
 // RuleChecks is the plan limit and change control of rules.
 type RuleChecks struct {
 	Records action.Backend
-	Plans   billing.PlanLookup
+	Plans   model.PlanLookup
 	Locks   Locker
 }
 
