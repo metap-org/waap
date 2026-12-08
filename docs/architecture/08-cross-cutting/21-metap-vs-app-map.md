@@ -78,7 +78,7 @@ không có gateway. Mỗi domain là một package trong `m-management/`, cùng 
 | `analytics` | `waf.security_events` | read model trên Analytics plane (`ExternalEntities`) |
 | (`m-bootstrap`) | (không) | grant theo persona, chạy một lần |
 
-Các domain gọi nhau **trong process**: zones hỏi billing giới hạn gói (`PlanLookup`), kiểm tra tham chiếu
+Các domain gọi nhau **trong process**: zones hỏi billing giới hạn gói qua `model.PlanLookup` (kiểu `Plan`, `PlanResolution`, `Unlimited` nằm ở `model/plan.go`, nên zones không import billing), kiểm tra tham chiếu
 scan job/incident bằng chính backend. Dependency một chiều: `zones → billing`; không domain nào import
 `cmd/`. Ba plane còn lại (control, edge, analytics) vẫn là process riêng.
 

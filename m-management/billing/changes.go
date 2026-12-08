@@ -50,9 +50,9 @@ func effectivePlanID(sub action.Object, now time.Time) json.RawMessage {
 
 // allowance orders plans for "is this an upgrade": unlimited is the largest. Two numbers, zones
 // first, then rules per zone.
-func allowance(p Plan) [2]int {
+func allowance(p model.Plan) [2]int {
 	rank := func(n int) int {
-		if n == Unlimited {
+		if n == model.Unlimited {
 			return int(^uint(0) >> 1)
 		}
 		return n
@@ -63,15 +63,15 @@ func allowance(p Plan) [2]int {
 // isUpgrade reports whether moving from -> to gives at least as much of everything and more of
 // something. Any plan that gives less of something is a downgrade, so a customer is never moved to
 // less before its period ends.
-func isUpgrade(from, to Plan) bool {
+func isUpgrade(from, to model.Plan) bool {
 	a, b := allowance(from), allowance(to)
 	return b[0] >= a[0] && b[1] >= a[1] && b != a
 }
 
-func (p *PlanSource) planByID(ctx context.Context, id uuid.UUID) (Plan, bool) {
+func (p *PlanSource) planByID(ctx context.Context, id uuid.UUID) (model.Plan, bool) {
 	got, err := p.Backend.Get(ctx, model.Plans, id, p.operatorRC())
 	if err != nil {
-		return Plan{}, false
+		return model.Plan{}, false
 	}
 	return planFromRecord(got.Record), true
 }

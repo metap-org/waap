@@ -37,7 +37,7 @@ func newFixture() *fixture {
 	f.records.Store(model.Accounts, f.account, map[string]any{"name": "Acme", "slug": "acme"})
 	f.plan(f.small, "small", 1, 5)
 	f.plan(f.mid, "mid", 5, 25)
-	f.plan(f.big, "big", Unlimited, Unlimited)
+	f.plan(f.big, "big", model.Unlimited, model.Unlimited)
 	return f
 }
 

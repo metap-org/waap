@@ -13,7 +13,7 @@ import (
 // An account gets its subscription's plan, else the default plan, else the fallback.
 func TestResolveFollowsSubscriptionThenDefaultThenFallback(t *testing.T) {
 	f := newFixture()
-	resolved := func(account uuid.UUID) Resolution {
+	resolved := func(account uuid.UUID) model.PlanResolution {
 		res, err := f.Resolve(t.Context(), account)
 		require.NoError(t, err)
 		return res

@@ -12,7 +12,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/metap/pkg/web/webtest"
-	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/zones/entities"
 	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/m-management/zones/netcheck"
@@ -72,7 +71,7 @@ func TestEveryActionCallsItsMethod(t *testing.T) {
 func TestEveryDeclaredActionIsRouted(t *testing.T) {
 	app := webtest.New(t, entities.ZoneEntity())
 	app.Mount(zone.Routes(netcheck.Config{},
-		func(*web.State) billing.PlanLookup { return nil },
+		func(*web.State) model.PlanLookup { return nil },
 		func(*web.State) *guard.Backend { return nil }))
 	for _, a := range entities.ZoneEntity().Actions {
 		if a.Name != model.ActionCreateChange { // routed by package changes

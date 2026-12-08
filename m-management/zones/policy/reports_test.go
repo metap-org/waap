@@ -8,7 +8,6 @@ import (
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/action/actiontest"
 	"github.com/metap-org/metap/pkg/permission"
-	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -34,12 +33,12 @@ func newFixture() *fixture {
 	return f
 }
 
-type planFunc func(uuid.UUID) (billing.Resolution, error)
+type planFunc func(uuid.UUID) (model.PlanResolution, error)
 
 func (p planFunc) Resolve(
 	_ context.Context,
 	id uuid.UUID,
-) (billing.Resolution, error) {
+) (model.PlanResolution, error) {
 	return p(id)
 }
 
@@ -104,10 +103,10 @@ func TestUsage(t *testing.T) {
 	assert.Equal(t, f.account.String(), view.AccountID, "the default account")
 	assert.EqualValues(t, 1, view.Zones)
 
-	f.Plans = planFunc(func(uuid.UUID) (billing.Resolution, error) {
-		return billing.Resolution{
+	f.Plans = planFunc(func(uuid.UUID) (model.PlanResolution, error) {
+		return model.PlanResolution{
 			Enforced: true,
-			Plans:    []billing.Plan{{Name: "A"}},
+			Plans:    []model.Plan{{Name: "A"}},
 		}, nil
 	})
 	view = usage(UsageIn{AccountID: uuid.NewString()})
@@ -116,7 +115,9 @@ func TestUsage(t *testing.T) {
 	assert.Zero(t, view.Zones)
 
 	f.Plans = planFunc(
-		func(uuid.UUID) (billing.Resolution, error) { return billing.Resolution{}, actiontest.ErrDown },
+		func(uuid.UUID) (model.PlanResolution, error) {
+			return model.PlanResolution{}, actiontest.ErrDown
+		},
 	)
 	assert.False(t, usage(UsageIn{}).Enforced, "usage is shown without a plan")
 

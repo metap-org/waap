@@ -24,20 +24,9 @@ import (
 
 const existenceCheckLimit = 1
 
-// Unlimited is the limit value that means "no limit".
-const Unlimited = 0
-
-// Plan is one plan's allowance.
-type Plan struct {
-	ID              string `json:"id,omitempty"`
-	Name            string `json:"name"`
-	MaxZones        int    `json:"maxZones"`
-	MaxRulesPerZone int    `json:"maxRulesPerZone"`
-}
-
 // FallbackPlan applies to an account with no subscription when the operator has defined no default
 // plan: small, so that forgetting to configure plans never means unlimited.
-var FallbackPlan = Plan{
+var FallbackPlan = model.Plan{
 	Name:            "free",
 	MaxZones:        1,
 	MaxRulesPerZone: 5,
@@ -61,11 +50,11 @@ func (p *PlanSource) operatorRC() *permission.RequestContext {
 
 func (p *PlanSource) enforced() bool { return p != nil && p.Enforce }
 
-func planFromRecord(r action.Record) Plan {
+func planFromRecord(r action.Record) model.Plan {
 	name, _ := jsonAsString(r.Data[model.FieldName])
 	zones, _ := jsonAsFloat(r.Data[model.FieldMaxZones])
 	rules, _ := jsonAsFloat(r.Data[model.FieldMaxRulesPerZone])
-	return Plan{
+	return model.Plan{
 		ID:              r.ID.String(),
 		Name:            name,
 		MaxZones:        int(zones),
@@ -74,12 +63,12 @@ func planFromRecord(r action.Record) Plan {
 }
 
 // Enabled lists the plans an account can compare, cheapest first by zone allowance (unlimited last).
-func (p *PlanSource) Enabled(ctx context.Context) ([]Plan, error) {
+func (p *PlanSource) Enabled(ctx context.Context) ([]model.Plan, error) {
 	records, err := p.enabledRecords(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]Plan, 0, len(records))
+	out := make([]model.Plan, 0, len(records))
 	for _, r := range records {
 		out = append(out, planFromRecord(r))
 	}
@@ -88,9 +77,9 @@ func (p *PlanSource) Enabled(ctx context.Context) ([]Plan, error) {
 
 // For resolves the plan of one account (uuid.Nil: an account that does not exist yet, which gets the
 // default). The bool is false when nothing is enforced.
-func (p *PlanSource) For(ctx context.Context, account uuid.UUID) (Plan, bool, error) {
+func (p *PlanSource) For(ctx context.Context, account uuid.UUID) (model.Plan, bool, error) {
 	if !p.enforced() {
-		return Plan{}, false, nil
+		return model.Plan{}, false, nil
 	}
 	rc := p.operatorRC()
 	if account != uuid.Nil {
@@ -99,7 +88,7 @@ func (p *PlanSource) For(ctx context.Context, account uuid.UUID) (Plan, bool, er
 			Filters: [][2]string{{model.FieldAccountID, account.String()}},
 		}, rc)
 		if err != nil {
-			return Plan{}, false, err
+			return model.Plan{}, false, err
 		}
 		if len(subs.Data) > 0 {
 			if raw, ok := jsonAsString(effectivePlanID(subs.Data[0].Data, time.Now())); ok {
@@ -114,7 +103,7 @@ func (p *PlanSource) For(ctx context.Context, account uuid.UUID) (Plan, bool, er
 	}
 	records, err := p.enabledRecords(ctx)
 	if err != nil {
-		return Plan{}, false, err
+		return model.Plan{}, false, err
 	}
 	for _, r := range records {
 		if def, _ := jsonAsBool(r.Data[model.FieldIsDefault]); def {
@@ -140,9 +129,9 @@ func (p *PlanSource) enabledRecords(ctx context.Context) ([]action.Record, error
 	return out, nil
 }
 
-func sortPlans(plans []Plan) []Plan {
-	rank := func(p Plan) int {
-		if p.MaxZones == Unlimited {
+func sortPlans(plans []model.Plan) []model.Plan {
+	rank := func(p model.Plan) int {
+		if p.MaxZones == model.Unlimited {
 			return int(^uint(0) >> 1)
 		}
 		return p.MaxZones
@@ -155,28 +144,19 @@ func sortPlans(plans []Plan) []Plan {
 	return plans
 }
 
-// Resolution is what a service learns about one account's plan.
-type Resolution struct {
-	// Enforced is false when no limit applies (plans are not turned on).
-	Enforced bool `json:"enforced"`
-	Plan     Plan `json:"plan"`
-	// Plans are the enabled plans, smallest first, for a comparison table.
-	Plans []Plan `json:"plans"`
-}
-
 // Resolve answers for one account (uuid.Nil: one that does not exist yet).
-func (p *PlanSource) Resolve(ctx context.Context, account uuid.UUID) (Resolution, error) {
-	out := Resolution{Plans: []Plan{}}
+func (p *PlanSource) Resolve(ctx context.Context, account uuid.UUID) (model.PlanResolution, error) {
+	out := model.PlanResolution{Plans: []model.Plan{}}
 	if !p.enforced() {
 		return out, nil
 	}
 	plan, enforced, err := p.For(ctx, account)
 	if err != nil {
-		return Resolution{}, err
+		return model.PlanResolution{}, err
 	}
 	out.Plan, out.Enforced = plan, enforced
 	if out.Plans, err = p.Enabled(ctx); err != nil {
-		return Resolution{}, err
+		return model.PlanResolution{}, err
 	}
 	return out, nil
 }
@@ -203,10 +183,4 @@ func jsonAsBool(raw []byte) (bool, bool) {
 		return false, false
 	}
 	return b, true
-}
-
-// PlanLookup says what an account's plan allows. PlanSource implements it; the zones domain asks
-// through this interface, in this process, instead of reading plans and subscriptions itself.
-type PlanLookup interface {
-	Resolve(ctx context.Context, account uuid.UUID) (Resolution, error)
 }

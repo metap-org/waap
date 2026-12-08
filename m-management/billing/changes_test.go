@@ -8,20 +8,21 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/metap-org/metap/pkg/action"
+	"github.com/metap-org/waap/model"
 )
 
 func TestIsUpgradeOnlyWhenNothingGetsSmaller(t *testing.T) {
-	small := Plan{
+	small := model.Plan{
 		MaxZones:        1,
 		MaxRulesPerZone: 5,
 	}
-	mid := Plan{
+	mid := model.Plan{
 		MaxZones:        5,
 		MaxRulesPerZone: 25,
 	}
-	big := Plan{
-		MaxZones:        Unlimited,
-		MaxRulesPerZone: Unlimited,
+	big := model.Plan{
+		MaxZones:        model.Unlimited,
+		MaxRulesPerZone: model.Unlimited,
 	}
 	assert.True(t, isUpgrade(small, mid))
 	assert.True(t, isUpgrade(mid, big))
@@ -29,10 +30,10 @@ func TestIsUpgradeOnlyWhenNothingGetsSmaller(t *testing.T) {
 	assert.False(t, isUpgrade(big, mid))
 	assert.False(t, isUpgrade(mid, mid), "the same plan is not a move up")
 	// More zones but fewer rules gives less of something: treated as a downgrade, so it waits.
-	assert.False(t, isUpgrade(Plan{
+	assert.False(t, isUpgrade(model.Plan{
 		MaxZones:        5,
 		MaxRulesPerZone: 25,
-	}, Plan{
+	}, model.Plan{
 		MaxZones:        10,
 		MaxRulesPerZone: 10,
 	}))

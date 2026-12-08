@@ -7,7 +7,6 @@ package zones
 import (
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/kit/env"
-	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/zones/account"
 	"github.com/metap-org/waap/m-management/zones/domain"
 	"github.com/metap-org/waap/m-management/zones/guard"
@@ -36,7 +35,7 @@ func LoadConfig() Config {
 // writes it (packages zone, rule, domain, account), a change request by nobody (only its actions).
 // The one place it is built. plans may be nil (no limits); locks is what serialises the plan-limit
 // count-then-create (the tenant router in production, nil for the in-process default).
-func Guarded(inner action.Backend, plans billing.PlanLookup, locks guard.Locker) *guard.Backend {
+func Guarded(inner action.Backend, plans model.PlanLookup, locks guard.Locker) *guard.Backend {
 	return GuardedWith(inner, plans, locks, nil)
 }
 
@@ -44,7 +43,7 @@ func Guarded(inner action.Backend, plans billing.PlanLookup, locks guard.Locker)
 // (nil: not checked).
 func GuardedWith(
 	inner action.Backend,
-	plans billing.PlanLookup,
+	plans model.PlanLookup,
 	locks guard.Locker,
 	approvers guard.ApproverCounter,
 ) *guard.Backend {

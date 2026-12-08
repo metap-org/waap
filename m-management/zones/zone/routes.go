@@ -8,7 +8,6 @@ package zone
 
 import (
 	"github.com/metap-org/metap/pkg/web"
-	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/m-management/zones/netcheck"
 	"github.com/metap-org/waap/m-management/zones/policy"
@@ -21,7 +20,7 @@ import (
 // events and attachments.
 func Routes(
 	cfg netcheck.Config,
-	plans func(*web.State) billing.PlanLookup,
+	plans func(*web.State) model.PlanLookup,
 	guarded func(*web.State) *guard.Backend,
 ) web.Mount {
 	return func(r *web.Router, state *web.State) {

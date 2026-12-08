@@ -80,7 +80,9 @@ func options() app.Options {
 		// callback, and every declared action. What metap still serves from its generic /api/{entity} routes:
 		// a record's audit events, workflow events and attachments.
 		Routes: func(r *web.Router, state *web.State) {
-			plans := func(s *web.State) billing.PlanLookup { return billingCfg.PlanSource(s.BaseRecords()) }
+			plans := func(s *web.State) model.PlanLookup {
+				return billingCfg.PlanSource(s.BaseRecords())
+			}
 			guarded := func(s *web.State) *guard.Backend { return zones.Guarded(s.Crud, plans(s), s.Router) }
 			zone.Routes(zonesCfg, plans, guarded)(r, state)
 			rule.Routes(r, state)

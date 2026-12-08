@@ -171,7 +171,7 @@ m-alerting và `pkg/kit` của metap đều xanh.
 - Gộp management plane (2026-11-22, theo chủ dự án): zones/scanning/alerting/billing thành **một** process
   `m-management/cmd/management-service`, bỏ gateway (`m-gateway`); thư mục `m-management/{zones,scanning,
   alerting,billing,analytics}`, package đổi tên theo thư mục. Các lời gọi REST giữa service thành gọi trong
-  process (`PlanLookup`, kiểm tra tham chiếu qua backend); bỏ `/internal/plans/resolve`, `BILLING_*`,
+  process (`model.PlanLookup`, kiểm tra tham chiếu qua backend); bỏ `/internal/plans/resolve`, `BILLING_*`,
   `SCANNING_URL`, `ALERTING_URL`. Lưu ý: `?expand=` chỉ do gateway làm, portal waap không dùng.
 - `zones/rules/` (hostname, apex, ip, match condition) là logic thuần, stdlib only; `waap/.golangci.yml` ép
   bằng depguard (cả `entities/` chỉ khai báo), có bước trong CI. Đã thử: thêm import metap vào `rules/` thì lint báo.
