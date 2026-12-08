@@ -61,7 +61,7 @@ lớn, near real-time) — cách ghi vào `management-plane` chưa chốt kỹ t
    `control-plane` đã có sẵn cho chiều xuống, tận dụng luôn cho chiều lên thay vì thêm 1 đường
    ghi trực tiếp `edge-plane` → `management-plane` khác.
 
-**Đã chốt hướng 2 (2026-09-04, Phase 72 — `../../../metap-docs/docs/roadmap.md`).**
+**Đã chốt hướng 2 (2026-09-04, Phase 72).**
 Trước đó mục này ghi "chưa chốt hướng nào"; giữ nguyên phần phân tích ở trên vì lý do chọn không
 đổi: hướng 2 giữ đúng nguyên tắc "`edge-plane` không bao giờ nói chuyện trực tiếp với `management-plane`"
 đã chốt ở trên, và không đẩy N edge node × traffic thật thành write nhỏ lẻ vào DB của portal.
