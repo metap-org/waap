@@ -109,5 +109,5 @@ hostname it has no configuration for.
 
 **Written 2026-09-04, never compiled or run.** The project owner asked for code without
 build/test in that session. Treat it as a draft to verify — see
-`../../metap-docs/docs/roadmap/72-control-edge-planes.md` for the specific spots most likely to be
+`../../metap-docs/docs/roadmap.md` for the specific spots most likely to be
 wrong.

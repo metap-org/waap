@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Current state (2026-12)
 
 Go is the only implementation. The details of how it got here (Rust removal, tenants removed, one management service, REST only) are in
-`../metap-docs/docs/history/claude-md-waap-2026-12.md`; an older mention of `management-plane/`, `zones-service`, `api-gateway`, GraphQL,
+`docs/history/claude-md-waap-2026-12.md` in the `metap-docs` git history at commit `9051599`; an older mention of `management-plane/`, `zones-service`, `api-gateway`, GraphQL,
 gRPC, `OPERATOR_TENANT_ID`, `tenant_id`, `metadata.*`/`control.*` or `waf.waf_*` in the docs is history.
 
 - **Modules.** The `m-*` and `c-*` services share one module at the repo root, `github.com/metap-org/waap` (`replace
@@ -129,7 +129,7 @@ Zone), Developer (owns ScanFinding remediation only, no DdosPolicy/FirewallRule 
   in `a-api/migrations/`. A database that lacks anything stops the boot. An entity change without its migration fails
   `TestTheMigrationsCoverTheEntities`. Every statement below about services reconciling or migrating at boot is history.
 
-- **Entity values are native typed columns, no `data jsonb`** (`../metap-docs/docs/roadmap/106-native-entity-columns-no-data-jsonb.md`). A table that still
+- **Entity values are native typed columns, no `data jsonb`** (`../metap-docs/docs/architectures/09-adr/00-index.md`). A table that still
   has the legacy `data` column is refused (`reconciler.ErrLegacyDataColumn`); a database from before that change is moved with `dev-tools
   migrate-to-native-columns` (snapshot first). Read-back differences to expect: `datetime` as `+00:00` not `Z`, `money` with 4 decimals.
 - **Merge PR: luôn dùng squash merge** (chủ dự án, 2026-11-13), không dùng merge commit hay rebase merge, để `master` mỗi PR chỉ còn 1 commit. Chỉ merge khi người dùng nói "merge" và CI xanh hết. Một nhánh làm việc đã squash vào `master` thì dựng lại từ `master`; nếu không push ghi đè được thì gộp nhánh cũ bằng `merge -s ours` (PR sẽ hiện nhiều commit nhưng squash gộp lại).
