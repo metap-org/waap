@@ -124,7 +124,7 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 | 46 Phát hành | Một phần | duyệt là phát hành, trong một transaction; từ chối nếu policy đã đổi từ lúc gửi; version ghi change request và người duyệt. Chưa có sự kiện `PolicyPublished` riêng (control-plane vẫn đi theo sự kiện của record) | mã |
 | 47 Theo dõi phát hành | Chưa | edge không báo tiến độ ngược lại | mã |
 | 48 Xem, so sánh version | Một phần | tab Phiên bản của zone: mỗi thay đổi ghi một snapshot bất biến (`waf.policy_versions`), xem khác biệt với bản trước; version từ change request có người duyệt (màn hình chưa hiện); rule áp dụng cả tenant không nằm trong version của zone nào | mã |
-| 49 Rollback | Có | action `rollback` trên một version: khôi phục (tạo lại, sửa, xoá) rồi ghi một version mới; không nguyên tử, lỗi giữa chừng thì chạy lại cùng version để hoàn tất | mã |
+| 49 Rollback | Chưa xong | cần làm lại theo [phiên bản cấu hình](#phiên-bản-cấu-hình-và-rollback-chưa-xong-2026-12-09). Đang có: action `rollback` trên một version: khôi phục (tạo lại, sửa, xoá) rồi ghi một version mới; không nguyên tử, lỗi giữa chừng thì chạy lại cùng version để hoàn tất | mã |
 | 50 Under Attack | Một phần | action bật, tắt trên zone, tự tắt sau 1 đến 72 giờ; edge challenge bằng proof-of-work; nút ở tab Tổng quan (chưa kiểm trên trình duyệt). Chưa có: bật từ case, ngoại lệ theo path, đo thời gian lan truyền ([chi tiết](04-under-attack.md)) | mã |
 | 51 Rule tạm có hạn | Có | firewall rule có `expiresAt` (chọn 1 giờ đến 7 ngày khi tạo hoặc sửa); control-plane ngừng biên dịch rule hết hạn ở lần resync kế (tối đa 1 phút); kiểm tra policy báo rule đã hết hạn | mã |
 | 52 Đổi thông tin không ảnh hưởng traffic | Có | | mã |
@@ -160,8 +160,29 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 - **Che path ở edge** ([BR-44](../../requirements/02-requirements.md)): path trong security event được che trước khi rời edge (`e-edge/telemetry/maskpath.go`).
 - **Quyết định sản phẩm** ([§4](../../requirements/04-product-direction/00-index.md)): bảo vệ ứng dụng AI để backlog; SOC (AI cộng người, người ra quyết định) được đổi toàn bộ policy, nên change request và duyệt (UC-43 đến 45) là phần cần có; IP nguồn được dùng cho bảo vệ chung, có điều kiện, chưa có code.
 
+### Phiên bản cấu hình và rollback: chưa xong (2026-12-09)
+
+Chủ dự án chốt: **phiên bản cấu hình** là bản chụp mà `config-distributor` đóng gói mỗi lần đẩy cấu hình xuống edge, gồm
+mọi thứ áp cho zone (whitelist/blacklist, JA4, WAF rule, ...), không phải một bản ghi cho mỗi lần sửa rule. **Rollback
+chắc chắn phải có**; cách làm sẽ tính sau.
+
+Đang chạy (`waf.policy_versions`, `m-management/zones/versions`), chưa đúng với ý trên:
+
+- Mỗi thay đổi record sinh một version, trùng vai trò với audit và lẫn vào tab Nhật ký của zone.
+- Version chỉ gồm DDoS policy, firewall rule, IP access list **của zone**: thiếu rule và list toàn cục, cài đặt zone,
+  Under Attack, nên không cho biết edge đang chạy gì.
+- JA4 chưa có trong code.
+
+Cần quyết khi làm tiếp:
+
+- Rollback khôi phục thế nào. Bản compiled không khôi phục ngược thành record được; đẩy thẳng bản cũ xuống Redis thì
+  portal lệch với edge và lần resync sau ghi đè. Một hướng: mỗi phiên bản lưu thêm các record nguồn.
+- Gom nhiều thay đổi vào một phiên bản (chờ gộp, hay nút "Phát hành").
+- Phiên bản sinh ra không do người sửa (entry hết hạn, rule toàn cục đổi) ghi lý do gì, giữ bao nhiêu bản.
+- Edge chưa báo ngược đã áp dụng bản nào (UC-47).
+
 ### Ba chỗ lệch cần quyết (cập nhật 2026-11-22)
 
-1. **S2.** Version, rollback (UC-48, 49) và change request, duyệt (UC-43 đến 46, backend, 2026-11-28) đã làm. Rule cho cả tenant, màn hình, cài đặt zone, giới hạn rollback, kênh khẩn và điều kiện bật 4-eyes xong ngày 2026-11-29. Còn: [vài chỗ chưa chặn](03-change-requests.md#chưa-chặn), theo dõi phát hành (UC-47, cần edge). Kiểm soát thay đổi mặc định tắt.
+1. **S2.** Version, rollback (UC-48, 49, [cần làm lại](#phiên-bản-cấu-hình-và-rollback-chưa-xong-2026-12-09)) và change request, duyệt (UC-43 đến 46, backend, 2026-11-28) đã làm. Rule cho cả tenant, màn hình, cài đặt zone, giới hạn rollback, kênh khẩn và điều kiện bật 4-eyes xong ngày 2026-11-29. Còn: [vài chỗ chưa chặn](03-change-requests.md#chưa-chặn), theo dõi phát hành (UC-47, cần edge). Kiểm soát thay đổi mặc định tắt.
 2. **Account (UC-02)**: xong ở waap, không đổi `metap`.
 3. **S4**: chỉ làm gói, subscription và hạn mức (chủ dự án chọn bỏ thanh toán, hoá đơn). Làm tiếp khi có khách trả tiền và chốt cổng thanh toán.
