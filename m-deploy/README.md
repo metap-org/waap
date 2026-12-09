@@ -222,14 +222,22 @@ PORT=3000 JWKS_KEYS_DIR=m-deploy/keys/jwks ANALYTICS_URL=http://localhost:3030 \
 và phục vụ chúng cho portal thành entity chỉ-đọc `waf.security_events` (`app.Options.ExternalEntities`). Chạy 2c
 trên host thì đặt `ANALYTICS_URL=http://localhost:3030` cho management-service.
 
-**DNS và email khi dev** (2026-11-27): dùng `mockhub` (`../../mockhub`), chạy trên host, thay cho
-`dns-mock` và `mail-mock` đã gỡ. `docker-compose.dev.yml` đã trỏ sẵn vào nó (`config/management.dev.yaml`):
+**DNS, email, SMS và HTTP mock khi dev**: dùng `mockhub` (`../../mockhub`), service `mockhub` của
+`docker-compose.dev.yml` (build lần đầu ~15 phút: Rust + wasm). `config/management.dev.yaml` đã trỏ
+management-service vào nó theo tên service (`mockhub:8053`, SMTP `mockhub:2525`):
 
 ```bash
-cd ../../mockhub
-MOCKHUB__DNS__PORT=15353 MOCKHUB__DNS__SEED_FILE=config/seed.example.json cargo run --release -p mockhub-server
-# DNS :15353 (udp+tcp), SMTP :2525, REST + DoH :8053. Seed có sẵn *.edge.waf.local (EDGE_CNAME_TARGET).
+docker compose -f docker-compose.dev.yml up -d mockhub
+# UI :8686, REST + DoH :8053, SMTP :2525, IMAP :1143, HTTP mock :8082, DNS :15353 (udp+tcp), SMS :8083
 ```
+
+Cổng 15353 và 8083 là cổng trên host: 5353 thường bị mDNS chiếm, còn 8081 là portal. Seed có sẵn
+`*.edge.waf.local` (`EDGE_CNAME_TARGET`). Đã có container `mockhub` chạy riêng (từ `docker run`) thì
+dừng nó trước, vì trùng cổng. Chạy trên host không cần Docker: `cargo run --release -p mockhub-server` trong
+`../../mockhub` (xem README của nó); khi đó đổi `doh_resolver_url` và `smtp.host` về `host.docker.internal`.
+
+HTTP mock (`http://localhost:8082`) thay origin, webhook receiver hay scanner giả: khai stub bằng UI :8686 hoặc
+`POST :8053/v1/stubs`. File `/.well-known/waf-verify/<token>` của origin cũng là một stub.
 
 Xác minh một domain: lấy `verificationToken` của domain trên portal, rồi
 
@@ -238,8 +246,8 @@ curl -XPOST localhost:8053/v1/dns/records -H 'content-type: application/json' \
   -d '{"name":"_waf-verify.shop.test","type":"TXT","value":"<token>","replace":true}'
 ```
 
-Đọc thư mời / đặt lại mật khẩu: `curl 'localhost:8053/v1/mail/messages/latest?to=<email>'` (UI mail của
-mockhub chưa nối dữ liệu thật). Không chạy mockhub thì tra DNS thất bại và không gửi được thư.
+Đọc thư mời / đặt lại mật khẩu: `curl 'localhost:8053/v1/mail/messages/latest?to=<email>'` (hoặc đọc trong UI mail của
+mockhub, :8686). Không chạy mockhub thì tra DNS thất bại và không gửi được thư.
 
 ### Token: một issuer duy nhất (JWKS)
 
