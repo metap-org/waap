@@ -82,6 +82,37 @@ services:
     healthcheck:
       <<: *health
       test: ["CMD", "curl", "-fs", "http://127.0.0.1:3000/health"]
+    depends_on:
+      volume-owner: { condition: service_completed_successfully }
+      mockhub: { condition: service_healthy }
+
+  # --- mockhub (../../mockhub): DNS (DoH), mail, SMS and HTTP mock stand-ins ---
+  # management-service reaches it by service name (config/management.dev.yaml). From the host:
+  # web UI :8686, REST + DoH :8053, SMTP :2525, HTTP mock :8082, DNS :15353 (5353 is mDNS on most
+  # hosts), SMS :8083 (8081 is the portal). The first build takes ~15 minutes (Rust + wasm).
+  mockhub:
+    build: ../../mockhub
+    restart: unless-stopped
+    environment:
+      MOCKHUB__DNS__SEED_FILE: /app/config/seed.example.json
+      RUST_LOG: info
+    ports:
+      - "8686:8686"
+      - "8053:8053"
+      - "2525:2525"
+      - "1143:1143"
+      - "8082:8082"
+      - "8083:8081"
+      - "15353:5353/udp"
+      - "15353:5353/tcp"
+    volumes:
+      - mockhub-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8053/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
 
   # --- Analytics plane (../../a-api) — a separate plane, run here for the dev loop ---
   # ClickHouse holds security events (ADR-0020); analytics-api ingests them (from control-plane)
@@ -152,3 +183,4 @@ volumes:
   go-mod:
   pnpm-store:
   clickhouse:
+  mockhub-data:
