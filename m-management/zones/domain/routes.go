@@ -28,5 +28,5 @@ func Mount(r *web.Router, state *web.State, domains API) {
 	authed := web.Authenticated(r, state) // everything below needs a signed-in caller
 	web.RecordRoutes(authed, state, model.Domains)
 	authed.Group(web.CanRunAction(state, model.Domains, model.ActionVerifyDNS)).
-		Post("/api/waf.domains/{id}/actions/verifyDns", web.RecordWith(domains.Verify))
+		Post("/api/waf.domains/{id}/actions/verifyDns", web.RecordActionWith(domains.Verify))
 }

@@ -38,32 +38,32 @@ func Mount(r *web.Router, state *web.State, changes API) {
 	may(
 		model.Zones,
 		model.ActionCreateChange,
-	).Post("/api/waf.zones/{id}/actions/createChangeRequest", web.RecordWith(changes.Propose))
+	).Post("/api/waf.zones/{id}/actions/createChangeRequest", web.RecordActionWith(changes.Propose))
 	may(
 		model.ChangeRequests,
 		model.ActionCreateGlobalChange,
-	).Post("/api/waf.change_requests/actions/createGlobalChangeRequest", web.CollectionWith(changes.ProposeGlobal))
+	).Post("/api/waf.change_requests/actions/createGlobalChangeRequest", web.CollectionActionWith(changes.ProposeGlobal))
 
 	// Then its life: revise and submit by the author, approve or reject by someone who may, cancel
 	// by the author or an admin.
 	may(
 		model.ChangeRequests,
 		model.ActionReviseChange,
-	).Post("/api/waf.change_requests/{id}/actions/revise", web.RecordWith(changes.Revise))
+	).Post("/api/waf.change_requests/{id}/actions/revise", web.RecordActionWith(changes.Revise))
 	may(
 		model.ChangeRequests,
 		model.ActionSubmitChange,
-	).Post("/api/waf.change_requests/{id}/actions/submit", web.Record(changes.Submit))
+	).Post("/api/waf.change_requests/{id}/actions/submit", web.RecordAction(changes.Submit))
 	may(
 		model.ChangeRequests,
 		model.ActionApproveChange,
-	).Post("/api/waf.change_requests/{id}/actions/approve", web.RecordWith(changes.Approve))
+	).Post("/api/waf.change_requests/{id}/actions/approve", web.RecordActionWith(changes.Approve))
 	may(
 		model.ChangeRequests,
 		model.ActionRejectChange,
-	).Post("/api/waf.change_requests/{id}/actions/reject", web.RecordWith(changes.Reject))
+	).Post("/api/waf.change_requests/{id}/actions/reject", web.RecordActionWith(changes.Reject))
 	may(
 		model.ChangeRequests,
 		model.ActionCancelChange,
-	).Post("/api/waf.change_requests/{id}/actions/cancel", web.Record(changes.Cancel))
+	).Post("/api/waf.change_requests/{id}/actions/cancel", web.RecordAction(changes.Cancel))
 }

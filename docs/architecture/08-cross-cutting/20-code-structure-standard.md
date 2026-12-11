@@ -47,8 +47,8 @@ Mỗi mục: **cách chuẩn** (điểm mở có sẵn của metap), **cấm**.
 - Cập nhật 2026-12-07: viết API chỉ cần **hai** package của metap. `web` cho `routes.go`, `action` cho
   service: bản ghi (`action.Backend`, `action.Record`, `action.Object`) và lỗi (`action.Invalid`,
   `InvalidFields`, `BadRequest`, `Forbidden`, `NotFound`, `Conflict`, `NewError`).
-- Phần HTTP do adapter của metap làm, không viết tay: `web.Record` (action trên một bản ghi),
-  `web.RecordWith` (có input), `web.Collection`, `web.CollectionWith`. Chỉ viết `func(w, r)` ngay trong
+- Phần HTTP do adapter của metap làm, không viết tay: `web.RecordAction` (action trên một bản ghi),
+  `web.RecordActionWith` (có input), `web.CollectionAction`, `web.CollectionActionWith`. Chỉ viết `func(w, r)` ngay trong
   `routes.go` khi body không theo dạng `{"input":{...}}` (ví dụ callback của scanner).
 - Service là kiểu thường với phương thức `(ctx, who, tham số) (kết quả, error)`; bước nhiều phần dùng
   `action.NewUnit` (`Step`, `AuditEntry`, `Close`).

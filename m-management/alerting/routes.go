@@ -27,14 +27,14 @@ func Mount(r *web.Router, state *web.State, alerting API) {
 	may(
 		model.Incidents,
 		model.ActionCorrelate,
-	).Post("/api/waf.incidents/actions/correlate", web.CollectionWith(alerting.Correlate))
+	).Post("/api/waf.incidents/actions/correlate", web.CollectionActionWith(alerting.Correlate))
 	// Every enabled policy against the recent events; one policy's test alert.
 	may(
 		model.AlertPolicies,
 		model.ActionEvaluate,
-	).Post("/api/waf.alert_policies/actions/evaluate", web.Collection(alerting.Evaluate))
+	).Post("/api/waf.alert_policies/actions/evaluate", web.CollectionAction(alerting.Evaluate))
 	may(
 		model.AlertPolicies,
 		model.ActionTest,
-	).Post("/api/waf.alert_policies/{id}/actions/test", web.Record(alerting.Test))
+	).Post("/api/waf.alert_policies/{id}/actions/test", web.RecordAction(alerting.Test))
 }
