@@ -1,6 +1,6 @@
 module github.com/metap-org/waap/e-edge
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/redis/go-redis/v9 v9.23.0
