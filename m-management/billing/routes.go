@@ -46,7 +46,7 @@ func Mount(r *web.Router, state *web.State, plans API) {
 
 	may(
 		model.ActionRequestPlan,
-	).Post("/api/waf.plan_change_requests/actions/requestPlanChange", web.CollectionWith(
+	).Post("/api/waf.plan_change_requests/actions/requestPlanChange", web.CollectionActionWith(
 		func(ctx context.Context, who *permission.RequestContext, in requestInput) (action.Object, error) {
 			return plans.RequestPlanChange(ctx, who, in.AccountID, in.PlanID, in.Note)
 		},
@@ -54,7 +54,7 @@ func Mount(r *web.Router, state *web.State, plans API) {
 	)
 	may(
 		model.ActionMyPlanRequests,
-	).Post("/api/waf.plan_change_requests/actions/myPlanRequests", web.CollectionWith(
+	).Post("/api/waf.plan_change_requests/actions/myPlanRequests", web.CollectionActionWith(
 		func(ctx context.Context, who *permission.RequestContext, in mineInput) (map[string]any, error) {
 			list, err := plans.MyPlanRequests(ctx, who, in.AccountID)
 			return map[string]any{"requests": list}, err
@@ -63,7 +63,7 @@ func Mount(r *web.Router, state *web.State, plans API) {
 	)
 	may(
 		model.ActionDecidePlan,
-	).Post("/api/waf.plan_change_requests/{id}/actions/decide", web.RecordWith(
+	).Post("/api/waf.plan_change_requests/{id}/actions/decide", web.RecordActionWith(
 		func(ctx context.Context, who *permission.RequestContext, id uuid.UUID, in decideInput) (map[string]any, error) {
 			return plans.DecidePlanChange(ctx, who, id, in.Approve, in.Note, time.Now())
 		},

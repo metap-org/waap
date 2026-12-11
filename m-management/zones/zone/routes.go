@@ -59,37 +59,37 @@ func Mount(r *web.Router, state *web.State, zones API) {
 	// Actions on one zone.
 	may(
 		model.ActionVerifyDNS,
-	).Post("/api/waf.zones/{id}/actions/verifyDns", web.Record(zones.VerifyDNS))
+	).Post("/api/waf.zones/{id}/actions/verifyDns", web.RecordAction(zones.VerifyDNS))
 	may(
 		model.ActionTestOrigin,
-	).Post("/api/waf.zones/{id}/actions/testOrigin", web.Record(zones.TestOrigin))
+	).Post("/api/waf.zones/{id}/actions/testOrigin", web.RecordAction(zones.TestOrigin))
 	may(
 		model.ActionValidatePolicy,
-	).Post("/api/waf.zones/{id}/actions/validatePolicy", web.Record(zones.ValidatePolicy))
+	).Post("/api/waf.zones/{id}/actions/validatePolicy", web.RecordAction(zones.ValidatePolicy))
 	may(
 		model.ActionSyncConfigState,
-	).Post("/api/waf.zones/{id}/actions/syncConfigState", web.Record(zones.SyncConfigState))
+	).Post("/api/waf.zones/{id}/actions/syncConfigState", web.RecordAction(zones.SyncConfigState))
 	may(
 		model.ActionApplyPreset,
-	).Post("/api/waf.zones/{id}/actions/applyPreset", web.RecordWith(zones.ApplyPreset))
+	).Post("/api/waf.zones/{id}/actions/applyPreset", web.RecordActionWith(zones.ApplyPreset))
 	may(
 		model.ActionEnableUnderAttack,
-	).Post("/api/waf.zones/{id}/actions/enableUnderAttack", web.RecordWith(zones.EnableUnderAttack))
+	).Post("/api/waf.zones/{id}/actions/enableUnderAttack", web.RecordActionWith(zones.EnableUnderAttack))
 	may(
 		model.ActionDisableUnderAttack,
-	).Post("/api/waf.zones/{id}/actions/disableUnderAttack", web.Record(zones.DisableUnderAttack))
+	).Post("/api/waf.zones/{id}/actions/disableUnderAttack", web.RecordAction(zones.DisableUnderAttack))
 
 	// Actions on zones as a whole.
 	may(
 		model.ActionExportData,
-	).Post("/api/waf.zones/actions/exportData", web.Collection(zones.ExportData))
+	).Post("/api/waf.zones/actions/exportData", web.CollectionAction(zones.ExportData))
 	may(
 		model.ActionResolveHostname,
-	).Post("/api/waf.zones/actions/resolveHostname", web.CollectionWith(zones.ResolveHostname))
+	).Post("/api/waf.zones/actions/resolveHostname", web.CollectionActionWith(zones.ResolveHostname))
 	may(
 		model.ActionProbeOrigin,
-	).Post("/api/waf.zones/actions/probeOrigin", web.CollectionWith(zones.ProbeOrigin))
+	).Post("/api/waf.zones/actions/probeOrigin", web.CollectionActionWith(zones.ProbeOrigin))
 	may(
 		model.ActionPlanUsage,
-	).Post("/api/waf.zones/actions/planUsage", web.CollectionWith(zones.PlanUsage))
+	).Post("/api/waf.zones/actions/planUsage", web.CollectionActionWith(zones.PlanUsage))
 }

@@ -47,7 +47,7 @@ func Mount(r *web.Router, state *web.State, scans API) {
 
 	// "Run scan now".
 	authed.Group(web.CanRunAction(state, model.ScanJobs, model.ActionRun)).
-		Post("/api/waf.scan_jobs/{id}/actions/run", web.Record(scans.Run))
+		Post("/api/waf.scan_jobs/{id}/actions/run", web.RecordAction(scans.Run))
 
 	// The scanner posts as a signed-in caller (a service account); what they may do with the job is
 	// decided by their own permissions on it. Its body is the findings themselves, not an action's input.

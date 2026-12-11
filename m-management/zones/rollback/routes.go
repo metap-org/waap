@@ -23,5 +23,5 @@ func Mount(r *web.Router, state *web.State, restore API) {
 	web.RecordRoutes(authed, state, model.PolicyVersions)
 	// Restore the zone's policy to this version.
 	authed.Group(web.CanRunAction(state, model.PolicyVersions, model.ActionRollback)).
-		Post("/api/waf.policy_versions/{id}/actions/rollback", web.Record(restore.Rollback))
+		Post("/api/waf.policy_versions/{id}/actions/rollback", web.RecordAction(restore.Rollback))
 }
