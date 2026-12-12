@@ -4,13 +4,12 @@ go 1.26.12
 
 // Only github.com/metap-org/metap/pkg/kit/* may be imported from metap (standard-library-only
 // helpers; ADR-0009: Analytics is not built on metap). Enforced by .golangci.yml (depguard).
-replace github.com/metap-org/metap => ../../metap
 
 require (
 	github.com/ClickHouse/clickhouse-go/v2 v2.50.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/uuid v1.6.0
-	github.com/metap-org/metap v0.0.0-00010101000000-000000000000
+	github.com/metap-org/metap v1.0.0
 	github.com/stretchr/testify v1.12.1
 )
 

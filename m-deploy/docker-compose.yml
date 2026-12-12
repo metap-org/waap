@@ -9,8 +9,9 @@
 #   2. tenant + users: see README.md "Chạy local". The web proxy holds no credential of its own:
 #      every request carries the caller's token, verified by management-service.
 #
-# Every build uses `context: ../../` (the metap-org root): ./Dockerfile needs ../../metap for
-# go.mod's replace, web/Dockerfile needs design-system/platform-ui/metap-themes.
+# Every build uses `context: ../../` (the metap-org root): ./Dockerfile copies this repo in as waap/
+# (metap comes from go.mod's pinned release through the module proxy), web/Dockerfile needs
+# design-system/platform-ui/metap-themes.
 x-service: &service
   extra_hosts:
     - "host.docker.internal:host-gateway"

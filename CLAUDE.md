@@ -12,8 +12,10 @@ Go is the only implementation. The details of how it got here (Rust removal, ten
 the `metap-docs` git history; an older mention of `management-plane/`, `zones-service`, `api-gateway`, GraphQL,
 gRPC, `OPERATOR_TENANT_ID`, `tenant_id`, `metadata.*`/`control.*` or `waf.waf_*` in the docs is history.
 
-- **Modules.** The `m-*` and `c-*` services share one module at the repo root, `github.com/metap-org/waap` (`replace
-  github.com/metap-org/metap => ../metap`; `go build ./...`, `go test ./...` from the root). `e-edge` and `a-api` are their own modules and may
+- **Modules.** The `m-*` and `c-*` services share one module at the repo root, `github.com/metap-org/waap` (requires a released
+  `github.com/metap-org/metap`, pinned in each `go.mod`, no `replace`; to try a change spanning both repos use a local, uncommitted
+  `go work init . ./e-edge ./a-api ../metap`; upgrade with `go get github.com/metap-org/metap@vX.Y.Z && go mod tidy` in each module;
+  `go build ./...`, `go test ./...` from the root). `e-edge` and `a-api` are their own modules and may
   import only `github.com/metap-org/metap/pkg/kit/*` (depguard). A new service is a new `<prefix>-<name>/` directory
   (`m-` management, `c-` control, `e-` edge, `a-` analytics), never a sub-folder.
 - **Management is one service**, `m-management/cmd/management-service` (port 3000, the only JWKS token issuer). Its domains are packages

@@ -2,8 +2,8 @@ name: CI
 
 # Layout: services are flat directories named by plane prefix (m- management, c- control, e- edge,
 # a- analytics). The m-* and c-* services share ONE Go module (the repo root, go.mod) that
-# `replace`s github.com/metap-org/metap => ../metap, so those jobs need a sibling checkout of
-# metap-org/metap. e-edge and a-api are their own modules and may import only metap's
+# requires a released github.com/metap-org/metap (go.mod), so no job checks metap out; a change
+# spanning both repos is tried with a local go.work. e-edge and a-api are their own modules and may import only metap's
 # standard-library-only pkg/kit/* (depguard-enforced by each one's .golangci.yml).
 
 on:
@@ -23,25 +23,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: waap
-      # Build against the metap branch with the same name when one exists (a change spanning
-      # both repos is then testable before metap's side merges), else metap's master. The
-      # branch name comes in through env, never ${{ }} interpolation, so it can't inject shell.
-      - id: metap-ref
-        shell: bash
-        working-directory: .
-        run: |
-          branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          if git ls-remote --exit-code --heads https://github.com/metap-org/metap.git "$branch" >/dev/null; then
-            echo "ref=$branch" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=master" >> "$GITHUB_OUTPUT"
-          fi
-          echo "metap ref: $(tail -1 "$GITHUB_OUTPUT")"
-      - uses: actions/checkout@v4
-        with:
-          repository: metap-org/metap
-          ref: ${{ steps.metap-ref.outputs.ref }}
-          path: metap
       - uses: actions/setup-go@v5
         with:
           go-version-file: waap/go.mod
@@ -77,25 +58,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: waap
-      # Build against the metap branch with the same name when one exists (a change spanning
-      # both repos is then testable before metap's side merges), else metap's master. The
-      # branch name comes in through env, never ${{ }} interpolation, so it can't inject shell.
-      - id: metap-ref
-        shell: bash
-        working-directory: .
-        run: |
-          branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          if git ls-remote --exit-code --heads https://github.com/metap-org/metap.git "$branch" >/dev/null; then
-            echo "ref=$branch" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=master" >> "$GITHUB_OUTPUT"
-          fi
-          echo "metap ref: $(tail -1 "$GITHUB_OUTPUT")"
-      - uses: actions/checkout@v4
-        with:
-          repository: metap-org/metap
-          ref: ${{ steps.metap-ref.outputs.ref }}
-          path: metap
       - uses: actions/setup-go@v5
         with:
           go-version-file: waap/go.mod
@@ -114,25 +76,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: waap
-      # Build against the metap branch with the same name when one exists (a change spanning
-      # both repos is then testable before metap's side merges), else metap's master. The
-      # branch name comes in through env, never ${{ }} interpolation, so it can't inject shell.
-      - id: metap-ref
-        shell: bash
-        working-directory: .
-        run: |
-          branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          if git ls-remote --exit-code --heads https://github.com/metap-org/metap.git "$branch" >/dev/null; then
-            echo "ref=$branch" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=master" >> "$GITHUB_OUTPUT"
-          fi
-          echo "metap ref: $(tail -1 "$GITHUB_OUTPUT")"
-      - uses: actions/checkout@v4
-        with:
-          repository: metap-org/metap
-          ref: ${{ steps.metap-ref.outputs.ref }}
-          path: metap
       - uses: actions/setup-go@v5
         with:
           go-version-file: waap/a-api/go.mod
@@ -166,25 +109,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: waap
-      # Build against the metap branch with the same name when one exists (a change spanning
-      # both repos is then testable before metap's side merges), else metap's master. The
-      # branch name comes in through env, never ${{ }} interpolation, so it can't inject shell.
-      - id: metap-ref
-        shell: bash
-        working-directory: .
-        run: |
-          branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          if git ls-remote --exit-code --heads https://github.com/metap-org/metap.git "$branch" >/dev/null; then
-            echo "ref=$branch" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=master" >> "$GITHUB_OUTPUT"
-          fi
-          echo "metap ref: $(tail -1 "$GITHUB_OUTPUT")"
-      - uses: actions/checkout@v4
-        with:
-          repository: metap-org/metap
-          ref: ${{ steps.metap-ref.outputs.ref }}
-          path: metap
       - uses: actions/setup-go@v5
         with:
           go-version-file: waap/e-edge/go.mod
@@ -214,25 +138,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: waap
-      # Build against the metap branch with the same name when one exists (a change spanning
-      # both repos is then testable before metap's side merges), else metap's master. The
-      # branch name comes in through env, never ${{ }} interpolation, so it can't inject shell.
-      - id: metap-ref
-        shell: bash
-        working-directory: .
-        run: |
-          branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          if git ls-remote --exit-code --heads https://github.com/metap-org/metap.git "$branch" >/dev/null; then
-            echo "ref=$branch" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=master" >> "$GITHUB_OUTPUT"
-          fi
-          echo "metap ref: $(tail -1 "$GITHUB_OUTPUT")"
-      - uses: actions/checkout@v4
-        with:
-          repository: metap-org/metap
-          ref: ${{ steps.metap-ref.outputs.ref }}
-          path: metap
       - uses: actions/setup-go@v5
         with:
           go-version-file: waap/e-edge/go.mod
