@@ -296,9 +296,11 @@ thẳng `GET /admin/config` và `PUT/DELETE /admin/config/{key}` (`m-web/src/pag
 - `Dockerfile` (thư mục này) là recipe Go dùng chung cho mọi binary — `--build-arg
   SERVICE=m-management/cmd/management-service` (hoặc `c-config-distributor/cmd/waf-config-distributor`); image runtime là
   `alpine:3` + 1 binary tĩnh (~75MB). `../m-web/Dockerfile` build production frontend (nginx).
-- **Mọi build dùng `context: ../../` (root `metap-org`)**: `go.mod` có `replace
-  github.com/metap-org/metap => ../metap`, nên `metap/` phải nằm trong context (vẫn lấy code
-  chưa commit ở `../../metap`, không phải 1 ref đã push); `web/` cần `design-system/`,
+- **Mọi build dùng `context: ../../` (root `metap-org`)**: repo này được copy vào context dưới tên `waap/`;
+  metap **không** nằm trong context: `go.mod` ghim một bản đã phát hành (`github.com/metap-org/metap v1.x`), Docker tải qua
+  module proxy. Binary của chính metap (`outbox-publisher`) build bằng `MODULE: metap` và `go install` đúng phiên bản `go.mod`
+  ghim (đổi bằng build arg `METAP_VERSION`). Muốn thử code metap chưa phát hành trong image: build ngoài Docker với `go.work`
+  cục bộ, hoặc đẩy một tag tiền phát hành (`vX.Y.Z-rc.N`) rồi đặt `METAP_VERSION`. `web/` cần `design-system/`,
   `platform-ui/`, `metap-themes/`. `../../.dockerignore` giữ context đó không kéo theo
   `node_modules/`/`.git`/`target/`.
 - Không tự chạy Postgres/RabbitMQ — management-service trỏ vào instance dùng chung của `../../metap` qua
