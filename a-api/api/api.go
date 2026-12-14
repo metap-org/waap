@@ -35,7 +35,7 @@ const (
 )
 
 type Server struct {
-	Store       store.Store
+	Events      store.EventRepository
 	Verifier    auth.Verifier
 	IngestToken string // empty = no ingest secret required (dev only)
 	Now         func() time.Time
@@ -82,7 +82,7 @@ func fail(w http.ResponseWriter, err error) {
 }
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
-	if err := s.Store.Ping(r.Context()); err != nil {
+	if err := s.Events.Ping(r.Context()); err != nil {
 		writeJSON(
 			w,
 			http.StatusServiceUnavailable,
@@ -151,7 +151,7 @@ func (s *Server) ingest(w http.ResponseWriter, r *http.Request) {
 		}
 		valid = append(valid, e)
 	}
-	if err := s.Store.Insert(r.Context(), valid); err != nil {
+	if err := s.Events.Insert(r.Context(), valid); err != nil {
 		slog.Error("inserting security events", standard.LogError, err, "count", len(valid))
 		writeError(
 			w,
@@ -239,7 +239,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
-	page, err := s.Store.List(r.Context(), sc, q)
+	page, err := s.Events.List(r.Context(), sc, q)
 	if err != nil {
 		fail(w, err)
 		return
@@ -257,7 +257,7 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "Security event not found.")
 		return
 	}
-	e, err := s.Store.Get(r.Context(), sc, eventID)
+	e, err := s.Events.Get(r.Context(), sc, eventID)
 	if err != nil {
 		fail(w, err)
 		return
@@ -292,7 +292,7 @@ func (s *Server) aggregate(w http.ResponseWriter, r *http.Request) {
 		)
 		return
 	}
-	rows, err := s.Store.Aggregate(r.Context(), sc, q)
+	rows, err := s.Events.Aggregate(r.Context(), sc, q)
 	if err != nil {
 		fail(w, err)
 		return

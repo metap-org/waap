@@ -110,7 +110,7 @@ func do(
 func TestIngestAndQuery(t *testing.T) {
 	st := &fakeStore{}
 	srv := &Server{
-		Store:       st,
+		Events:      st,
 		Verifier:    fakeVerifier{},
 		IngestToken: "secret",
 		Now:         func() time.Time { return time.Date(2026, 11, 8, 12, 0, 0, 0, time.UTC) },
@@ -204,7 +204,7 @@ func TestIngestAndQuery(t *testing.T) {
 
 func TestOversizedBodiesAreRefusedWith413(t *testing.T) {
 	h := (&Server{
-		Store:    &fakeStore{},
+		Events:   &fakeStore{},
 		Verifier: fakeVerifier{},
 	}).Handler()
 
@@ -232,13 +232,15 @@ func TestOversizedBodiesAreRefusedWith413(t *testing.T) {
 
 func TestAPanicingStoreIsAJSON500NotADroppedConnection(t *testing.T) {
 	h := (&Server{
-		Store:    &panicStore{},
+		Events:   &panicStore{},
 		Verifier: fakeVerifier{},
 	}).Handler()
 	rec, _ := do(t, h, "GET", "/v1/security-events", "reader", "")
 	require.Equal(t, http.StatusInternalServerError, rec.Code)
 	require.Contains(t, rec.Body.String(), `"code":"internal_error"`)
 }
+
+var _ store.EventRepository = (*fakeStore)(nil)
 
 type panicStore struct{ fakeStore }
 
@@ -249,7 +251,7 @@ func (*panicStore) List(context.Context, scope.Scope, events.ListQuery) (store.P
 func TestOnlyAReadTokenReadsAndALimitedOneSeesOnlyItsZones(t *testing.T) {
 	fs := &fakeStore{}
 	h := (&Server{
-		Store:    fs,
+		Events:   fs,
 		Verifier: fakeVerifier{},
 	}).Handler()
 

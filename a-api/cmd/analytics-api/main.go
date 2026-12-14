@@ -86,7 +86,7 @@ func run() error {
 		)
 	}
 	srv := &api.Server{
-		Store: st,
+		Events: st,
 		Verifier: auth.NewJWKSVerifier(
 			jwksURL,
 			env.Seconds("JWKS_CACHE_TTL_SECONDS", 300*time.Second),
