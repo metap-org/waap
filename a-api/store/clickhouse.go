@@ -26,8 +26,9 @@ import (
 // ErrNotFound: no event with that id in the caller's tenant.
 var ErrNotFound = errors.New("event not found")
 
-// Store is what the HTTP layer needs; ClickHouse implements it, tests fake it.
-type Store interface {
+// EventRepository is what the HTTP layer needs from the event storage; ClickHouse implements it,
+// tests fake it.
+type EventRepository interface {
 	Insert(ctx context.Context, evs []events.Event) error
 	// Reads take the scope of whoever reads (roadmap 121), never a bare tenant: the zero Scope is
 	// refused, and a scope limited to nothing answers empty without a query.
@@ -47,6 +48,8 @@ type ClickHouse struct {
 	conn  driver.Conn
 	table string
 }
+
+var _ EventRepository = (*ClickHouse)(nil)
 
 var identRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 

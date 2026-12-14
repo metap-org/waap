@@ -17,25 +17,25 @@ import (
 	"github.com/metap-org/metap/pkg/virtual"
 )
 
-// Repository is waf.security_events as a metap virtual entity: Analytics (ClickHouse) holds the
+// SecurityEventRepository is waf.security_events as a metap virtual entity: Analytics (ClickHouse) holds the
 // records and metap's adapter does the rest — who may read, which zones, filter and limit checks.
 // Each read signs a one-minute token for the scope it is handed and sends that, never the caller's
 // own token, so the Analytics API enforces the grant itself from the signature.
-type Repository struct {
+type SecurityEventRepository struct {
 	Client *Client
 	Tokens *ReadTokens
 }
 
-var _ virtual.Repository = (*Repository)(nil)
+var _ virtual.Repository = (*SecurityEventRepository)(nil)
 
-func (r *Repository) Capabilities() virtual.Capabilities {
+func (r *SecurityEventRepository) Capabilities() virtual.Capabilities {
 	return virtual.Capabilities{
 		Aggregate: true,
 		Cursor:    true,
 	}
 }
 
-func (r *Repository) Find(ctx context.Context, q virtual.Query) (virtual.Page, error) {
+func (r *SecurityEventRepository) Find(ctx context.Context, q virtual.Query) (virtual.Page, error) {
 	tok, err := r.Tokens.ForScope(q.Scope)
 	if err != nil {
 		return virtual.Page{}, err
@@ -71,7 +71,7 @@ func (r *Repository) Find(ctx context.Context, q virtual.Query) (virtual.Page, e
 	return out, nil
 }
 
-func (r *Repository) FindOne(
+func (r *SecurityEventRepository) FindOne(
 	ctx context.Context,
 	s scope.Scope,
 	id uuid.UUID,
@@ -91,7 +91,10 @@ func (r *Repository) FindOne(
 	return toVirtual(e), nil
 }
 
-func (r *Repository) Aggregate(ctx context.Context, q virtual.AggQuery) ([]json.RawMessage, error) {
+func (r *SecurityEventRepository) Aggregate(
+	ctx context.Context,
+	q virtual.AggQuery,
+) ([]json.RawMessage, error) {
 	tok, err := r.Tokens.ForScope(q.Scope)
 	if err != nil {
 		return nil, err
@@ -153,7 +156,7 @@ func NewBackend(
 ) (action.Backend, error) {
 	entity, err := virtual.Declare(
 		SecurityEventEntity(),
-		&Repository{
+		&SecurityEventRepository{
 			Client: client,
 			Tokens: &ReadTokens{
 				Signer: signer,

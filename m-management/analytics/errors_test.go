@@ -63,8 +63,8 @@ func TestClientErrors(t *testing.T) {
 func TestRepository(t *testing.T) {
 	_, signer := newSigner(t)
 	event := `{"data":{"id":"7b0f8a52-58b8-4d1e-9d55-3f3e1b0f0a01","zoneId":"z"}}`
-	repo := func(c *analytics.Client) *analytics.Repository {
-		return &analytics.Repository{
+	repo := func(c *analytics.Client) *analytics.SecurityEventRepository {
+		return &analytics.SecurityEventRepository{
 			Client: c,
 			Tokens: &analytics.ReadTokens{
 				Signer: signer,
@@ -90,7 +90,7 @@ func TestRepository(t *testing.T) {
 	assert.Equal(t, 503, actiontest.Status(err))
 
 	// Without a key, or limited on something Analytics cannot enforce, nothing is read.
-	for _, r := range []*analytics.Repository{{Tokens: &analytics.ReadTokens{}}, repo(nil)} {
+	for _, r := range []*analytics.SecurityEventRepository{{Tokens: &analytics.ReadTokens{}}, repo(nil)} {
 		s := all
 		if r.Client == nil && r.Tokens.Signer != nil {
 			s = all.Limit("account", "a")
@@ -160,7 +160,7 @@ func TestFindPassesTheOrderAndTheCursor(t *testing.T) {
 		asked = r.URL.RawQuery
 		_, _ = w.Write([]byte(`{"data":{"records":[]}}`))
 	})
-	repo := &analytics.Repository{
+	repo := &analytics.SecurityEventRepository{
 		Client: client,
 		Tokens: &analytics.ReadTokens{
 			Signer: signer,

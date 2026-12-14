@@ -25,7 +25,7 @@ func (*downStore) Get(context.Context, scope.Scope, uuid.UUID) (events.Event, er
 
 func TestAStoreThatIsDown(t *testing.T) {
 	h := (&Server{
-		Store:    &downStore{},
+		Events:   &downStore{},
 		Verifier: fakeVerifier{},
 	}).Handler()
 
@@ -39,7 +39,7 @@ func TestAStoreThatIsDown(t *testing.T) {
 
 func TestRefusedRequests(t *testing.T) {
 	h := (&Server{
-		Store:    &fakeStore{},
+		Events:   &fakeStore{},
 		Verifier: fakeVerifier{},
 	}).Handler()
 	for _, path := range []string{
@@ -63,7 +63,7 @@ func TestRefusedRequests(t *testing.T) {
 func TestIngestUsesTheWallClockByDefault(t *testing.T) {
 	st := &fakeStore{}
 	h := (&Server{
-		Store:    st,
+		Events:   st,
 		Verifier: fakeVerifier{},
 	}).Handler()
 
