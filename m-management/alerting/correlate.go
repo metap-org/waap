@@ -49,6 +49,13 @@ func occurredAtOrFallback(event action.Record) time.Time {
 	return event.CreatedAt.UTC()
 }
 
+// unresolvedIncidentStates are the states in which an incident still covers its address.
+var unresolvedIncidentStates = []string{
+	model.IncidentOpen,
+	model.IncidentAcknowledged,
+	model.IncidentMitigating,
+}
+
 // CorrelateInput is the input of waf.incidents.correlate; every field is optional.
 type CorrelateInput struct {
 	WindowMinutes *int64  `json:"windowMinutes"`
@@ -143,24 +150,31 @@ func (s Service) Correlate(
 			if count < threshold {
 				continue
 			}
-			existing, err := listRecords(
-				ctx,
-				s.Records,
-				model.Incidents,
-				[][2]string{
-					{model.FieldZoneID, key.zoneID},
-					{model.FieldStatus, model.IncidentOpen},
-				},
-				recordScanLimit,
-				rc,
-			)
-			if err != nil {
-				return err
-			}
+			// An incident someone is already handling (acknowledged or mitigating) still covers
+			// this address: a sweep every minute must not open a new one beside it.
 			alreadyOpen := false
-			for _, incident := range existing {
-				if incidentTitleNames(strField(incident, model.FieldTitle), key.sourceIP) {
-					alreadyOpen = true
+			for _, status := range unresolvedIncidentStates {
+				existing, err := listRecords(
+					ctx,
+					s.Records,
+					model.Incidents,
+					[][2]string{
+						{model.FieldZoneID, key.zoneID},
+						{model.FieldStatus, status},
+					},
+					recordScanLimit,
+					rc,
+				)
+				if err != nil {
+					return err
+				}
+				for _, incident := range existing {
+					if incidentTitleNames(strField(incident, model.FieldTitle), key.sourceIP) {
+						alreadyOpen = true
+						break
+					}
+				}
+				if alreadyOpen {
 					break
 				}
 			}

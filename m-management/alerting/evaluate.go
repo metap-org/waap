@@ -4,11 +4,13 @@ package alerting
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
+	"github.com/metap-org/metap/pkg/query"
 	"github.com/metap-org/waap/model"
 )
 
@@ -47,6 +49,7 @@ func (s Service) Evaluate(
 	}
 
 	fired := make([]map[string]any, 0)
+	suppressed := 0
 	for _, policy := range policies {
 		threshold, _ := jsonAsInt(policy.Data[model.FieldThresholdCount])
 		windowMinutes, ok := jsonAsInt(policy.Data[model.FieldWindowMinutes])
@@ -67,13 +70,23 @@ func (s Service) Evaluate(
 			if threshold == 0 || int64(count) < threshold {
 				continue
 			}
+			// A zone stays over the threshold for as long as the attack lasts; it is alerted once per
+			// window, not on every sweep.
+			alerted, err := s.alertedSince(ctx, rc, policy.ID, zoneID, cutoff)
+			if err != nil {
+				return nil, err
+			}
+			if alerted {
+				suppressed++
+				continue
+			}
 			payload := map[string]any{
 				"policy":          strField(policy, model.FieldName),
 				model.FieldZoneID: zoneID,
 				"eventCount":      count,
 				"windowMinutes":   windowMinutes,
 			}
-			sent, err := s.send(ctx, rc, policy, payload)
+			sent, err := s.send(ctx, rc, policy, zoneID, payload)
 			if err != nil {
 				return nil, err
 			}
@@ -88,7 +101,11 @@ func (s Service) Evaluate(
 		}
 	}
 
-	return map[string]any{"policiesEvaluated": len(policies), "fired": fired}, nil
+	return map[string]any{
+		"policiesEvaluated": len(policies),
+		"fired":             fired,
+		"suppressed":        suppressed,
+	}, nil
 }
 
 // Test is the action waf.alert_policies.test — the "Send test alert" button. Runs
@@ -106,7 +123,7 @@ func (s Service) Test(
 	}
 	policy := getResult.Record
 
-	sent, err := s.send(ctx, rc, policy, map[string]any{
+	sent, err := s.send(ctx, rc, policy, "", map[string]any{
 		"test":    true,
 		"policy":  strField(policy, model.FieldName),
 		"message": "Test alert from the WAF portal",
@@ -134,6 +151,7 @@ func (s Service) send(
 	ctx context.Context,
 	rc *permission.RequestContext,
 	policy action.Record,
+	zoneID string,
 	payload any,
 ) (delivery, error) {
 	allowed, err := s.Permissions.CanCreateEntity(ctx, rc, model.AlertNotifications)
@@ -152,7 +170,40 @@ func (s Service) send(
 		rc,
 		policy,
 		channelName(channels),
+		zoneID,
 		out.delivered,
 	)
 	return out, err
+}
+
+// alertedSince is whether policy already alerted for zoneID at or after since (its latest
+// notification for that zone, delivered or not: a failing channel is retried next window, not every
+// sweep).
+func (s Service) alertedSince(
+	ctx context.Context,
+	rc *permission.RequestContext,
+	policy uuid.UUID,
+	zoneID string,
+	since time.Time,
+) (bool, error) {
+	newest := "-" + model.FieldTriggeredAt
+	result, err := s.Records.List(ctx, model.AlertNotifications, query.ListInput{
+		Limit: 1,
+		Sort:  &newest,
+		Filters: [][2]string{
+			{model.FieldAlertPolicyID, policy.String()},
+			{model.FieldZoneID, zoneID},
+		},
+	}, rc)
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", model.AlertNotifications, err)
+	}
+	if len(result.Data) == 0 {
+		return false, nil
+	}
+	at, err := time.Parse(time.RFC3339, strField(result.Data[0], model.FieldTriggeredAt))
+	if err != nil {
+		return false, nil
+	}
+	return !at.Before(since), nil
 }

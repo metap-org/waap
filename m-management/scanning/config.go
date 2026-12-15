@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/metap-org/metap/pkg/kit/env"
+	"github.com/metap-org/metap/pkg/web"
 )
 
 // Config is what the scanning domain reads from its environment, once, in cmd/.
@@ -29,3 +30,12 @@ func (c Config) Scanner() Scanner {
 
 // scannerTimeout bounds the hand-off request to the scanner backend (the scan itself runs on).
 const scannerTimeout = 15 * time.Second
+
+// Service is the scanning service as the process runs it.
+func (c Config) Service(state *web.State) Service {
+	return Service{
+		Records: state.BaseRecords(),
+		Sink:    state.Sink(),
+		Scanner: c.Scanner(),
+	}
+}
