@@ -32,6 +32,20 @@ linters:
             - github.com/metap-org/metap/pkg/permission
             - github.com/metap-org/metap/pkg/reconciler
             - github.com/metap-org/waap/model
+        # The scanner is control plane: it knows management only through the job it is handed and
+        # the callback it posts to, never its packages, and needs no database, broker or metap core.
+        scanner-kit-only:
+          list-mode: strict
+          files:
+            - "**/c-scanner/**"
+          allow:
+            - $gostd
+            - github.com/metap-org/metap/pkg/kit
+            - github.com/metap-org/metap/pkg/config
+            - github.com/metap-org/waap/c-scanner
+            - github.com/metap-org/waap/model
+            - github.com/google/uuid
+            - github.com/stretchr/testify
 # Layout, checked by `run` and applied by `golangci-lint fmt`: lines of at most 100 characters.
 # A struct literal with two or more fields has one field per line (a convention golines keeps but
 # does not impose; docs/architecture/08-cross-cutting/20-code-structure-standard.md).

@@ -46,6 +46,10 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-}
+      # The vulnerability scanner (profile "scanner", below): SCANNER_URL=http://scanner:4200 and the
+      # same SCANNER_TOKEN on both sides. Unset, a scan job is queued and nothing runs it.
+      SCANNER_URL: ${SCANNER_URL:-}
+      SCANNER_TOKEN: ${SCANNER_TOKEN:-}
     volumes:
       - ./keys:/app/keys:ro
       - ./config/management.yaml:/etc/waap/management.yaml:ro
@@ -148,6 +152,28 @@ services:
     healthcheck:
       <<: *health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4100/health"]
+    depends_on:
+      management-service: { condition: service_healthy }
+
+  # Control plane: the vulnerability scanner (`docker compose --profile scanner up`). Takes jobs
+  # signed with SCANNER_TOKEN and posts findings back as the service account whose API key is
+  # SCANNER_API_KEY (README, "Máy quét"). SCANNER_ENGINE=fixed reports no findings.
+  scanner:
+    profiles: [scanner]
+    restart: unless-stopped
+    build:
+      context: ../../
+      dockerfile: waap/m-deploy/Dockerfile
+      args: { SERVICE: c-scanner/cmd/waf-scanner }
+    ports: ["4200:4200"]
+    environment:
+      MANAGEMENT_URL: http://management-service:3000
+      SCANNER_TOKEN: ${SCANNER_TOKEN:-}
+      SCANNER_API_KEY: ${SCANNER_API_KEY:-}
+      SCANNER_ENGINE: ${SCANNER_ENGINE:-fixed}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4200/health"]
     depends_on:
       management-service: { condition: service_healthy }
 

@@ -249,6 +249,20 @@ curl -XPOST localhost:8053/v1/dns/records -H 'content-type: application/json' \
 Đọc thư mời / đặt lại mật khẩu: `curl 'localhost:8053/v1/mail/messages/latest?to=<email>'` (hoặc đọc trong UI mail của
 mockhub, :8686). Không chạy mockhub thì tra DNS thất bại và không gửi được thư.
 
+### Máy quét (`--profile scanner`)
+
+1. Tạo service account có vai trò `scanner` (vai trò do `waf-bootstrap` tạo): `POST /admin/service-accounts`
+   với `{"name":"scanner","roles":["scanner"]}`, rồi tạo API key cho nó: `POST /admin/users/{id}/api-keys`. Khoá `mk_...` chỉ
+   hiện một lần.
+2. Trong `.env`, đặt các biến sau:
+   - `SCANNER_URL=http://scanner:4200`
+   - `SCANNER_TOKEN=<chuỗi ngẫu nhiên>`
+   - `SCANNER_API_KEY=<khoá mk_...>`
+3. Chạy `docker compose --profile scanner up -d --build`.
+
+Mặc định máy quét dùng `SCANNER_ENGINE=fixed`: job chạy xong ngay và không có finding nào. Chỉ zone đã xác minh domain
+mới quét được. Biến môi trường của máy quét: `c-scanner/README.md`.
+
 ### Token: một issuer duy nhất (JWKS)
 
 `management-service` là **issuer duy nhất**: giữ key Ed25519 (`JWKS_KEYS_DIR`), ký mọi token (login,
