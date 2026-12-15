@@ -32,7 +32,7 @@ thay vì qua REST. Hệ quả cần biết:
 - `?expand=` (resolve reference xuyên entity) **chỉ do gateway làm**; service đơn lẻ không hỗ trợ.
   Portal waap không dùng nó, nên không mất gì hôm nay; `platform-ui` có tuỳ chọn `expand` nhưng chưa ai truyền.
 - Không còn `SCANNING_URL`, `ALERTING_URL`, `BILLING_URL`, `BILLING_INTERNAL_SECRET`. Còn `ANALYTICS_URL`,
-  `PLANS_ENFORCED`, `SCANNER_URL`, `DOH_RESOLVER_URL`, `EDGE_CNAME_TARGET`, `ALLOW_PRIVATE_TARGETS`.
+  `PLANS_ENFORCED`, `SCANNER_URL`, `SCANNER_TOKEN` (bí mật dùng chung với máy quét), `DOH_RESOLVER_URL`, `EDGE_CNAME_TARGET`, `ALLOW_PRIVATE_TARGETS`.
 - `management-service` là **token issuer duy nhất** và cũng là nơi mọi login đi vào.
 - Hướng tách lại thành nhiều service (nếu cần) sẽ qua metap, chưa quyết.
 

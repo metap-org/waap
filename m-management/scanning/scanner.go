@@ -6,24 +6,27 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"net/http"
 
-	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/kit/httpx"
 	"github.com/metap-org/metap/pkg/kit/standard"
-	"github.com/metap-org/waap/model"
 )
 
-type httpScanner struct{ url string }
+// errNoScannerToken: SCANNER_URL is set and SCANNER_TOKEN is not.
+var errNoScannerToken = errors.New("SCANNER_TOKEN is not set")
 
-func (s httpScanner) Dispatch(ctx context.Context, job action.Record) (int, error) {
-	body, _ := json.Marshal(map[string]any{
-		"scanJobId":       job.ID,
-		model.FieldZoneID: job.Data[model.FieldZoneID],
-		"scanType":        job.Data[model.FieldScanType],
-		"callbackPath":    fmt.Sprintf("/internal/scan-jobs/%s/findings", job.ID),
-	})
+// httpScanner hands a job to c-scanner over HTTP, signed with the shared SCANNER_TOKEN.
+type httpScanner struct {
+	url   string
+	token string
+}
+
+func (s httpScanner) Dispatch(ctx context.Context, scan ScanRequest) (int, error) {
+	if s.token == "" {
+		return 0, errNoScannerToken
+	}
+	body, _ := json.Marshal(scan)
 	// The job is already queued: a caller who goes away must not cancel the hand-off half way.
 	req, err := http.NewRequestWithContext(
 		context.WithoutCancel(ctx),
@@ -35,6 +38,7 @@ func (s httpScanner) Dispatch(ctx context.Context, job action.Record) (int, erro
 		return 0, err
 	}
 	req.Header.Set(standard.HeaderContentType, standard.MediaTypeJSON)
+	req.Header.Set(standard.HeaderAuthorization, standard.BearerPrefix+s.token)
 	resp, err := httpx.NewClient(scannerTimeout).Do(req)
 	if err != nil {
 		return 0, err

@@ -15,17 +15,28 @@ type Config struct {
 	// deployed": the job still queues, which is the honest state: something asked for a scan and
 	// nothing is going to run it yet.
 	ScannerURL string
+	// ScannerToken is the secret shared with c-scanner, sent as a bearer token with every job. A
+	// scanner URL without it refuses every hand-off rather than send an unsigned one.
+	ScannerToken string
 }
 
 // LoadConfig reads the settings: the environment, then the config file (CONFIG_FILE), then the default.
-func LoadConfig() Config { return Config{ScannerURL: env.String("SCANNER_URL", "")} }
+func LoadConfig() Config {
+	return Config{
+		ScannerURL:   env.String("SCANNER_URL", ""),
+		ScannerToken: env.String("SCANNER_TOKEN", ""),
+	}
+}
 
 // Scanner is the configured scanner backend, nil when there is none.
 func (c Config) Scanner() Scanner {
 	if c.ScannerURL == "" {
 		return nil
 	}
-	return httpScanner{url: c.ScannerURL}
+	return httpScanner{
+		url:   c.ScannerURL,
+		token: c.ScannerToken,
+	}
 }
 
 // scannerTimeout bounds the hand-off request to the scanner backend (the scan itself runs on).

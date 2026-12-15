@@ -65,12 +65,26 @@ Máy quét đi qua đường công khai, tức là qua edge của chính zone; q
 3. **Engine nuclei:** chạy tiến trình con với bộ tag của D2, loại trừ cố định, kiểm địa chỉ công khai (D5), Dockerfile ghim nuclei và template (D8).
 4. **Tài liệu và portal:** hướng dẫn tạo service account "scanner", biến môi trường, cập nhật 00-plan và báo cáo rà khoảng cách.
 
-## 7. Câu cần chủ dự án quyết (đề xuất ở đầu mỗi dòng)
+## 7. Quyết định của chủ dự án (2026-12-15)
 
-- **Q1.** Dùng nuclei (D1)? **Đề xuất: có.** Lựa chọn khác: OWASP ZAP baseline (crawl rồi kiểm thụ động, nặng hơn).
-- **Q2.** Chỉ quét domain đã xác minh (D4)? **Đề xuất: có**, là điều kiện pháp lý và an toàn tối thiểu.
-- **Q3.** Máy quét đi qua edge của zone (bị chính WAF chặn, sinh event), hay vào thẳng origin? **Đề xuất: qua edge, và edge bỏ qua (không chặn, không ghi
-  event) request có chữ ký của máy quét** (header ký bằng khoá chung giữa control và edge). Lựa chọn khác: vào thẳng origin (thấy lỗ hổng của origin
-  nhưng bỏ qua những gì WAF đang chặn, và cần origin chấp nhận IP máy quét).
-- **Q4.** `apiScan` trong v1 dùng bộ template gắn tag `api` (D2), hay để sau tới khi có quét theo OpenAPI? **Đề xuất: bộ tag `api` cho v1.**
-- **Q5.** Giới hạn mặc định (D5: 50 req/s, 10 job cùng lúc, 15/60 phút)? **Đề xuất: như trên**, đổi được bằng biến môi trường của `c-scanner`.
+Chủ dự án nhận cả năm đề xuất:
+
+- **Q1.** Dùng nuclei (D1).
+- **Q2.** Chỉ quét zone đã xác minh quyền sở hữu domain (D4). `run` trả 409 `zone_not_verified` và không xếp hàng job nếu zone chưa
+  `verified` hoặc không có hostname.
+- **Q3.** Máy quét đi qua edge của zone; edge không chặn và không ghi event cho request mang chữ ký của máy quét (header ký bằng khoá chung
+  giữa control và edge). Làm ở PR 3.
+- **Q4.** `apiScan` trong v1 là bộ template gắn tag `api` (D2).
+- **Q5.** Giới hạn mặc định 50 req/s, 10 job cùng lúc, 15 phút (`quickScan`) hoặc 60 phút, đổi được bằng biến môi trường của `c-scanner`.
+
+## 8. Trạng thái
+
+- **PR 1 (management), xong.**
+  - `SubmitFindings` gộp finding theo `(scanJobId, category, endpoint)`: finding đã có thì cập nhật `lastSeenAt`, `severity`, `description`;
+    cùng một khoá lặp trong một lần gửi tính là một. Câu trả lời có thêm `updatedFindings` và `reopenedFindings`.
+  - Finding `fixed` xuất hiện lại thì mở lại qua transition mới `reopen` (`fixed` → `open`), nên `fixed` không còn là trạng thái cuối.
+    Portal có nút "Mở lại" cho finding đã sửa.
+  - Job gửi đi là `ScanRequest{scanJobId, zoneId, scanType, target, callbackPath}`, kèm `Authorization: Bearer <SCANNER_TOKEN>`.
+    Đặt `SCANNER_URL` mà không đặt `SCANNER_TOKEN` thì không job nào được gửi (`run` trả 502 `scanner_unavailable`).
+  - Callback nhận nhiều lô: lô có `"more": true` chỉ ghi finding và giữ job `running`; lô cuối (không có `more`) hoàn tất hoặc đánh lỗi job.
+- PR 2 đến PR 4: chưa làm.

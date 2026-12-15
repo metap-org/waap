@@ -43,6 +43,7 @@ const (
 	FindingMarkFixed         = "markFixed"
 	FindingMarkFalsePositive = "markFalsePositive"
 	FindingAccept            = "accept"
+	FindingReopen            = "reopen" // fixed -> open, when a scan reports the finding again
 )
 
 // waf.incidents (StateField "status").
