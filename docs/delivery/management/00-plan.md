@@ -2,6 +2,7 @@
 
 > **Trạng thái (2026-11-21, S2 cập nhật 2026-11-28): đã làm một phần lớn S0 đến S3; xem [mục 7](#7-trạng-thái-thực-tế-2026-11-21).**
 > Bản đề xuất ban đầu (2026-11-18) ghi "chưa có dòng mã nào"; điều đó không còn đúng từ khi các lát cắt được làm theo `metap` Go (roadmap 106 đến 117 ở `metap-docs`).
+> **Rà theo 4 trụ cột v1 (2026-12-15):** [05-ra-khoang-cach-v1-2026-12.md](05-ra-khoang-cach-v1-2026-12.md); mục 7 dưới đây đi theo lát cắt và có chỗ đã cũ (nhắc `billing-service`, `OPERATOR_TENANT_ID` đã bỏ).
 > [Use case](01-use-cases.md) và [thiết kế database](02-database.md) vẫn là đặc tả; mục 7 là đối chiếu use case với mã.
 
 ## 1. Cách làm
