@@ -2,9 +2,8 @@
 
 // waf.scan_findings — 1 vulnerability found by a ScanJob run. Dedupe across runs of the same
 // ScanJob uses (scanJobId, category, endpoint) as the identity key (there's no separate ScanRun
-// entity — only lastSeenAt distinguishes "still present" from "new") — that dedupe logic lives
-// wherever the scan engine writes results back (out of portal/management-plane scope), not here; this
-// entity just needs firstSeenAt/lastSeenAt to support it.
+// entity — only lastSeenAt distinguishes "still present" from "new"); scanning.Service.SubmitFindings
+// does it, and reopens a fixed finding that is reported again, so fixed is not a terminal state.
 package entities
 
 import (
@@ -49,7 +48,13 @@ func ScanFindingEntity() metadata.EntityDefinition {
 					"remediationStatus",
 					"lastSeenAt",
 				},
-				Filters:     []string{"scanJobId", "severity", "remediationStatus"},
+				Filters: []string{
+					model.FieldScanJobID,
+					model.FieldSeverity,
+					model.FieldRemediationStatus,
+					model.FieldCategory,
+					model.FieldEndpoint,
+				},
 				DefaultSort: metadata.Ptr("-lastSeenAt"),
 				MaxLimit:    model.DefaultMaxListLimit,
 			},
@@ -58,7 +63,6 @@ func ScanFindingEntity() metadata.EntityDefinition {
 			StateField:   model.FieldRemediationStatus,
 			InitialState: model.FindingOpen,
 			TerminalStates: []string{
-				model.FindingFixed,
 				model.FindingFalsePositive,
 				model.FindingAccepted,
 			},
@@ -80,6 +84,12 @@ func ScanFindingEntity() metadata.EntityDefinition {
 					model.FindingOpen,
 					model.FindingFalsePositive,
 					"Mark False Positive",
+				),
+				metadata.Transition(
+					model.FindingReopen,
+					model.FindingFixed,
+					model.FindingOpen,
+					"Reopen",
 				),
 				metadata.Transition(
 					model.FindingAccept,

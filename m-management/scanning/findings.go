@@ -12,6 +12,7 @@ import (
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/kit/standard"
 	"github.com/metap-org/metap/pkg/permission"
+	"github.com/metap-org/metap/pkg/query"
 	"github.com/metap-org/waap/model"
 )
 
@@ -37,6 +38,11 @@ type Submitted struct {
 	JobID           uuid.UUID     `json:"jobId"`
 	Job             action.Record `json:"job"`
 	CreatedFindings []uuid.UUID   `json:"createdFindings"`
+	// UpdatedFindings were already known from an earlier run of the job: only lastSeenAt (and the
+	// severity and description, when the scanner says otherwise now) changed.
+	UpdatedFindings []uuid.UUID `json:"updatedFindings"`
+	// ReopenedFindings were marked fixed and are back: they are open again (also in UpdatedFindings).
+	ReopenedFindings []uuid.UUID `json:"reopenedFindings"`
 }
 
 // SubmitFindings records a scan's results (POST /internal/scan-jobs/{id}/findings). Findings are
@@ -84,32 +90,25 @@ func (s Service) SubmitFindings(
 	if err != nil {
 		return Submitted{}, err
 	}
-	var created []uuid.UUID
+	var out Submitted
 	var finished, jobAfter action.Record
 	err = unit.Step(ctx, "submit findings", func(ctx context.Context) error {
 		now := standard.NowRFC3339()
-		created = make([]uuid.UUID, 0, len(in.Findings))
+		out = Submitted{
+			CreatedFindings:  []uuid.UUID{},
+			UpdatedFindings:  []uuid.UUID{},
+			ReopenedFindings: []uuid.UUID{},
+		}
+		seen := map[[2]string]bool{}
 		for _, finding := range in.Findings {
-			data := action.Object{
-				model.FieldScanJobID: jsonStr(
-					job.ID.String(),
-				),
-				model.FieldSeverity: jsonStr(finding.Severity),
-				model.FieldCategory: jsonStr(
-					finding.Category,
-				),
-				model.FieldEndpoint:    jsonStr(finding.Endpoint),
-				model.FieldFirstSeenAt: jsonStr(now),
-				model.FieldLastSeenAt:  jsonStr(now),
+			key := [2]string{finding.Category, finding.Endpoint}
+			if seen[key] {
+				continue // the same finding twice in one call is one finding
 			}
-			if finding.Description != nil {
-				data[model.FieldDescription] = jsonStr(*finding.Description)
-			}
-			result, err := s.Records.Create(ctx, model.ScanFindings, data, who, nil)
-			if err != nil {
+			seen[key] = true
+			if err := s.record(ctx, who, job.ID, finding, now, &out); err != nil {
 				return err
 			}
-			created = append(created, result.ID)
 		}
 
 		// The job may still be "queued" if the scanner was quick — walk it through start first so
@@ -147,11 +146,81 @@ func (s Service) SubmitFindings(
 	if err != nil {
 		return Submitted{}, err
 	}
-	return Submitted{
-		JobID:           finished.ID,
-		Job:             jobAfter,
-		CreatedFindings: created,
-	}, unit.Close(ctx)
+	out.JobID, out.Job = finished.ID, jobAfter
+	return out, unit.Close(ctx)
+}
+
+// record writes one reported finding. A finding is identified by (scanJobId, category, endpoint):
+// a later run of the same job that reports it again moves its lastSeenAt instead of adding a row,
+// and one the customer marked fixed is reopened, since "fixed" and still there is what they most
+// need to know. Its remediation is otherwise the customer's: confirmed, accepted or a false
+// positive stays as it is.
+func (s Service) record(
+	ctx context.Context,
+	who *permission.RequestContext,
+	jobID uuid.UUID,
+	finding Finding,
+	now string,
+	out *Submitted,
+) error {
+	known, err := s.Records.List(ctx, model.ScanFindings, query.ListInput{
+		Limit: 1,
+		Filters: [][2]string{
+			{model.FieldScanJobID, jobID.String()},
+			{model.FieldCategory, finding.Category},
+			{model.FieldEndpoint, finding.Endpoint},
+		},
+	}, who)
+	if err != nil {
+		return err
+	}
+	data := action.Object{
+		model.FieldSeverity:   jsonStr(finding.Severity),
+		model.FieldLastSeenAt: jsonStr(now),
+	}
+	if finding.Description != nil {
+		data[model.FieldDescription] = jsonStr(*finding.Description)
+	}
+	if len(known.Data) == 0 {
+		data[model.FieldScanJobID] = jsonStr(jobID.String())
+		data[model.FieldCategory] = jsonStr(finding.Category)
+		data[model.FieldEndpoint] = jsonStr(finding.Endpoint)
+		data[model.FieldFirstSeenAt] = jsonStr(now)
+		created, err := s.Records.Create(ctx, model.ScanFindings, data, who, nil)
+		if err != nil {
+			return err
+		}
+		out.CreatedFindings = append(out.CreatedFindings, created.ID)
+		return nil
+	}
+	existing := known.Data[0]
+	if status, _ := stringField(
+		existing.Data[model.FieldRemediationStatus],
+	); status == model.FindingFixed {
+		_, err = s.Records.Transition(ctx, model.ScanFindings, existing.ID, action.Move{
+			Action:          model.FindingReopen,
+			ExpectedVersion: existing.Version,
+		}, data, who, nil)
+		if err != nil {
+			return err
+		}
+		out.ReopenedFindings = append(out.ReopenedFindings, existing.ID)
+	} else {
+		_, err = s.Records.Update(
+			ctx,
+			model.ScanFindings,
+			existing.ID,
+			existing.Version,
+			data,
+			who,
+			nil,
+		)
+		if err != nil {
+			return err
+		}
+	}
+	out.UpdatedFindings = append(out.UpdatedFindings, existing.ID)
+	return nil
 }
 
 func jsonStr(s string) json.RawMessage {

@@ -43,7 +43,7 @@ type FindingData = {
   lastSeenAt?: string;
 };
 
-/** Which transitions each state offers — mirrors `scan_finding_entity.rs`'s workflow. `action`
+/** Which transitions each state offers — mirrors `scanning/entities/scanfinding.go`'s workflow. `action`
  *  doubles as a `waf.actions.<action>` translation key at the render site below. */
 const ACTIONS: Record<string, { action: string }[]> = {
   open: [
@@ -52,7 +52,8 @@ const ACTIONS: Record<string, { action: string }[]> = {
     { action: "markFalsePositive" },
   ],
   confirmed: [{ action: "markFixed" }],
-  fixed: [],
+  // A scan that reports the finding again reopens it on its own; this is the same move by hand.
+  fixed: [{ action: "reopen" }],
   falsePositive: [],
   accepted: [],
 };

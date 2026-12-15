@@ -86,7 +86,14 @@ func (s Service) Run(
 		)
 	}
 
-	// 3. Queue it.
+	// 3. Only a zone whose ownership is proven is scanned: the scanner probes the customer's site,
+	// and it must never be pointed at one nobody here has shown to be theirs.
+	scan, err := s.request(ctx, who, job)
+	if err != nil {
+		return ScanRun{}, err
+	}
+
+	// 4. Queue it.
 	queued, err := s.transition(ctx, job, model.ScanJobRun, who)
 	if err != nil {
 		return ScanRun{}, err
@@ -98,9 +105,9 @@ func (s Service) Run(
 		}, nil
 	}
 
-	// 4. Hand it to the scanner. Fire-and-forget by design: the scanner reports back through the
+	// 5. Hand it to the scanner. Fire-and-forget by design: the scanner reports back through the
 	// findings callback, so this request does not wait out a scan that can take minutes.
-	answered, err := s.Scanner.Dispatch(ctx, queued)
+	answered, err := s.Scanner.Dispatch(ctx, scan)
 	if err != nil {
 		return ScanRun{}, action.NewError(
 			http.StatusBadGateway,
@@ -116,7 +123,7 @@ func (s Service) Run(
 		}, nil
 	}
 
-	// 5. The scanner refused: start and fail the job in one step.
+	// 6. The scanner refused: start and fail the job in one step.
 	detail := fmt.Sprintf("Scanner rejected the request (%d)", answered)
 	unit, err := action.NewUnit(s.Sink, who)
 	if err != nil {
@@ -137,4 +144,37 @@ func (s Service) Run(
 		Job:    failed,
 		Detail: detail,
 	}, unit.Close(ctx)
+}
+
+// request builds what the scanner is handed for a job, refusing a zone that is not verified.
+func (s Service) request(
+	ctx context.Context,
+	who *permission.RequestContext,
+	job action.Record,
+) (ScanRequest, error) {
+	zoneID, _ := stringField(job.Data[model.FieldZoneID])
+	id, err := uuid.Parse(zoneID)
+	if err != nil {
+		return ScanRequest{}, action.Invalid(model.FieldZoneID, "This scan job names no zone.")
+	}
+	zone, err := s.Records.Get(ctx, model.Zones, id, who)
+	if err != nil {
+		return ScanRequest{}, err
+	}
+	verified, _ := stringField(zone.Record.Data[model.FieldVerificationStatus])
+	hostname, _ := stringField(zone.Record.Data[model.FieldHostname])
+	if verified != model.VerificationVerified || hostname == "" {
+		return ScanRequest{}, action.Conflict(
+			model.ErrZoneNotVerified,
+			"Only a zone whose domain ownership is verified can be scanned.",
+		)
+	}
+	scanType, _ := stringField(job.Data[model.FieldScanType])
+	return ScanRequest{
+		ScanJobID:    job.ID,
+		ZoneID:       zoneID,
+		ScanType:     scanType,
+		Target:       hostname,
+		CallbackPath: fmt.Sprintf("/internal/scan-jobs/%s/findings", job.ID),
+	}, nil
 }

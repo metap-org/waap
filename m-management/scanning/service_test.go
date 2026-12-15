@@ -22,6 +22,7 @@ type fixture struct {
 	scanner *scanningmock.Scanner
 	who     *permission.RequestContext
 	job     uuid.UUID
+	zone    uuid.UUID
 }
 
 func newFixture(t *testing.T, status string) *fixture {
@@ -30,13 +31,21 @@ func newFixture(t *testing.T, status string) *fixture {
 		scanner: scanningmock.NewScanner(t),
 		who:     actiontest.Caller("admin"),
 		job:     uuid.New(),
+		zone:    uuid.New(),
 	}
 	f.Service = scanning.Service{
 		Records: f.records,
 		Sink:    &actiontest.Sink{Records: f.records},
 		Scanner: f.scanner,
 	}
-	f.records.Store(model.ScanJobs, f.job, nil)
+	f.records.Store(model.Zones, f.zone, map[string]any{
+		model.FieldHostname:           "shop.example.com",
+		model.FieldVerificationStatus: model.VerificationVerified,
+	})
+	f.records.Store(model.ScanJobs, f.job, map[string]any{
+		model.FieldZoneID:   f.zone.String(),
+		model.FieldScanType: "quickScan",
+	})
 	job := f.records.Stored[f.job]
 	job.Status = &status
 	f.records.Stored[f.job] = job
@@ -65,11 +74,44 @@ func (f *fixture) moves() []string {
 
 func TestRunHandsTheJobToTheScanner(t *testing.T) {
 	f := newFixture(t, "idle")
-	f.answers(202, nil)
+	f.scanner.EXPECT().Dispatch(mock.Anything, scanning.ScanRequest{
+		ScanJobID:    f.job,
+		ZoneID:       f.zone.String(),
+		ScanType:     "quickScan",
+		Target:       "shop.example.com",
+		CallbackPath: "/internal/scan-jobs/" + f.job.String() + "/findings",
+	}).Return(202, nil)
 	got, err := f.run(t)
 	require.NoError(t, err)
 	assert.True(t, got.Dispatched)
 	assert.Equal(t, []string{"run"}, f.moves())
+}
+
+// Only a zone whose ownership is verified is scanned; nothing is queued otherwise.
+func TestRunScansOnlyAVerifiedZone(t *testing.T) {
+	for name, zone := range map[string]map[string]any{
+		"unverified": {
+			model.FieldHostname:           "shop.example.com",
+			model.FieldVerificationStatus: model.VerificationUnverified,
+		},
+		"no hostname": {model.FieldVerificationStatus: model.VerificationVerified},
+	} {
+		f := newFixture(t, "idle")
+		f.records.Store(model.Zones, f.zone, zone)
+		_, err := f.run(t)
+		assert.Equal(t, 409, actiontest.Status(err), name)
+		assert.Empty(t, f.moves(), name)
+	}
+
+	f := newFixture(t, "idle")
+	f.records.Store(model.ScanJobs, f.job, map[string]any{})
+	_, err := f.run(t)
+	assert.Equal(t, 422, actiontest.Status(err), "a job with no zone")
+
+	f = newFixture(t, "idle")
+	f.records.Store(model.ScanJobs, f.job, map[string]any{model.FieldZoneID: uuid.NewString()})
+	_, err = f.run(t)
+	assert.Error(t, err, "a zone that cannot be read")
 }
 
 func TestRunWithoutAScannerOnlyQueues(t *testing.T) {
@@ -128,7 +170,10 @@ func (f *fixture) submit(t *testing.T, in scanning.FindingsInput) (scanning.Subm
 var two = func() scanning.FindingsInput {
 	text := "reflected"
 	return scanning.FindingsInput{
-		Findings: []scanning.Finding{{Severity: "high", Description: &text}, {Severity: "low"}},
+		Findings: []scanning.Finding{
+			{Severity: "high", Category: "xss", Endpoint: "/q", Description: &text},
+			{Severity: "low", Category: "tls", Endpoint: "/"},
+		},
 	}
 }()
 
@@ -164,6 +209,74 @@ func TestFindingsRefusals(t *testing.T) {
 }
 
 // Findings and the job's state commit together: a failure leaves neither.
+// known stores a finding an earlier run of the fixture's job reported.
+func (f *fixture) known(category, endpoint, status string) uuid.UUID {
+	id := uuid.New()
+	f.records.Store(model.ScanFindings, id, map[string]any{
+		model.FieldScanJobID:         f.job.String(),
+		model.FieldCategory:          category,
+		model.FieldEndpoint:          endpoint,
+		model.FieldSeverity:          "low",
+		model.FieldRemediationStatus: status,
+		model.FieldFirstSeenAt:       "2026-01-01T00:00:00Z",
+	})
+	return id
+}
+
+var again = func() scanning.FindingsInput {
+	text := "still there"
+	return scanning.FindingsInput{
+		Findings: []scanning.Finding{
+			{Severity: "high", Category: "xss", Endpoint: "/a", Description: &text},
+			{Severity: "low", Category: "tls", Endpoint: "/"},
+			{Severity: "low", Category: "tls", Endpoint: "/"}, // twice in one call
+			{Severity: "info", Category: "new", Endpoint: "/b"},
+		},
+	}
+}()
+
+// A finding seen before is updated, not added again, and one marked fixed is reopened.
+func TestAFindingReportedAgainIsTheSameFinding(t *testing.T) {
+	f := newFixture(t, model.ScanJobRunning)
+	fixed := f.known("xss", "/a", model.FindingFixed)
+	accepted := f.known("tls", "/", model.FindingAccepted)
+	f.known("xss", "/other", model.FindingOpen) // another endpoint: another finding
+
+	got, err := f.submit(t, again)
+	require.NoError(t, err)
+	assert.Len(t, got.CreatedFindings, 1)
+	assert.ElementsMatch(t, []uuid.UUID{fixed, accepted}, got.UpdatedFindings)
+	assert.Equal(t, []uuid.UUID{fixed}, got.ReopenedFindings)
+	assert.Equal(t, []string{"reopen", "complete"}, f.moves())
+
+	reopened := f.records.Stored[fixed].Data
+	assert.JSONEq(t, `"high"`, string(reopened[model.FieldSeverity]))
+	assert.JSONEq(t, `"still there"`, string(reopened[model.FieldDescription]))
+	assert.JSONEq(t, `"2026-01-01T00:00:00Z"`, string(reopened[model.FieldFirstSeenAt]))
+	assert.NotEmpty(t, reopened[model.FieldLastSeenAt])
+	assert.JSONEq(
+		t,
+		`"accepted"`,
+		string(f.records.Stored[accepted].Data[model.FieldRemediationStatus]),
+		"the customer's decision stands",
+	)
+}
+
+func TestSubmittingKnownFindingsIsAllOrNothing(t *testing.T) {
+	for n, reached := 1, true; reached; n++ {
+		f := newFixture(t, model.ScanJobRunning)
+		f.known("xss", "/a", model.FindingFixed)
+		f.known("tls", "/", model.FindingOpen)
+		hit := f.records.FailNth(n)
+		_, err := f.submit(t, again)
+		reached = hit()
+		if reached {
+			assert.Error(t, err)
+			assert.Empty(t, f.records.Log())
+		}
+	}
+}
+
 func TestSubmittingIsAllOrNothing(t *testing.T) {
 	for n, reached := 1, true; reached; n++ {
 		f := newFixture(t, model.ScanJobQueued)

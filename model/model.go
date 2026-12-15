@@ -83,6 +83,7 @@ const (
 	ErrScanNotRunnable           = "scan_not_running"
 	ErrAccountInUse              = "account_in_use"
 	ErrZoneNotActive             = "zone_not_active"
+	ErrZoneNotVerified           = "zone_not_verified"
 	ErrAccountClosed             = "account_closed"
 	ErrChangeRequestRequired     = "change_request_required"
 	ErrChangeRequestStale        = "change_request_stale"

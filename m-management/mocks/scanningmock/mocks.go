@@ -8,7 +8,6 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/scanning"
 	mock "github.com/stretchr/testify/mock"
@@ -51,8 +50,8 @@ func (_m *Scanner) EXPECT() *Scanner_Expecter {
 }
 
 // Dispatch provides a mock function for the type Scanner
-func (_mock *Scanner) Dispatch(ctx context.Context, job action.Record) (int, error) {
-	ret := _mock.Called(ctx, job)
+func (_mock *Scanner) Dispatch(ctx context.Context, req scanning.ScanRequest) (int, error) {
+	ret := _mock.Called(ctx, req)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Dispatch")
@@ -60,16 +59,16 @@ func (_mock *Scanner) Dispatch(ctx context.Context, job action.Record) (int, err
 
 	var r0 int
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, action.Record) (int, error)); ok {
-		return returnFunc(ctx, job)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scanning.ScanRequest) (int, error)); ok {
+		return returnFunc(ctx, req)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, action.Record) int); ok {
-		r0 = returnFunc(ctx, job)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scanning.ScanRequest) int); ok {
+		r0 = returnFunc(ctx, req)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, action.Record) error); ok {
-		r1 = returnFunc(ctx, job)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scanning.ScanRequest) error); ok {
+		r1 = returnFunc(ctx, req)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -83,20 +82,20 @@ type Scanner_Dispatch_Call struct {
 
 // Dispatch is a helper method to define mock.On call
 //   - ctx context.Context
-//   - job action.Record
-func (_e *Scanner_Expecter) Dispatch(ctx any, job any) *Scanner_Dispatch_Call {
-	return &Scanner_Dispatch_Call{Call: _e.mock.On("Dispatch", ctx, job)}
+//   - req scanning.ScanRequest
+func (_e *Scanner_Expecter) Dispatch(ctx any, req any) *Scanner_Dispatch_Call {
+	return &Scanner_Dispatch_Call{Call: _e.mock.On("Dispatch", ctx, req)}
 }
 
-func (_c *Scanner_Dispatch_Call) Run(run func(ctx context.Context, job action.Record)) *Scanner_Dispatch_Call {
+func (_c *Scanner_Dispatch_Call) Run(run func(ctx context.Context, req scanning.ScanRequest)) *Scanner_Dispatch_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 action.Record
+		var arg1 scanning.ScanRequest
 		if args[1] != nil {
-			arg1 = args[1].(action.Record)
+			arg1 = args[1].(scanning.ScanRequest)
 		}
 		run(
 			arg0,
@@ -111,7 +110,7 @@ func (_c *Scanner_Dispatch_Call) Return(status int, err error) *Scanner_Dispatch
 	return _c
 }
 
-func (_c *Scanner_Dispatch_Call) RunAndReturn(run func(ctx context.Context, job action.Record) (int, error)) *Scanner_Dispatch_Call {
+func (_c *Scanner_Dispatch_Call) RunAndReturn(run func(ctx context.Context, req scanning.ScanRequest) (int, error)) *Scanner_Dispatch_Call {
 	_c.Call.Return(run)
 	return _c
 }

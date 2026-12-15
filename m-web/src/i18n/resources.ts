@@ -141,6 +141,7 @@ export const wafEn = {
       accept: "Accept risk",
       markFalsePositive: "False positive",
       markFixed: "Mark fixed",
+      reopen: "Reopen",
     },
     dashboard: {
       title: "Security overview",
@@ -1221,6 +1222,7 @@ export const wafVi = {
       accept: "Chấp nhận rủi ro",
       markFalsePositive: "Báo động giả",
       markFixed: "Đánh dấu đã sửa",
+      reopen: "Mở lại",
     },
     dashboard: {
       title: "Tổng quan bảo mật",

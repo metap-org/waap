@@ -19,7 +19,10 @@ import (
 // scheduled stores a scan job with a schedule and returns its id.
 func (f *fixture) scheduled(schedule, status string) uuid.UUID {
 	id := uuid.New()
-	f.records.Store(model.ScanJobs, id, map[string]any{model.FieldSchedule: schedule})
+	f.records.Store(model.ScanJobs, id, map[string]any{
+		model.FieldSchedule: schedule,
+		model.FieldZoneID:   f.zone.String(),
+	})
 	job := f.records.Stored[id]
 	job.Status = &status
 	f.records.Stored[id] = job
