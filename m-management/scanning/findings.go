@@ -28,9 +28,13 @@ type Finding struct {
 }
 
 // FindingsInput is the body of the scanner's callback. Succeeded is true unless said otherwise.
+// More says further batches follow: the findings are recorded and the job stays running; the last
+// batch (More false, the default) completes or fails it. A scan with more than maxFindingsPerCall
+// results is sent this way.
 type FindingsInput struct {
 	Findings  []Finding `json:"findings"`
 	Succeeded *bool     `json:"succeeded"`
+	More      bool      `json:"more"`
 }
 
 // Submitted is what the callback answers.
@@ -119,6 +123,10 @@ func (s Service) SubmitFindings(
 			if current, err = s.transition(ctx, current, model.ScanJobStart, who); err != nil {
 				return err
 			}
+		}
+		if in.More {
+			finished, jobAfter = current, current
+			return nil
 		}
 		finish := model.ScanJobComplete
 		if !succeeded {

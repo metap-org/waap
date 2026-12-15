@@ -86,4 +86,5 @@ Chủ dự án nhận cả năm đề xuất:
     Portal có nút "Mở lại" cho finding đã sửa.
   - Job gửi đi là `ScanRequest{scanJobId, zoneId, scanType, target, callbackPath}`, kèm `Authorization: Bearer <SCANNER_TOKEN>`.
     Đặt `SCANNER_URL` mà không đặt `SCANNER_TOKEN` thì không job nào được gửi (`run` trả 502 `scanner_unavailable`).
+  - Callback nhận nhiều lô: lô có `"more": true` chỉ ghi finding và giữ job `running`; lô cuối (không có `more`) hoàn tất hoặc đánh lỗi job.
 - PR 2 đến PR 4: chưa làm.

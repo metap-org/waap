@@ -186,6 +186,18 @@ func TestFindingsCompleteTheJob(t *testing.T) {
 	assert.NotEmpty(t, f.records.Written(model.ScanJobs)["lastRunAt"])
 }
 
+// A batch that says more follow records its findings and leaves the job running.
+func TestABatchWithMoreToComeLeavesTheJobRunning(t *testing.T) {
+	f := newFixture(t, model.ScanJobQueued)
+	batch := two
+	batch.More = true
+	got, err := f.submit(t, batch)
+	require.NoError(t, err)
+	assert.Len(t, got.CreatedFindings, 2)
+	assert.Equal(t, []string{"start"}, f.moves())
+	assert.Empty(t, f.records.Written(model.ScanJobs)["lastRunAt"])
+}
+
 func TestAScanThatDidNotSucceedFailsTheJob(t *testing.T) {
 	f, no := newFixture(t, model.ScanJobRunning), false
 	_, err := f.submit(t, scanning.FindingsInput{Succeeded: &no})
