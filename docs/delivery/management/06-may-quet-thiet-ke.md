@@ -96,4 +96,25 @@ Chủ dự án nhận cả năm đề xuất:
   - Q3 làm bằng một chữ ký HMAC theo host, có hạn, trong header `X-Waf-Scanner`; edge kiểm bằng `SCANNER_BYPASS_KEYS` và luôn
     xoá header trước khi tới origin (`contracts/scannerpass/README.md`). Rủi ro: lộ khoá thì ai cũng vượt được WAF của mọi
     zone cho tới khi đổi khoá, nên chỉ máy quét và edge giữ khoá.
-- PR 4 (tài liệu, 00-plan, báo cáo rà khoảng cách): chưa làm.
+- **PR 4 (tài liệu), xong.**
+  - Cập nhật 00-plan (mục "Quét lỗ hổng"), báo cáo rà khoảng cách và các chỗ đặc tả còn ghi "chưa quyết ai quét".
+  - Thêm các bước triển khai bên dưới.
+
+### Triển khai
+
+1. **Edge:** đặt `SCANNER_BYPASS_KEYS` (khoá ngẫu nhiên dài, ví dụ `openssl rand -base64 32`). Làm bước này trước bước 4.
+2. **Service account:** dùng vai trò `scanner` (do `waf-bootstrap` tạo). Tạo service account có vai trò đó rồi tạo API key
+   cho nó (`m-deploy/README.md`, mục "Máy quét").
+3. **Management:** đặt `SCANNER_URL` và `SCANNER_TOKEN`.
+4. **Máy quét** (image `c-scanner/Dockerfile`): đặt
+   - cùng `SCANNER_TOKEN` như management,
+   - `SCANNER_API_KEY` là khoá vừa tạo ở bước 2,
+   - `SCANNER_BYPASS_KEY` là khoá đầu tiên trong `SCANNER_BYPASS_KEYS` của edge,
+   - `MANAGEMENT_URL`.
+
+   Chạy máy quét trong mạng chỉ ra được internet.
+5. **Kiểm tra:** trên portal, chạy `quickScan` cho một zone đã xác minh. Job phải chuyển `queued`, rồi `running`, rồi
+   `completed`, và có finding. Security event của zone không được có request nào từ lần quét đó.
+
+Đổi khoá bypass: `contracts/scannerpass/README.md`. Cập nhật nuclei hoặc template: đổi hai `ARG` trong `c-scanner/Dockerfile`
+rồi dựng lại image.

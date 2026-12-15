@@ -14,7 +14,7 @@ Chỉ đọc mã, chưa thử trên trình duyệt.
 |---|---|---|
 | 1. DDoS L7 | Gần đủ | Edge chưa báo ngược đã áp cấu hình nào (UC-47) |
 | 2. WAF / firewall rule | Gần đủ | Xem event theo rule (P1); phiên bản cấu hình và rollback cần làm lại (đã ghi 2026-12-09) |
-| 3. Quét lỗ hổng | **Chưa dùng được đầu–cuối** | Không có máy quét; lịch quét không ai chạy; ô lịch là chuỗi cron thô (P0) |
+| 3. Quét lỗ hổng | Chạy được (từ 2026-12-15) | "Finding của tôi" cho Developer (P1); image máy quét chưa dựng thử |
 | 4. Analytics, alert, incident | Xem được, **không tự cảnh báo** | Đánh giá alert và gom incident chỉ chạy khi bấm nút; kênh email chỉ ghi log |
 
 Trụ cột 3 và 4 là chỗ sản phẩm hứa mà chưa giữ được: một khách bật alert sẽ không bao giờ nhận cảnh báo nếu không ai bấm "Đánh giá ngay", và một scan job
@@ -45,6 +45,14 @@ rule và danh sách toàn cục, change request và duyệt theo account (mặc 
 
 **Có.** Entity `waf.scan_jobs` (workflow queued/running/succeeded/failed) và `waf.scan_findings` (workflow remediation), action `run`, callback
 `POST /internal/scan-jobs/{id}/findings` nhận kết quả, tab Scans của zone, trang Findings (lọc severity, trạng thái, chuyển trạng thái).
+
+**Cập nhật 2026-12-15: ba mục dưới đây đã xong.** Máy quét là `c-scanner` (nuclei), lịch chạy trong lượt định kỳ của
+`management-service`, tab Scans có bộ chọn lịch ([06-may-quet-thiet-ke](06-may-quet-thiet-ke.md) mục 8). Còn lại:
+- "Finding của tôi" cho Developer (P1).
+- Image `c-scanner/Dockerfile` chưa dựng thử (môi trường làm việc không có Docker); các bước của nó đã chạy riêng.
+- Kiểm địa chỉ công khai không chặn được DNS rebinding: máy quét cần chạy trong mạng chỉ ra được internet.
+
+Ghi chép lúc rà (trước khi làm):
 
 **Thiếu.**
 - **Không có máy quét.** `run` giao job cho `SCANNER_URL`; không đặt thì job đứng ở `queued` kèm ghi chú "No scanner backend is configured". Repo không có
@@ -83,6 +91,8 @@ nhầm (báo và xử lý).
 0 = tắt) gom incident (incident đang xử lý cũng tính, không mở trùng), đánh giá alert (mỗi zone báo một lần mỗi cửa sổ; `waf.alert_notifications`
 thêm `zoneId`, migration 0002) và chạy scan đến lịch; tab Scans có bộ chọn lịch; mỗi rule của zone có nút "Sự kiện" mở tab Events đã lọc theo rule.
 Mục 2 cần metap thêm `mail.Mailer.Send` (một hàm gửi chung), nên làm sau bản metap kế tiếp.
+Mục 6 xong cùng ngày (waap #135 đến #137): `c-scanner` bọc nuclei, chỉ quét zone đã xác minh, qua edge bằng chữ ký riêng
+([06-may-quet-thiet-ke](06-may-quet-thiet-ke.md)).
 
 Mục 1–5 nhỏ, không cần quyết thiết kế, và biến trụ cột 3–4 từ "xem được" thành "tự chạy". Mục 6 là điều kiện để trụ cột 3 có giá trị thật. Mục 7 đã có
 danh sách câu hỏi chờ chủ dự án.

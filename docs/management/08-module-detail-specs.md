@@ -141,8 +141,10 @@ Finding detail (drawer): description, nút chuyển trạng thái đúng theo st
 **✅ Chốt #3 — key dedupe = `(scanJobId, category, endpoint)`.** 2 finding cùng bộ 3 này ở 2 lần
 quét khác nhau coi là 1 lỗi, chỉ update `lastSeenAt` (không tạo bản ghi mới). Không có entity
 `ScanRun` riêng (mỗi lần quét chỉ cập nhật `ScanJob.lastRunAt`) nên đây là cách duy nhất hợp lý
-để nhận biết "lần nào" — logic này nằm ở tầng app xử lý kết quả scan (bên thực thi DAST engine,
-không phải portal — xem `13-screen-api-map.md`), không phải ở `EntityDefinition`.
+để nhận biết "lần nào" — logic này nằm ở tầng app xử lý kết quả scan, không phải ở `EntityDefinition`.
+**Đã làm (2026-12-15):** trong callback của management (`scanning.Service.SubmitFindings`), vì
+máy quét `c-scanner` không đọc dữ liệu của management. Finding đã `fixed` mà xuất hiện lại thì mở
+lại (`reopen`), xem [06-may-quet-thiet-ke](../delivery/management/06-may-quet-thiet-ke.md).
 
 **Developer "My Findings"**: lọc theo Zone Developer phụ trách — phụ thuộc gap #6 ở mục Team.
 

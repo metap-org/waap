@@ -25,7 +25,9 @@ mức demo. **Mở rộng** để ngang đối thủ trong vòng đánh giá, **
 CDN không phải phần phụ: khi traffic đã đi qua edge vì hiệu năng, WAF trở thành phần cộng thêm gần như
 không tốn độ trễ, và băng thông tiết kiệm ở origin bù chi phí dịch vụ ([ADR-0035](../09-adr/0035-cdn-and-dns-strategy.md)).
 
-Vulnerability scanning (DAST) không phải lõi WAAP; nếu làm, là sản phẩm riêng dùng chung tenant.
+Vulnerability scanning (DAST) không phải lõi WAAP; nếu làm, là sản phẩm riêng dùng chung tenant. Bản
+demo waap vẫn đưa nó vào v1 (trụ cột 3): máy quét là service `c-scanner` của control plane, tách khỏi
+portal và edge ([06-may-quet-thiet-ke](../../delivery/management/06-may-quet-thiet-ke.md), 2026-12-15).
 
 Bảng trên phân rã chi tiết thành chức năng lá ở [bản đồ phân rã chức năng](../../requirements/01-functional-decomposition.md),
 và thành requirement có tiêu chí chấp nhận ở [requirements](../../requirements/02-requirements.md) (cả hai đang chờ review).
