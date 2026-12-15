@@ -8,6 +8,7 @@
  */
 import { ConfirmAction } from "../../components/ConfirmAction";
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -46,9 +47,12 @@ export function ZoneEventsTab({ zoneId }: { zoneId: string }) {
   const invalidate = useInvalidateWaf();
   const [action, setAction] = useState("");
   const { busy, run } = useAsyncAction();
+  // ?rule=<id>: the events one firewall rule matched (the rule list links here).
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rule = searchParams.get("rule") ?? "";
   const events = useRecords<EventData>(
     ENTITIES.securityEvents,
-    { zoneId, action: action || undefined },
+    { zoneId, action: action || undefined, triggeredById: rule || undefined },
     50,
   );
 
@@ -73,6 +77,19 @@ export function ZoneEventsTab({ zoneId }: { zoneId: string }) {
         description={t("waf.zoneTabs.events.description")}
         actions={
           <>
+            {rule ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams);
+                  next.delete("rule");
+                  setSearchParams(next, { replace: true });
+                }}
+              >
+                {t("waf.zoneTabs.events.ruleFilter")} ✕
+              </Button>
+            ) : null}
             <Select
               value={action}
               onValueChange={(value) => setAction(String(value))}

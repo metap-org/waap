@@ -237,6 +237,14 @@
             "Kind": 0,
             "Backfilled": false
           }
+        },
+        "zoneId": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
         }
       },
       "Indexes": {
@@ -256,6 +264,13 @@
         },
         "idx_waf_alert_notifications_triggeredAt": {
           "Expression": "\"triggeredAt\"",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
+        "idx_waf_alert_notifications_zoneId": {
+          "Expression": "\"zoneId\"",
           "Unique": false,
           "Using": "",
           "Valid": true,

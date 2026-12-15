@@ -99,3 +99,20 @@ func TestSweepFailures(t *testing.T) {
 	_, err = f.Correlate(t.Context(), f.who, alerting.CorrelateInput{})
 	assert.Error(t, err)
 }
+
+// An incident someone is already handling still covers its address: a sweep opens none beside it.
+func TestAnIncidentBeingHandledIsNotOpenedAgain(t *testing.T) {
+	for _, status := range []string{model.IncidentAcknowledged, model.IncidentMitigating} {
+		f := newFixture(t)
+		f.analyticsHas(seen(12, "z", "1.2.3.4", time.Now()))
+		first := f.correlate(t, alerting.CorrelateInput{})
+		require.Len(t, first.CreatedIncidents, 1)
+		f.records.Stored[first.CreatedIncidents[0]].Data[model.FieldStatus] = []byte(
+			`"` + status + `"`,
+		)
+
+		again := f.correlate(t, alerting.CorrelateInput{})
+		assert.Empty(t, again.CreatedIncidents, status)
+		assert.Equal(t, 1, again.SkippedExisting, status)
+	}
+}

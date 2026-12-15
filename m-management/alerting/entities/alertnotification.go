@@ -28,12 +28,21 @@ func AlertNotificationEntity() metadata.EntityDefinition {
 			metadata.EnumField(model.FieldDeliveryStatus, "Delivery Status", "sent", "failed").
 				Require().
 				Index(),
+			// The zone the alert fired for (empty for a test alert): an alert for a zone is sent at
+			// most once per policy window, which needs to know when that zone was last alerted.
+			metadata.NewField(model.FieldZoneID, "Zone", metadata.KindString).Index(),
 		},
 		ListViews: []metadata.EntityListView{{
-			Name:        "default",
-			Label:       "Default",
-			Fields:      []string{"alertPolicyId", "triggeredAt", "channel", "deliveryStatus"},
-			Filters:     []string{"alertPolicyId", "deliveryStatus"},
+			Name:  "default",
+			Label: "Default",
+			Fields: []string{
+				"alertPolicyId",
+				model.FieldZoneID,
+				"triggeredAt",
+				"channel",
+				"deliveryStatus",
+			},
+			Filters:     []string{"alertPolicyId", model.FieldZoneID, "deliveryStatus"},
 			DefaultSort: metadata.Ptr("-triggeredAt"),
 			MaxLimit:    model.DefaultMaxListLimit,
 		}},

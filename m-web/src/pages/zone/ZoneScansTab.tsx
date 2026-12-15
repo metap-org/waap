@@ -18,7 +18,6 @@ import {
   DialogHeader,
   DialogTitle,
   EmptyState,
-  Input,
   Label,
   SectionCard,
   Select,
@@ -39,6 +38,13 @@ import {
 } from "../../api/waf";
 import { ApiErrorMessage, shortDate, useAsyncAction } from "@metap/platform-ui";
 import { StatusBadge } from "../../components/primitives";
+import { ScheduleField } from "../../components/ScheduleField";
+import {
+  DEFAULT_SCHEDULE,
+  describeSchedule,
+  toCron,
+  type Schedule,
+} from "../../lib/schedule";
 
 type ScanJobData = {
   zoneId?: string;
@@ -56,17 +62,15 @@ type FindingData = {
 };
 
 export function ZoneScansTab({ zoneId }: { zoneId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const invalidate = useInvalidateWaf();
   const jobs = useRecords<ScanJobData>(ENTITIES.scanJobs, { zoneId }, 50);
   const [open, setOpen] = useState(false);
   // `run` (the hook's async wrapper) is renamed here — this file already has a domain-level
   // `run(jobId)` function below (triggers a scan run), which would otherwise shadow it.
   const { busy, run: runAsync } = useAsyncAction();
-  const [draft, setDraft] = useState<ScanJobData>({
-    scanType: "passive",
-    schedule: "0 3 * * *",
-  });
+  const [draft, setDraft] = useState<ScanJobData>({ scanType: "passive" });
+  const [schedule, setSchedule] = useState<Schedule>(DEFAULT_SCHEDULE);
 
   // Findings hang off a scan job, not a zone (`docs/02-domain-model.md`: "một finding luôn thuộc
   // đúng một lần chạy scan"), so the zone's findings are the union of its jobs' findings — hence
@@ -84,7 +88,11 @@ export function ZoneScansTab({ zoneId }: { zoneId: string }) {
 
   async function createJob() {
     await runAsync(async () => {
-      await createRecord(ENTITIES.scanJobs, { ...draft, zoneId });
+      await createRecord(ENTITIES.scanJobs, {
+        ...draft,
+        schedule: toCron(schedule),
+        zoneId,
+      });
       invalidate();
       setOpen(false);
       toast(t("waf.zoneTabs.scans.toastCreated"), { variant: "default" });
@@ -142,8 +150,8 @@ export function ZoneScansTab({ zoneId }: { zoneId: string }) {
                   <TableCell className="font-medium">
                     {job.data.scanType}
                   </TableCell>
-                  <TableCell className="font-mono text-xs">
-                    {job.data.schedule || t("waf.zoneTabs.scans.manual")}
+                  <TableCell className="text-xs" title={job.data.schedule}>
+                    {describeSchedule(job.data.schedule, t, i18n.language)}
                   </TableCell>
                   <TableCell>
                     <StatusBadge value={job.data.status ?? job.status} />
@@ -251,22 +259,7 @@ export function ZoneScansTab({ zoneId }: { zoneId: string }) {
                 ]}
               />
             </div>
-            <div>
-              <Label htmlFor="scan-schedule">
-                {t("waf.zoneTabs.scans.schedule")}
-              </Label>
-              <Input
-                id="scan-schedule"
-                className="font-mono"
-                value={draft.schedule ?? ""}
-                onChange={(e) =>
-                  setDraft({ ...draft, schedule: e.target.value })
-                }
-              />
-              <p className="mt-1 text-xs text-muted-foreground">
-                {t("waf.zoneTabs.scans.scheduleHint")}
-              </p>
-            </div>
+            <ScheduleField value={schedule} onChange={setSchedule} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>

@@ -25,6 +25,7 @@
 import { ConfirmAction } from "./ConfirmAction";
 import { useChangeProposal } from "./useChangeProposal";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -430,6 +431,15 @@ export function FirewallRulesPanel({ zoneId }: { zoneId?: string }) {
                       : "—"}
                   </TableCell>
                   <TableCell className="text-right">
+                    {zoneId ? (
+                      <Button size="sm" variant="ghost" asChild>
+                        <Link
+                          to={`/zones/${zoneId}?tab=events&rule=${encodeURIComponent(rule.id)}`}
+                        >
+                          {t("waf.zoneTabs.rules.events")}
+                        </Link>
+                      </Button>
+                    ) : null}
                     <Button
                       size="sm"
                       variant="outline"

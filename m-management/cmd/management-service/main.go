@@ -16,10 +16,15 @@
 package main
 
 import (
+	"context"
+	"time"
+
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/app"
 	"github.com/metap-org/metap/pkg/config"
+	"github.com/metap-org/metap/pkg/kit/env"
+	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/web"
 	"github.com/metap-org/waap/model"
 
@@ -28,6 +33,7 @@ import (
 	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/migrations"
 	"github.com/metap-org/waap/m-management/scanning"
+	"github.com/metap-org/waap/m-management/sweep"
 	"github.com/metap-org/waap/m-management/zones"
 	"github.com/metap-org/waap/m-management/zones/account"
 	"github.com/metap-org/waap/m-management/zones/approvers"
@@ -93,6 +99,40 @@ func options() app.Options {
 			scanning.Routes(scanningCfg)(r, state)
 			alerting.Routes(alertingCfg)(r, state)
 			billing.Routes(billingCfg)(r, state)
+		},
+		// The passes the system makes on its own: incidents from recent events, alerts, scheduled
+		// scans. SWEEP_INTERVAL_SECONDS (default 60, 0 = off) sets how often.
+		Configure: func(state *web.State) error {
+			every := time.Duration(env.Int("SWEEP_INTERVAL_SECONDS", 60)) * time.Second
+			if every <= 0 {
+				return nil
+			}
+			alerts := alerting.NewService(state, alertingCfg)
+			scans := scanningCfg.Service(state)
+			go sweep.Run(context.Background(), every, state.Router,
+				sweep.Task{
+					Name: "correlate incidents",
+					Run: func(ctx context.Context, rc *permission.RequestContext) error {
+						_, err := alerts.Correlate(ctx, rc, alerting.CorrelateInput{})
+						return err
+					},
+				},
+				sweep.Task{
+					Name: "evaluate alert policies",
+					Run: func(ctx context.Context, rc *permission.RequestContext) error {
+						_, err := alerts.Evaluate(ctx, rc)
+						return err
+					},
+				},
+				sweep.Task{
+					Name: "start scheduled scans",
+					Run: func(ctx context.Context, rc *permission.RequestContext) error {
+						_, err := scans.RunDue(ctx, rc, time.Now().UTC())
+						return err
+					},
+				},
+			)
+			return nil
 		},
 		// waf.security_events: a read model over the Analytics plane (ClickHouse), served here with
 		// a read token signed for the scope the caller may read through, so the portal lists and aggregates it like any entity.

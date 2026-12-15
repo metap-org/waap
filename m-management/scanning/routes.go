@@ -30,11 +30,7 @@ import (
 // audit events, workflow events and attachments.
 func Routes(cfg Config) web.Mount {
 	return func(r *web.Router, state *web.State) {
-		Mount(r, state, Service{
-			Records: state.BaseRecords(),
-			Sink:    state.Sink(),
-			Scanner: cfg.Scanner(),
-		})
+		Mount(r, state, cfg.Service(state))
 	}
 }
 

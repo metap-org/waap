@@ -106,6 +106,7 @@ func recordNotification(
 	rc *permission.RequestContext,
 	policy action.Record,
 	channel string,
+	zoneID string,
 	delivered bool,
 ) (uuid.UUID, error) {
 	status := "failed"
@@ -117,6 +118,9 @@ func recordNotification(
 		model.FieldChannel:        jsonStr(channel),
 		model.FieldDeliveryStatus: jsonStr(status),
 		model.FieldTriggeredAt:    jsonStr(standard.NowRFC3339()),
+	}
+	if zoneID != "" {
+		data[model.FieldZoneID] = jsonStr(zoneID)
 	}
 	result, err := records.Create(ctx, model.AlertNotifications, data, rc, nil)
 	if err != nil {

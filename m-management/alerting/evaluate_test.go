@@ -93,3 +93,38 @@ func TestAlertFailures(t *testing.T) {
 	_, err := f.Evaluate(t.Context(), f.who)
 	assert.ErrorIs(t, err, actiontest.ErrDown)
 }
+
+// A zone over the threshold is alerted once per window, not on every sweep.
+func TestAZoneIsAlertedOncePerWindow(t *testing.T) {
+	f := newFixture(t)
+	f.policy(3)
+	f.analyticsHas(seen(4, "a", "1.1.1.1", time.Now()))
+	f.sender.EXPECT().Deliver(any1, any1, any1).Return(true, "detail").Once()
+
+	out, err := f.Evaluate(t.Context(), f.who)
+	require.NoError(t, err)
+	require.Len(t, out["fired"], 1)
+	assert.Equal(t, "a", f.records.Written(model.AlertNotifications)["zoneId"])
+
+	again, err := f.Evaluate(t.Context(), f.who)
+	require.NoError(t, err)
+	assert.Empty(t, again["fired"], "the same zone, inside the same window")
+	assert.Equal(t, 1, again["suppressed"])
+}
+
+// A notification whose time cannot be read does not silence the zone.
+func TestAnUnreadableLastAlertDoesNotSuppress(t *testing.T) {
+	f := newFixture(t)
+	policy := f.policy(3)
+	f.records.Store(model.AlertNotifications, uuid.New(), map[string]any{
+		model.FieldAlertPolicyID: policy.String(),
+		model.FieldZoneID:        "a",
+		model.FieldTriggeredAt:   "not a time",
+	})
+	f.analyticsHas(seen(4, "a", "1.1.1.1", time.Now()))
+	f.delivers(true)
+
+	out, err := f.Evaluate(t.Context(), f.who)
+	require.NoError(t, err)
+	assert.Len(t, out["fired"], 1)
+}

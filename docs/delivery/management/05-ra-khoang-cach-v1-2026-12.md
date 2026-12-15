@@ -79,5 +79,10 @@ nhầm (báo và xử lý).
 | 6 | Máy quét thật: một worker `c-scanner` bọc một công cụ mã nguồn mở (OWASP ZAP baseline hoặc nuclei), nhận job và gọi callback sẵn có | vừa đến lớn | **chọn công cụ**, chỗ chạy và giới hạn quét (chỉ domain đã xác minh) |
 | 7 | Phiên bản cấu hình và rollback theo quyết định 2026-12-09, cùng UC-47 | lớn | các câu hỏi mở ở 00-plan |
 
+**Tình trạng (2026-12-15, cùng ngày):** mục 1, 3, 4, 5 đã làm. Một lượt định kỳ (`m-management/sweep`, `SWEEP_INTERVAL_SECONDS`, mặc định 60,
+0 = tắt) gom incident (incident đang xử lý cũng tính, không mở trùng), đánh giá alert (mỗi zone báo một lần mỗi cửa sổ; `waf.alert_notifications`
+thêm `zoneId`, migration 0002) và chạy scan đến lịch; tab Scans có bộ chọn lịch; mỗi rule của zone có nút "Sự kiện" mở tab Events đã lọc theo rule.
+Mục 2 cần metap thêm `mail.Mailer.Send` (một hàm gửi chung), nên làm sau bản metap kế tiếp.
+
 Mục 1–5 nhỏ, không cần quyết thiết kế, và biến trụ cột 3–4 từ "xem được" thành "tự chạy". Mục 6 là điều kiện để trụ cột 3 có giá trị thật. Mục 7 đã có
 danh sách câu hỏi chờ chủ dự án.
