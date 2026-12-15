@@ -41,3 +41,31 @@ func TestTheConfiguration(t *testing.T) {
 	assert.Equal(t, Fixed{}, r.Engine)
 	assert.Equal(t, "mk_x", r.Reporter.(Callback).APIKey)
 }
+
+func TestTheNucleiEngineNeedsNucleiAndItsTemplates(t *testing.T) {
+	t.Setenv("SCANNER_TOKEN", "s3cret")
+	t.Setenv("SCANNER_API_KEY", "mk_x")
+	t.Setenv("SCANNER_ENGINE", "")
+	binary, _ := fakeNuclei(t, "")
+	templates := t.TempDir()
+
+	t.Setenv("NUCLEI_BINARY", binary+"-missing")
+	_, err := Load()
+	assert.ErrorContains(t, err, "NUCLEI_BINARY", "nuclei is the default engine")
+
+	t.Setenv("NUCLEI_BINARY", binary)
+	t.Setenv("NUCLEI_TEMPLATES", binary) // a file, not a directory
+	_, err = Load()
+	assert.ErrorContains(t, err, "NUCLEI_TEMPLATES")
+
+	t.Setenv("NUCLEI_TEMPLATES", templates)
+	t.Setenv("SCANNER_BYPASS_KEY", "k")
+	cfg, err := Load()
+	require.NoError(t, err)
+	engine := cfg.Runner().Engine.(Nuclei)
+	assert.Equal(t, binary, engine.Binary)
+	assert.Equal(t, templates, engine.Templates)
+	assert.Equal(t, 50, engine.RateLimit)
+	assert.Equal(t, "k", engine.PassKey)
+	assert.False(t, engine.AllowPrivate)
+}

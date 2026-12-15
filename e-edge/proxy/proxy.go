@@ -25,6 +25,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/metap-org/waap/e-edge/scannerpass"
 )
 
 // hopByHop lists headers that describe one hop of a connection and must never be forwarded
@@ -158,6 +160,9 @@ func Forward(
 	// Lets an origin tell WAF-proxied traffic from direct traffic — the basis of any "only
 	// accept traffic from the edge" origin lock-down.
 	upstreamReq.Header.Set("X-Waf-Edge", "1")
+	// The scanner's pass (package scannerpass) is for this hop only: an origin that saw it could
+	// replay it past the WAF until it expires.
+	upstreamReq.Header.Del(scannerpass.Header)
 	upstreamReq.ContentLength = int64(len(body))
 
 	resp, err := client.Do(upstreamReq)

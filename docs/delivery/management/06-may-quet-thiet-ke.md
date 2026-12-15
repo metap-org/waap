@@ -87,4 +87,13 @@ Chủ dự án nhận cả năm đề xuất:
   - Job gửi đi là `ScanRequest{scanJobId, zoneId, scanType, target, callbackPath}`, kèm `Authorization: Bearer <SCANNER_TOKEN>`.
     Đặt `SCANNER_URL` mà không đặt `SCANNER_TOKEN` thì không job nào được gửi (`run` trả 502 `scanner_unavailable`).
   - Callback nhận nhiều lô: lô có `"more": true` chỉ ghi finding và giữ job `running`; lô cuối (không có `more`) hoàn tất hoặc đánh lỗi job.
-- PR 2 đến PR 4: chưa làm.
+- **PR 2 (`c-scanner` khung), xong.** Xem `c-scanner/README.md`.
+- **PR 3 (engine nuclei và pass qua edge), xong.**
+  - Engine `nuclei` là mặc định (`c-scanner/scan/nuclei.go`).
+  - Image ghim nuclei `v3.11.1` và nuclei-templates `v10.5.4`.
+  - Kiểm địa chỉ công khai trước khi quét.
+  - D7 mở rộng: `category` thêm `:matcher-name` khi template báo nhiều thứ.
+  - Q3 làm bằng một chữ ký HMAC theo host, có hạn, trong header `X-Waf-Scanner`; edge kiểm bằng `SCANNER_BYPASS_KEYS` và luôn
+    xoá header trước khi tới origin (`contracts/scannerpass/README.md`). Rủi ro: lộ khoá thì ai cũng vượt được WAF của mọi
+    zone cho tới khi đổi khoá, nên chỉ máy quét và edge giữ khoá.
+- PR 4 (tài liệu, 00-plan, báo cáo rà khoảng cách): chưa làm.

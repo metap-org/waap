@@ -16,6 +16,7 @@
 // # Request path
 //
 //	request -> Host -> zone snapshot (in-memory, no I/O)
+//	        -> a valid scanner pass for this host (package scannerpass): proxy, no rule, no event
 //	        -> Under Attack mode: no clearance and not on an IP access list -> challenge
 //	        -> evaluate: IP access lists, rules by priority (first match wins), then DDoS budget
 //	        -> block / challenge / log
@@ -49,6 +50,7 @@ import (
 	"github.com/metap-org/waap/e-edge/proxy"
 	"github.com/metap-org/waap/e-edge/ratelimit"
 	"github.com/metap-org/waap/e-edge/ruleset"
+	"github.com/metap-org/waap/e-edge/scannerpass"
 	"github.com/metap-org/waap/e-edge/telemetry"
 
 	"github.com/metap-org/metap/pkg/kit/httpx"
@@ -62,6 +64,7 @@ type edge struct {
 	telemetry *telemetry.Telemetry
 	client    *http.Client
 	clientIPs clientip.Resolver
+	scanner   scannerpass.Verifier
 }
 
 func main() {
@@ -132,6 +135,7 @@ func main() {
 		telemetry: tel,
 		client:    proxy.BuildClient(),
 		clientIPs: clientIPs,
+		scanner:   scannerpass.New(cfg.ScannerBypassKeys),
 	}
 
 	ctx, stop := shutdown.Context(bg)
@@ -191,6 +195,16 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 
 	ip := e.clientIPs.Of(r)
 	ipText := ip.String()
+
+	// The product's own scanner, testing this zone: passed to the origin as is, neither judged nor
+	// recorded, so a scan shows the origin's weaknesses and never fills the customer's event log.
+	// The pass never reaches the origin, valid or not.
+	pass := r.Header.Get(scannerpass.Header)
+	r.Header.Del(scannerpass.Header)
+	if e.scanner.Valid(pass, host, time.Now()) {
+		e.passThrough(w, r, zone, ipText, host)
+		return
+	}
 	country := ""
 	if e.config.GeoCountryHeader != nil {
 		country = r.Header.Get(*e.config.GeoCountryHeader)

@@ -45,3 +45,22 @@ func TestForwardRefusesABodyOverTheLimitWithoutReachingTheOrigin(t *testing.T) {
 	assert.Equal(t, ErrBodyTooLarge, perr.Kind)
 	assert.False(t, reached, "an oversized body must be refused before the origin is called")
 }
+
+// The scanner's pass is for the edge only: the origin never sees it.
+func TestForwardDropsTheScannerPass(t *testing.T) {
+	var pass, edge string
+	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		pass, edge = r.Header.Get("X-Waf-Scanner"), r.Header.Get("X-Waf-Edge")
+	}))
+	defer origin.Close()
+
+	req := httptest.NewRequest("GET", "/", nil)
+	req.Header.Set("X-Waf-Scanner", "v1.1.x")
+	rec := httptest.NewRecorder()
+	require.NoError(
+		t,
+		Forward(BuildClient(), rec, req, origin.URL, "203.0.113.1", "example.com", 5),
+	)
+	assert.Empty(t, pass)
+	assert.Equal(t, "1", edge)
+}
