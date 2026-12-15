@@ -20,6 +20,9 @@ const (
 	RoleSecurityAnalyst = "security_analyst"
 	RoleDeveloper       = "developer"
 	RoleViewer          = "viewer"
+	// RoleScanner is the service account c-scanner posts findings as: it records a job's findings
+	// and moves the job and its findings along their workflows, nothing else.
+	RoleScanner = "scanner"
 )
 
 func init() {
@@ -34,7 +37,7 @@ func init() {
 // Personas is docs/management's persona table as grants.
 func Personas() bootstrap.Bootstrap {
 	return bootstrap.Bootstrap{
-		Roles: []string{RoleSecurityAnalyst, RoleDeveloper, RoleViewer},
+		Roles: []string{RoleSecurityAnalyst, RoleDeveloper, RoleViewer, RoleScanner},
 		Grants: []bootstrap.Grant{
 			// Security Analyst / SOC: sees everything, edits rules and policies, handles
 			// incidents and alerts, cannot delete a Zone or touch its domain.
@@ -67,6 +70,18 @@ func Personas() bootstrap.Bootstrap {
 				Actions:  []string{"read", "update", "transition"},
 			},
 			{Role: RoleDeveloper, Entities: []string{model.ScanJobs}, Actions: []string{"read"}},
+
+			// The scanner's callback (scanning.Service.SubmitFindings).
+			{
+				Role:     RoleScanner,
+				Entities: []string{model.ScanJobs},
+				Actions:  []string{"read", "update", "transition"},
+			},
+			{
+				Role:     RoleScanner,
+				Entities: []string{model.ScanFindings},
+				Actions:  []string{"read", "create", "update", "transition"},
+			},
 
 			// The events of one zone, for a role held only on that zone (the entity grants above cover
 			// every zone); read by analytics.ReadTokens through PermissionService.ScopeFor.
