@@ -480,8 +480,11 @@ export const wafEn = {
         colEndpoint: "Endpoint",
         colRemediation: "Remediation",
         scanType: "Scan type",
-        scanTypePassive: "Passive — headers, TLS, exposed files",
-        scanTypeActive: "Active — probes endpoints",
+        scanTypeQuick:
+          "Quick — exposed files, misconfiguration, outdated software",
+        scanTypeFull:
+          "Full — also known vulnerabilities (CVE), never intrusive tests",
+        scanTypeApi: "API — the checks above aimed at API endpoints",
         schedule: "Schedule",
         frequency: {
           manual: "Manual only",
@@ -1555,8 +1558,9 @@ export const wafVi = {
         colEndpoint: "Endpoint",
         colRemediation: "Khắc phục",
         scanType: "Loại scan",
-        scanTypePassive: "Passive — header, TLS, file bị lộ",
-        scanTypeActive: "Active — dò endpoint",
+        scanTypeQuick: "Nhanh — file bị lộ, cấu hình sai, phần mềm cũ",
+        scanTypeFull: "Đầy đủ — thêm lỗ hổng đã biết (CVE), không thử phá hoại",
+        scanTypeApi: "API — các kiểm tra trên, nhắm vào endpoint API",
         schedule: "Lịch chạy",
         frequency: {
           manual: "Chỉ chạy tay",

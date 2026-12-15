@@ -69,7 +69,7 @@ export function ZoneScansTab({ zoneId }: { zoneId: string }) {
   // `run` (the hook's async wrapper) is renamed here — this file already has a domain-level
   // `run(jobId)` function below (triggers a scan run), which would otherwise shadow it.
   const { busy, run: runAsync } = useAsyncAction();
-  const [draft, setDraft] = useState<ScanJobData>({ scanType: "passive" });
+  const [draft, setDraft] = useState<ScanJobData>({ scanType: "quickScan" });
   const [schedule, setSchedule] = useState<Schedule>(DEFAULT_SCHEDULE);
 
   // Findings hang off a scan job, not a zone (`docs/02-domain-model.md`: "một finding luôn thuộc
@@ -249,12 +249,16 @@ export function ZoneScansTab({ zoneId }: { zoneId: string }) {
                 }
                 options={[
                   {
-                    value: "passive",
-                    label: t("waf.zoneTabs.scans.scanTypePassive"),
+                    value: "quickScan",
+                    label: t("waf.zoneTabs.scans.scanTypeQuick"),
                   },
                   {
-                    value: "active",
-                    label: t("waf.zoneTabs.scans.scanTypeActive"),
+                    value: "fullScan",
+                    label: t("waf.zoneTabs.scans.scanTypeFull"),
+                  },
+                  {
+                    value: "apiScan",
+                    label: t("waf.zoneTabs.scans.scanTypeApi"),
                   },
                 ]}
               />
