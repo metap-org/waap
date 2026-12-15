@@ -38,11 +38,10 @@ func (s Service) RunDue(
 		return 0, nil
 	}
 	started := 0
-	var cursor *string
-	for range maxScheduledPages {
+	for n := range maxScheduledPages {
 		page, err := s.Records.List(ctx, model.ScanJobs, query.ListInput{
 			Limit:  model.DefaultMaxListLimit,
-			Cursor: cursor,
+			Offset: int64(n) * model.DefaultMaxListLimit,
 		}, rc)
 		if err != nil {
 			return started, fmt.Errorf("%s: %w", model.ScanJobs, err)
@@ -65,10 +64,9 @@ func (s Service) RunDue(
 			}
 			started++
 		}
-		if page.Page.NextCursor == nil {
+		if len(page.Data) < model.DefaultMaxListLimit {
 			break
 		}
-		cursor = page.Page.NextCursor
 	}
 	return started, nil
 }

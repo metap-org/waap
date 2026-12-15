@@ -111,3 +111,20 @@ func TestAZoneIsAlertedOncePerWindow(t *testing.T) {
 	assert.Empty(t, again["fired"], "the same zone, inside the same window")
 	assert.Equal(t, 1, again["suppressed"])
 }
+
+// A notification whose time cannot be read does not silence the zone.
+func TestAnUnreadableLastAlertDoesNotSuppress(t *testing.T) {
+	f := newFixture(t)
+	policy := f.policy(3)
+	f.records.Store(model.AlertNotifications, uuid.New(), map[string]any{
+		model.FieldAlertPolicyID: policy.String(),
+		model.FieldZoneID:        "a",
+		model.FieldTriggeredAt:   "not a time",
+	})
+	f.analyticsHas(seen(4, "a", "1.1.1.1", time.Now()))
+	f.delivers(true)
+
+	out, err := f.Evaluate(t.Context(), f.who)
+	require.NoError(t, err)
+	assert.Len(t, out["fired"], 1)
+}
