@@ -9,7 +9,7 @@
  */
 import { ConfirmAction } from "../components/ConfirmAction";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
@@ -72,6 +72,7 @@ const ZONE_ACTION_TOAST_KEY: Record<string, string> = {
 };
 
 export function ZoneDetailPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useTranslation();
   const { zoneId } = useParams<{ zoneId: string }>();
   const invalidate = useInvalidateWaf();
@@ -264,7 +265,13 @@ export function ZoneDetailPage() {
         </Alert>
       ) : null}
 
-      <Tabs defaultValue="overview">
+      <Tabs
+        value={searchParams.get("tab") ?? "overview"}
+        onValueChange={(tab) => {
+          // Another tab drops the events filter that only the events tab reads.
+          setSearchParams({ tab: String(tab) }, { replace: true });
+        }}
+      >
         <TabsList>
           <TabsTrigger value="overview">
             {t("waf.zoneDetail.tabOverview")}

@@ -70,6 +70,7 @@ func SecurityEventEntity() metadata.EntityDefinition {
 				Filters: []string{
 					model.FieldZoneID,
 					model.FieldTriggeredBy,
+					model.FieldTriggeredByID,
 					model.FieldAction,
 					model.FieldSourceIP,
 				},
