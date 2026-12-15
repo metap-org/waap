@@ -157,20 +157,21 @@ services:
 
   # Control plane: the vulnerability scanner (`docker compose --profile scanner up`). Takes jobs
   # signed with SCANNER_TOKEN and posts findings back as the service account whose API key is
-  # SCANNER_API_KEY (README, "Máy quét"). SCANNER_ENGINE=fixed reports no findings.
+  # SCANNER_API_KEY (README, "Máy quét"). The image carries pinned nuclei and templates; the local
+  # default SCANNER_ENGINE=fixed reports no findings, SCANNER_ENGINE=nuclei scans for real.
   scanner:
     profiles: [scanner]
     restart: unless-stopped
     build:
       context: ../../
-      dockerfile: waap/m-deploy/Dockerfile
-      args: { SERVICE: c-scanner/cmd/waf-scanner }
+      dockerfile: waap/c-scanner/Dockerfile
     ports: ["4200:4200"]
     environment:
       MANAGEMENT_URL: http://management-service:3000
       SCANNER_TOKEN: ${SCANNER_TOKEN:-}
       SCANNER_API_KEY: ${SCANNER_API_KEY:-}
       SCANNER_ENGINE: ${SCANNER_ENGINE:-fixed}
+      SCANNER_BYPASS_KEY: ${SCANNER_BYPASS_KEY:-}
     healthcheck:
       <<: *health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4200/health"]
@@ -189,6 +190,8 @@ services:
       REDIS_URL: redis://host.docker.internal:6379
       INGEST_URL: http://config-distributor:4100/ingest/events
       INGEST_TOKEN: ${INGEST_TOKEN:-}
+      # The scanner's requests carry a pass signed with this key: let through, not recorded.
+      SCANNER_BYPASS_KEYS: ${SCANNER_BYPASS_KEY:-}
     healthcheck:
       <<: *health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/__edge/health"]

@@ -51,6 +51,10 @@ type Config struct {
 	// is answered 413 without reaching the origin. The proxy holds the whole body in memory, so
 	// this bounds memory per in-flight request.
 	MaxRequestBodyBytes int64
+	// ScannerBypassKeys: keys the product's own scanner signs its requests with (package
+	// scannerpass). A request with a valid pass for its host is neither blocked nor recorded.
+	// Empty (the default): no request is the scanner's.
+	ScannerBypassKeys []string
 }
 
 func Load() Config {
@@ -74,6 +78,7 @@ func Load() Config {
 			clearance.MaxDifficulty,
 		),
 		MaxRequestBodyBytes: int64(env.Int("MAX_REQUEST_BODY_BYTES", 10<<20)),
+		ScannerBypassKeys:   env.List("SCANNER_BYPASS_KEYS"),
 	}
 }
 

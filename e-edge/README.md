@@ -27,6 +27,11 @@ the `m-*` services.
 
 - The snapshot lives in memory; **a request never touches Redis**.
 - Request bodies are buffered up to `MAX_REQUEST_BODY_BYTES` (default 10 MiB); a larger body is answered `413` without reaching the origin. The server applies read-header/read/idle timeouts and recovers a handler panic as a logged 500.
+- `SCANNER_BYPASS_KEYS` (danh sách, mặc định trống): khoá mà máy quét của sản phẩm (`c-scanner`) dùng để ký request.
+  - Request mang header `X-Waf-Scanner` hợp lệ cho đúng host thì được chuyển thẳng tới origin: không qua luật, không qua
+    Under Attack, không ghi event.
+  - Header này luôn bị xoá trước khi tới origin.
+  - Định dạng và cách đổi khoá: `contracts/scannerpass/README.md`.
 - A refresh ticker (`REFRESH_INTERVAL_SECONDS`, default 10s — this value *is* the 10-30s
   config-propagation SLA in the architecture doc) checks each zone's `configVersion` and
   re-fetches only what changed.
