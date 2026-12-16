@@ -1421,6 +1421,14 @@
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
+        "accountId": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
         "assignedTo": {
           "SQLType": "text",
           "Nullable": true,
@@ -1535,6 +1543,13 @@
         }
       },
       "Indexes": {
+        "idx_waf_incidents_accountId": {
+          "Expression": "\"accountId\"",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
         "idx_waf_incidents_assignedTo": {
           "Expression": "\"assignedTo\"",
           "Unique": false,

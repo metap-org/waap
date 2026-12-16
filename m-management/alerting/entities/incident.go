@@ -16,6 +16,7 @@ package entities
 
 import (
 	"github.com/metap-org/metap/pkg/metadata"
+	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/reconciler"
 	"github.com/metap-org/waap/model"
 )
@@ -30,6 +31,9 @@ func IncidentEntity() metadata.EntityDefinition {
 				Require().
 				Index().
 				RefersTo(model.Zones),
+			// The zone's account, copied in by zoneaccount on every write: what a role held only inside
+			// an account reaches (a scope is read off the record itself).
+			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
 			metadata.NewField(model.FieldTitle, "Title", metadata.KindString).Require().Sort(),
 			metadata.EnumField(model.FieldSeverity, "Severity", "low", "medium", "high", "critical").
 				Require().
@@ -40,13 +44,21 @@ func IncidentEntity() metadata.EntityDefinition {
 			metadata.NewField(model.FieldAssignedTo, "Assigned To", metadata.KindString).Index(),
 		},
 		ListViews: []metadata.EntityListView{{
-			Name:        "default",
-			Label:       "Default",
-			Fields:      []string{"title", model.FieldZoneID, "severity", "status", "assignedTo"},
-			Filters:     []string{model.FieldZoneID, "severity", "status", "assignedTo"},
+			Name:   "default",
+			Label:  "Default",
+			Fields: []string{"title", model.FieldZoneID, "severity", "status", "assignedTo"},
+			Filters: []string{
+				model.FieldZoneID,
+				"severity",
+				"status",
+				"assignedTo",
+				model.FieldAccountID,
+			},
 			DefaultSort: metadata.Ptr("-createdAt"),
 			MaxLimit:    model.DefaultMaxListLimit,
 		}},
+		// A role held only inside an account reaches the incidents of that account's zones.
+		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
 		Workflow: &metadata.EntityWorkflow{
 			StateField:     model.FieldStatus,
 			InitialState:   model.IncidentOpen,
