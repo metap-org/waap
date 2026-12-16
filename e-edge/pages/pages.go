@@ -24,6 +24,11 @@ func RayID() string {
 }
 
 func page(title, headline, detail, ray string) string {
+	return pageWith(title, headline, detail, ray, "")
+}
+
+// pageWith is page with extra HTML (already safe) after the ray id.
+func pageWith(title, headline, detail, ray, extra string) string {
 	return fmt.Sprintf(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -35,12 +40,17 @@ func page(title, headline, detail, ray string) string {
   h1 { font-size: 1.35rem; margin: 0 0 .5rem; }
   p { color: #9aa3ad; margin: 0 0 1rem; }
   code { font-size: .8rem; color: #6f7883; }
+  form { margin-top: 1.5rem; display: grid; gap: .5rem; }
+  textarea, input { font: inherit; background: #15191e; color: #e6e8eb; border: 1px solid #2a3038;
+                    border-radius: 6px; padding: .5rem; }
+  button { font: inherit; padding: .5rem; border-radius: 6px; border: 0; background: #3b82f6;
+           color: #fff; cursor: pointer; }
 </style></head>
 <body><main>
   <h1>%s</h1>
   <p>%s</p>
-  <code>Ray ID: %s</code>
-</main></body></html>`, title, headline, detail, ray)
+  <code>Ray ID: %s</code>%s
+</main></body></html>`, title, headline, detail, ray, extra)
 }
 
 func writeHTML(w http.ResponseWriter, status int, body string) {
@@ -52,11 +62,40 @@ func writeHTML(w http.ResponseWriter, status int, body string) {
 	_, _ = w.Write([]byte(body))
 }
 
-func Blocked(w http.ResponseWriter, ray string) {
-	html := page("Request blocked", "This request was blocked",
+// ReportPath is where the block page's form posts (package report). /__edge/ is the edge's own.
+const ReportPath = "/__edge/report"
+
+// Blocked renders the block page. With a report token, it carries a form to tell the site's
+// security team the block was a mistake (UC-61); the token is base64url and a dot, safe in HTML.
+func Blocked(w http.ResponseWriter, ray, reportToken string) {
+	form := ""
+	if reportToken != "" {
+		form = fmt.Sprintf(`
+  <form method="post" action="%s">
+    <input type="hidden" name="token" value="%s">
+    <textarea name="description" rows="3" maxlength="2000" required
+      placeholder="What were you trying to do?"></textarea>
+    <input name="contact" maxlength="200" placeholder="Email (optional, for a reply)">
+    <button type="submit">Report a mistaken block</button>
+  </form>`, ReportPath, reportToken)
+	}
+	html := pageWith("Request blocked", "This request was blocked",
 		"The security rules for this site do not allow this request. If you believe this is a "+
-			"mistake, contact the site owner and quote the ray ID below.", ray)
+			"mistake, tell the site's security team below, or contact the site owner and quote the "+
+			"ray ID.", ray, form)
 	writeHTML(w, http.StatusForbidden, html)
+}
+
+// ReportReceived answers a report that reached the security team.
+func ReportReceived(w http.ResponseWriter, ray string) {
+	writeHTML(w, http.StatusOK, page("Report sent", "Thank you",
+		"The site's security team has your report and will look into it.", ray))
+}
+
+// ReportRefused answers a report the edge would not pass on: expired, not this visitor's, empty,
+// too many, or the control plane did not take it.
+func ReportRefused(w http.ResponseWriter, status int, why string) {
+	writeHTML(w, status, page("Report not sent", "The report was not sent", why, "-"))
 }
 
 //go:embed challenge.js

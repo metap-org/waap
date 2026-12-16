@@ -55,6 +55,9 @@ type Config struct {
 	// scannerpass). A request with a valid pass for its host is neither blocked nor recorded.
 	// Empty (the default): no request is the scanner's.
 	ScannerBypassKeys []string
+	// ReportURL: the control plane's endpoint for a blocked visitor's report (REPORT_URL). Empty:
+	// the block page offers no report form.
+	ReportURL string
 }
 
 func Load() Config {
@@ -79,6 +82,7 @@ func Load() Config {
 		),
 		MaxRequestBodyBytes: int64(env.Int("MAX_REQUEST_BODY_BYTES", 10<<20)),
 		ScannerBypassKeys:   env.List("SCANNER_BYPASS_KEYS"),
+		ReportURL:           env.String("REPORT_URL", ""),
 	}
 }
 

@@ -3,6 +3,7 @@ package management_test
 import (
 	"context"
 	"encoding/base64"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -136,4 +137,30 @@ func TestAnUnavailableAPIIsAnError(t *testing.T) {
 	assert.ErrorContains(t, err, "reading waf.zones")
 	_, err = c.AllZones(ctx)
 	assert.ErrorContains(t, err, "listing waf.zones")
+}
+
+func TestAReportBecomesAFalsePositiveRecord(t *testing.T) {
+	var body string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		body = r.URL.Path + " " + string(b)
+		_, _ = w.Write([]byte(`{"data":{"id":"` + ruleID + `","data":{}}}`))
+	}))
+	t.Cleanup(server.Close)
+	c := management.New(server.URL, httpx.NewStaticServiceTokenSource("h.e30.s"))
+	require.NoError(t, c.RecordFalsePositive(context.Background(), management.FalsePositive{
+		ZoneID:      zoneID,
+		RayID:       "18a2",
+		SourceIP:    "203.0.113.7",
+		Description: "logging in",
+	}))
+	assert.Contains(t, body, "/api/waf.false_positive_reports ")
+	assert.Contains(t, body, `"requestId":"18a2"`)
+	assert.NotContains(t, body, "reporterContact", "empty fields are left out")
+
+	a := &api{status: http.StatusForbidden}
+	assert.Error(
+		t,
+		a.client(t).RecordFalsePositive(context.Background(), management.FalsePositive{}),
+	)
 }

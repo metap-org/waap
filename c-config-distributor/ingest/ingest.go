@@ -53,6 +53,7 @@ type EdgeEvent struct {
 	Action          string  `json:"action"`
 	SourceIP        string  `json:"sourceIp"`
 	RequestPath     string  `json:"requestPath"`
+	RayID           string  `json:"rayId,omitempty"`
 	OccurredAt      string  `json:"occurredAt"`
 }
 
@@ -65,6 +66,8 @@ type State struct {
 	Distributor      ports.RuleSink
 	MaxRequestEvents int
 	IngestToken      *string
+	// Reports records blocked visitors' reports (/ingest/reports); nil answers 503.
+	Reports ports.ReportSink
 }
 
 // maxIngestBodyBytes bounds one ingest request. MaxRequestEvents is only checked after the body
@@ -73,15 +76,7 @@ const maxIngestBodyBytes int64 = 16 << 20
 
 func ingestHandler(state *State) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		// SecretEqual compares in constant time and never matches an empty token.
-		if state.IngestToken != nil &&
-			!httpx.SecretEqual(r.Header.Get("x-waf-ingest-token"), *state.IngestToken) {
-			httpx.WriteError(
-				w,
-				http.StatusUnauthorized,
-				errcode.Unauthorized,
-				"invalid ingest token",
-			)
+		if !authorized(state, w, r) {
 			return
 		}
 
@@ -148,6 +143,7 @@ func Router(state *State) http.Handler {
 	r := router.New()
 	r.Use(httpx.Recover)
 	r.Get("/health", healthHandler(state))
+	r.Post("/ingest/reports", reportHandler(state))
 	r.Post("/ingest/events", ingestHandler(state))
 	return r
 }
@@ -199,6 +195,9 @@ func RunWriter(
 				"requestPath":     event.RequestPath,
 				"occurredAt":      event.OccurredAt,
 			})
+			if event.RayID != "" {
+				payloads[len(payloads)-1]["rayId"] = event.RayID
+			}
 		}
 		rejected, err := dp.WriteSecurityEvents(ctx, payloads)
 		if err != nil {

@@ -139,6 +139,18 @@ export function FalsePositivesPage() {
                 </TableCell>
                 <TableCell className="font-mono text-xs">
                   {report.data.sourceIp ?? "—"}
+                  {report.data.requestId ? (
+                    <div>
+                      <Link
+                        className="text-muted-foreground hover:underline"
+                        to={`/zones/${report.data.zoneId}?tab=events&ray=${encodeURIComponent(report.data.requestId)}`}
+                      >
+                        {t("waf.falsePositives.showEvent", {
+                          ray: report.data.requestId,
+                        })}
+                      </Link>
+                    </div>
+                  ) : null}
                 </TableCell>
                 <TableCell>
                   <StatusBadge value={report.data.status ?? report.status} />

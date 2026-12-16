@@ -37,6 +37,12 @@ func TestValidate(t *testing.T) {
 	require.NotEqual(t, uuid.Nil, e.ID)
 	require.Equal(t, now, e.IngestedAt)
 
+	withRay := validIncoming()
+	withRay.RayID = "18a2"
+	e, err = withRay.Validate(now)
+	require.NoError(t, err)
+	require.Equal(t, "18a2", e.RayID, "the ray id a blocked visitor reports")
+
 	bad := validIncoming()
 	bad.Action = "allowed"
 	bad.SourceIP = "not-an-ip"

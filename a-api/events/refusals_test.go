@@ -21,6 +21,7 @@ func TestEveryFieldOfAnEventIsBounded(t *testing.T) {
 		"triggeredById is required":      {TriggeredByID: long},
 		"triggeredByName is longer":      {TriggeredByName: &long},
 		"requestPath is longer":          {RequestPath: long},
+		"rayId is longer":                {RayID: long},
 		"occurredAt must be an RFC 3339": {OccurredAt: "yesterday"},
 	} {
 		_, err := in.Validate(time.Now())

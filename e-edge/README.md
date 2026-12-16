@@ -32,6 +32,12 @@ the `m-*` services.
     Under Attack, không ghi event.
   - Header này luôn bị xoá trước khi tới origin.
   - Định dạng và cách đổi khoá: `contracts/scannerpass/README.md`.
+- `REPORT_URL` (mặc định trống): endpoint `/ingest/reports` của control plane.
+  - Khi đặt biến này, trang chặn có form "Báo chặn nhầm" (UC-61). Form mang một token edge ký bằng `CLEARANCE_SECRET`, gồm zone,
+    IP khách, Ray ID và path đã che, hết hạn sau 1 giờ.
+  - Chỉ chính khách đó, từ cùng địa chỉ, gửi được. Mỗi địa chỉ gửi tối đa 2 báo cáo mỗi 5 phút.
+  - Edge chuyển báo cáo cho control plane, kèm `INGEST_TOKEN`.
+  - Mỗi security event mang `rayId`: chính mã khách đã thấy trên trang chặn.
 - A refresh ticker (`REFRESH_INTERVAL_SECONDS`, default 10s — this value *is* the 10-30s
   config-propagation SLA in the architecture doc) checks each zone's `configVersion` and
   re-fetches only what changed.

@@ -257,3 +257,35 @@ func (d *Client) IPAccessListsFor(ctx context.Context, zoneID string) ([]Record,
 func (d *Client) GlobalIPAccessListsFor(ctx context.Context) ([]Record, error) {
 	return d.list(ctx, model.IPAccessLists, ipAccessListFields, &global, 100)
 }
+
+// FalsePositive is a blocked visitor's report, as the edge passed it on.
+type FalsePositive struct {
+	ZoneID      string `json:"zoneId"`
+	RayID       string `json:"rayId"`
+	SourceIP    string `json:"sourceIp"`
+	RequestPath string `json:"requestPath"`
+	Description string `json:"description"`
+	Contact     string `json:"contact,omitempty"`
+}
+
+// RecordFalsePositive opens a waf.false_positive_reports row for the SOC (UC-61, UC-62), as this
+// process's service user (it needs create on that entity: role control_plane).
+func (d *Client) RecordFalsePositive(ctx context.Context, report FalsePositive) error {
+	data := action.Object{}
+	for field, value := range map[string]string{
+		model.FieldZoneID:          report.ZoneID,
+		model.FieldRequestID:       report.RayID,
+		model.FieldSourceIP:        report.SourceIP,
+		model.FieldRequestPath:     report.RequestPath,
+		model.FieldDescription:     report.Description,
+		model.FieldReporterContact: report.Contact,
+	} {
+		if value != "" {
+			data[field], _ = json.Marshal(value)
+		}
+	}
+	if _, err := d.records.Create(ctx, model.FalsePositives, data, nil, nil); err != nil {
+		return fmt.Errorf("recording a false positive report: %w", err)
+	}
+	return nil
+}

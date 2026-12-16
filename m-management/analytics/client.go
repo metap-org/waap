@@ -28,6 +28,7 @@ type Event struct {
 	Action          string    `json:"action"`
 	SourceIP        string    `json:"sourceIp"`
 	RequestPath     string    `json:"requestPath"`
+	RayID           string    `json:"rayId"`
 	OccurredAt      time.Time `json:"occurredAt"`
 	IngestedAt      time.Time `json:"ingestedAt"`
 }

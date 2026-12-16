@@ -50,6 +50,9 @@ func SecurityEventEntity() metadata.EntityDefinition {
 				Index(),
 			metadata.NewField(model.FieldRequestPath, "Request Path", metadata.KindString).
 				Require(),
+			// The id the edge showed a blocked or challenged visitor; a report of a mistaken block
+			// names it (waf.false_positive_reports.requestId). Absent on older events.
+			metadata.NewField(model.FieldRayID, "Ray ID", metadata.KindString).Index(),
 			metadata.NewField(model.FieldOccurredAt, "Occurred At", metadata.KindDatetime).
 				Require().
 				Index().
@@ -73,6 +76,7 @@ func SecurityEventEntity() metadata.EntityDefinition {
 					model.FieldTriggeredByID,
 					model.FieldAction,
 					model.FieldSourceIP,
+					model.FieldRayID,
 				},
 				DefaultSort: metadata.Ptr("-occurredAt"),
 				MaxLimit:    model.DefaultMaxListLimit,

@@ -43,8 +43,14 @@ type RuleSink interface {
 	Ping(ctx context.Context) error
 }
 
+// ReportSink records a blocked visitor's report of a mistaken block (management, UC-61).
+type ReportSink interface {
+	RecordFalsePositive(ctx context.Context, report management.FalsePositive) error
+}
+
 var (
 	_ ConfigSource = (*management.Client)(nil)
+	_ ReportSink   = (*management.Client)(nil)
 	_ EventSink    = (*analytics.Client)(nil)
 	_ RuleSink     = (*distribute.Distributor)(nil)
 )

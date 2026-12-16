@@ -97,6 +97,7 @@ func main() {
 		Distributor:      distributor,
 		MaxRequestEvents: cfg.IngestMaxRequestEvents,
 		IngestToken:      cfg.IngestToken,
+		Reports:          dp,
 	}
 
 	// One shutdown signal, three listeners.
