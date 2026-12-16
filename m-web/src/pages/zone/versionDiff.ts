@@ -1,4 +1,4 @@
-import type { PolicySnapshot } from "../../api/waf";
+import type { ConfigSources, PolicySnapshot } from "../../api/waf";
 
 export type SnapshotDiff = {
   kind: "added" | "removed" | "changed";
@@ -70,4 +70,43 @@ export function diffSnapshots(
     }
   }
   return out;
+}
+
+/** The keys of a config version's sources, in the order they are shown. */
+export const SOURCE_KEYS = [
+  "zone",
+  "ddosPolicies",
+  "firewallRules",
+  "ipAccessLists",
+  "globalFirewallRules",
+  "globalIpAccessLists",
+] as const;
+
+/** A config version's sources as a snapshot diffSnapshots can compare: one list per kind of record
+ *  (the zone itself is a list of one). */
+export function sourcesSnapshot(
+  sources: ConfigSources | undefined,
+): PolicySnapshot {
+  const out: PolicySnapshot = {};
+  if (!sources) return out;
+  for (const key of SOURCE_KEYS) {
+    const value = sources[key];
+    const list = Array.isArray(value) ? value : value ? [value] : [];
+    out[key] = list.map((r) => ({ id: r.id, data: r.data }));
+  }
+  return out;
+}
+
+/** Whether an audit entry falls in a version's window: after the previous version was published
+ *  and up to this one. With no previous version, everything up to this one. */
+export function inWindow(
+  at: string,
+  after: string | undefined,
+  upTo: string | undefined,
+): boolean {
+  const t = Date.parse(at);
+  if (Number.isNaN(t)) return false;
+  if (upTo && t > Date.parse(upTo)) return false;
+  if (after && t <= Date.parse(after)) return false;
+  return true;
 }
