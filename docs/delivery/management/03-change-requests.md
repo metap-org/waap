@@ -39,7 +39,7 @@ cần một account bật kiểm soát là sửa chúng phải qua change reques
   quyền ghi các rule đó.
 - **Chỉ admin của tenant** duyệt hoặc từ chối. Có account bật `fourEyes` thì admin đó phải khác người soạn, nên tenant
   chỉ có một admin sẽ kẹt cho tới khi có admin thứ hai.
-- Không ghi policy version (version thuộc về zone), nên **không rollback được** thay đổi cho cả tenant bằng một nút;
+- Rollback về một phiên bản cấu hình bỏ qua rule toàn cục (phiên bản thuộc về zone), nên **không rollback được** thay đổi cho cả tenant bằng một nút;
   diff nằm trong change request.
 
 ## API
@@ -96,15 +96,14 @@ Với account đã bật:
 - **Cài đặt zone đổi cách xử lý traffic** (`protectionMode`, `originAddress`, `originProtocol`, `originPort`,
   `originHostHeader`) phải qua change request: thao tác `{"op": "update", "entity": "waf.zones", "id": "<zone>",
   "data": {…}}`, chỉ nhận các trường đó. Gửi lại giá trị cũ, sửa tên hay tag thì không cần. Thay đổi chỉ có cài đặt
-  zone **không ghi policy version**. Người soạn và duyệt cần quyền sửa zone (hiện là admin). Portal chưa có form sửa
+  Người soạn và duyệt cần quyền sửa zone (hiện là admin). Portal chưa có form sửa
   các cài đặt này sau onboarding, nên hiện chỉ soạn được qua API.
 - **Tạm dừng zone không cần duyệt**: BR-6 xếp nó vào kênh khẩn.
-- **Rollback** (BR-40) chỉ về được trạng thái **đã được duyệt**: nội dung một change request đã phát hành, hoặc nội
-  dung ngay trước nó (người duyệt đã thấy ở phần "trước" của diff). So theo nội dung. Khác thì trả
-  `rollback_not_approved`. Lúc mới bật, chưa phát hành change request nào, thì chưa rollback được.
+- **Rollback** (BR-40, [07-phien-ban-cau-hinh](07-phien-ban-cau-hinh.md)) về một phiên bản cấu hình đi qua kiểm soát
+  thay đổi: account đã bật thì rollback thành change request, được duyệt như mọi thay đổi khác.
 - **Kênh khẩn không dùng để gia hạn:** không tạo thẳng được rule tạm **cùng tác dụng** (IP list: cùng loại và giá trị;
   rule: cùng hành động và điều kiện, tên khác vẫn tính) với một rule tạm đang có, hoặc zone đã có trong 72 giờ qua,
-  kể cả đã gỡ. Rule cho cả tenant không có lịch sử, nên chỉ so với rule đang còn.
+  kể cả đã gỡ (đọc từ các phiên bản cấu hình đã phát hành). Rule cho cả tenant không có lịch sử, nên chỉ so với rule đang còn.
 - **Bật `fourEyes`** chỉ được khi có ít nhất **hai người đang hoạt động** sửa được firewall rule (role toàn tenant, hoặc
   role trong chính account đó; không tính service account). Account tạo mới chỉ tính role toàn tenant.
 

@@ -41,55 +41,53 @@ func (s *Service) requireChangeRequestForCreate(
 }
 
 // requireChangeRequestForUpdate checks both ends of an update: the zone the rule is in, and the one
-// it would move to. Extending a temporary rule is not an emergency (BR-6), so no update is. It
-// returns the zone the rule is in.
+// it would move to. Extending a temporary rule is not an emergency (BR-6), so no update is.
 func (s *Service) requireChangeRequestForUpdate(
 	ctx context.Context,
 	entity string,
 	id uuid.UUID,
 	data action.Object,
 	who *permission.RequestContext,
-) (uuid.UUID, error) {
+) error {
 	got, err := s.records.Get(ctx, entity, id, who)
 	if err != nil {
-		return uuid.Nil, err
+		return err
+	}
+	if guard.IsPublishing(ctx) {
+		return nil
 	}
 	from := versions.ZoneOfRule(got.Record.Data)
-	if guard.IsPublishing(ctx) {
-		return from, nil
-	}
 	if err := s.require(ctx, from, who, nil); err != nil {
-		return from, err
+		return err
 	}
 	if _, moves := data[model.FieldZoneID]; moves {
 		if to := versions.ZoneOfRule(data); to != from {
-			return from, s.require(ctx, to, who, nil)
+			return s.require(ctx, to, who, nil)
 		}
 	}
-	return from, nil
+	return nil
 }
 
 // requireChangeRequestForDelete refuses removing a rule, except a temporary one: that lifts a
-// measure. It returns the zone the rule is in.
+// measure.
 func (s *Service) requireChangeRequestForDelete(
 	ctx context.Context,
 	entity string,
 	id uuid.UUID,
 	who *permission.RequestContext,
-) (uuid.UUID, error) {
+) error {
 	got, err := s.records.Get(ctx, entity, id, who)
 	if err != nil {
-		return uuid.Nil, err
+		return err
 	}
-	zoneID := versions.ZoneOfRule(got.Record.Data)
 	if guard.IsPublishing(ctx) {
-		return zoneID, nil
+		return nil
 	}
 	var lifting exemption
 	if expires, _ := jx.AsString(got.Record.Data[model.FieldExpiresAt]); expires != "" {
 		lifting = func() (bool, error) { return true, nil }
 	}
-	return zoneID, s.require(ctx, zoneID, who, lifting)
+	return s.require(ctx, versions.ZoneOfRule(got.Record.Data), who, lifting)
 }
 
 // exemption says whether a write may skip the change request; asked only when control is on.

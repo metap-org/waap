@@ -1,22 +1,12 @@
 /**
  * One zone's policy history (docs: UC-48, UC-49): every saved state of its DDoS policies, firewall
- * rules and IP lists, what changed between a version and the one before it, and a rollback.
- *
- * The versions are written by zones-service, not by this screen; a rollback is an action on a
- * version and itself becomes the newest one, so nothing here rewrites history.
+ * rules and IP lists from before config versions (07-phien-ban-cau-hinh.md), and what changed
+ * between one and the one before it. Read only: nothing writes them any more (D9), and a rollback
+ * is now an action on a config version (ZoneConfigVersions).
  */
 import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
   Badge,
   Button,
   EmptyState,
@@ -27,7 +17,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  toast,
 } from "@metap/ui";
 import {
   ApiErrorMessage,
@@ -36,10 +25,8 @@ import {
 } from "@metap/platform-ui";
 import {
   ENTITIES,
-  rollbackToVersion,
   validatePolicy,
   type PolicyReport,
-  useInvalidateWaf,
   useRecord,
   useRecords,
   type PolicySnapshot,
@@ -56,7 +43,6 @@ const ENTITY_LABEL_KEY: Record<string, string> = {
 
 export function ZoneVersionsTab({ zoneId }: { zoneId: string }) {
   const { t, i18n } = useTranslation();
-  const invalidate = useInvalidateWaf();
   const { busy, run } = useAsyncAction();
   const [open, setOpen] = useState<string | null>(null);
   const [report, setReport] = useState<PolicyReport | null>(null);
@@ -72,16 +58,6 @@ export function ZoneVersionsTab({ zoneId }: { zoneId: string }) {
   async function check() {
     await run(async () => {
       setReport((await validatePolicy(zoneId)).data);
-    });
-  }
-
-  async function rollback(id: string) {
-    await run(async () => {
-      const result = await rollbackToVersion(id);
-      invalidate();
-      toast(t("waf.zoneTabs.versions.toastRolledBack", result.data), {
-        variant: "default",
-      });
     });
   }
 
@@ -200,43 +176,6 @@ export function ZoneVersionsTab({ zoneId }: { zoneId: string }) {
                             ? t("waf.zoneTabs.versions.hide")
                             : t("waf.zoneTabs.versions.compare")}
                         </Button>
-                        {index > 0 ? (
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={busy}
-                              >
-                                {t("waf.zoneTabs.versions.rollback")}
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>
-                                  {t("waf.zoneTabs.versions.rollbackTitle", {
-                                    number: row.data.number,
-                                  })}
-                                </AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  {t("waf.zoneTabs.versions.rollbackConfirm", {
-                                    number: row.data.number,
-                                  })}
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>
-                                  {t("shell.cancel")}
-                                </AlertDialogCancel>
-                                <AlertDialogAction
-                                  onClick={() => void rollback(row.id)}
-                                >
-                                  {t("waf.zoneTabs.versions.rollback")}
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        ) : null}
                       </TableCell>
                     </TableRow>
                     {expanded ? (

@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/permission"
-	"github.com/metap-org/waap/m-management/zones/versions"
+	"github.com/metap-org/waap/m-management/zones/rollback"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -50,22 +50,22 @@ func (_m *API) EXPECT() *API_Expecter {
 }
 
 // Rollback provides a mock function for the type API
-func (_mock *API) Rollback(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (versions.RollbackResult, error) {
+func (_mock *API) Rollback(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (rollback.Result, error) {
 	ret := _mock.Called(ctx, who, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Rollback")
 	}
 
-	var r0 versions.RollbackResult
+	var r0 rollback.Result
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID) (versions.RollbackResult, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID) (rollback.Result, error)); ok {
 		return returnFunc(ctx, who, id)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID) versions.RollbackResult); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID) rollback.Result); ok {
 		r0 = returnFunc(ctx, who, id)
 	} else {
-		r0 = ret.Get(0).(versions.RollbackResult)
+		r0 = ret.Get(0).(rollback.Result)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, *permission.RequestContext, uuid.UUID) error); ok {
 		r1 = returnFunc(ctx, who, id)
@@ -111,12 +111,12 @@ func (_c *API_Rollback_Call) Run(run func(ctx context.Context, who *permission.R
 	return _c
 }
 
-func (_c *API_Rollback_Call) Return(rollbackResult versions.RollbackResult, err error) *API_Rollback_Call {
-	_c.Call.Return(rollbackResult, err)
+func (_c *API_Rollback_Call) Return(result rollback.Result, err error) *API_Rollback_Call {
+	_c.Call.Return(result, err)
 	return _c
 }
 
-func (_c *API_Rollback_Call) RunAndReturn(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (versions.RollbackResult, error)) *API_Rollback_Call {
+func (_c *API_Rollback_Call) RunAndReturn(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (rollback.Result, error)) *API_Rollback_Call {
 	_c.Call.Return(run)
 	return _c
 }

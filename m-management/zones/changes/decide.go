@@ -81,7 +81,6 @@ func (s Service) Approve(
 		kind = model.DecisionSelfConfirmed
 	}
 	tenant, _ := uuid.Parse(a.rc.TenantID) // begin refused a caller whose tenant is not one
-	var published int
 	var applied []DiffEntry
 	// Two changes to one zone are published one after the other, so the second sees the first and is
 	// stale.
@@ -92,7 +91,6 @@ func (s Service) Approve(
 			tenant,
 			"policy-change:"+r.zoneID.String(),
 			func(ctx context.Context) error {
-				versions.EnsureBaseline(ctx, s.Records, r.zoneID, a.rc)
 				before, after, err := s.apply(ctx, r.zoneID, r.ops, a.rc)
 				if err != nil {
 					return err
@@ -119,20 +117,6 @@ func (s Service) Approve(
 					); err != nil {
 						return err
 					}
-					published, err = versions.RecordVersion(
-						ctx,
-						s.Records,
-						r.zoneID,
-						a.rc,
-						versions.Published(r.title, a.id.String(), a.rc.UserID),
-					)
-					if err != nil {
-						return err
-					}
-					// 0: the policy is as it was (the change was to the zone's settings only).
-					if published > 0 {
-						data[model.FieldPublishedVersion] = raw(published)
-					}
 				}
 				if err := s.store(ctx, a, data); err != nil {
 					return err
@@ -156,8 +140,7 @@ func (s Service) Approve(
 			OK:       true,
 			Findings: []policy.Finding{},
 		},
-		Diff:             applied,
-		PublishedVersion: published,
+		Diff: applied,
 	}, a.Close(ctx)
 }
 

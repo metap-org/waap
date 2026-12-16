@@ -28,15 +28,9 @@ type Guards interface {
 	) (string, error)
 }
 
-// History is a zone's policy history (versions.History).
+// History is what a zone had: its records now, and what its config versions were compiled from
+// (versions.ConfigHistory). The emergency channel reads it to refuse renewing a temporary rule.
 type History interface {
-	Baseline(ctx context.Context, zoneID uuid.UUID, who *permission.RequestContext)
-	Changed(
-		ctx context.Context,
-		zoneID uuid.UUID,
-		who *permission.RequestContext,
-		verb, entity string,
-	)
 	Current(
 		ctx context.Context,
 		zoneID uuid.UUID,

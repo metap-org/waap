@@ -193,13 +193,8 @@ function ChangeBody({
     await run(async () => {
       // A submit whose check fails is refused, and the draft keeps why: reload either way.
       try {
-        const outcome = await changeAction(change.id, action, input);
-        toast(
-          t(`waf.changes.toast.${action}`, {
-            version: outcome.publishedVersion ?? "",
-          }),
-          { variant: "default" },
-        );
+        await changeAction(change.id, action, input);
+        toast(t(`waf.changes.toast.${action}`), { variant: "default" });
       } finally {
         invalidate();
       }

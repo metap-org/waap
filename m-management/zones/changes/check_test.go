@@ -120,9 +120,8 @@ func TestZoneSettingsAndDeletesShowInTheDiff(t *testing.T) {
 	)
 	_, err = f.Submit(t.Context(), f.author, id)
 	require.NoError(t, err)
-	published, err := f.Approve(t.Context(), f.approver, id, DecideInput{})
+	_, err = f.Approve(t.Context(), f.approver, id, DecideInput{})
 	require.NoError(t, err)
-	assert.Zero(t, published.PublishedVersion)
 }
 
 // A refusal of the caller, or a failure of the service, is not a mistake in the change.

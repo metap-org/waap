@@ -124,8 +124,8 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 | 43 đến 45 Change request, duyệt, tự xác nhận | Một phần | `waf.change_requests` với action submit, approve, reject, revise, cancel; account chọn `off`, `review` (tự xác nhận) hoặc `fourEyes` (người khác duyệt). Có tab Thay đổi của zone, trang Thay đổi policy và cài đặt ở trang Account; bật 4-eyes cần đủ hai người duyệt được; [những chỗ chưa chặn](03-change-requests.md#chưa-chặn) | mã |
 | 46 Phát hành | Một phần | duyệt là phát hành, trong một transaction; từ chối nếu policy đã đổi từ lúc gửi; version ghi change request và người duyệt. Chưa có sự kiện `PolicyPublished` riêng (control-plane vẫn đi theo sự kiện của record) | mã |
 | 47 Theo dõi phát hành | Chưa | edge không báo tiến độ ngược lại | mã |
-| 48 Xem, so sánh version | Một phần | tab Phiên bản của zone: mỗi thay đổi ghi một snapshot bất biến (`waf.policy_versions`), xem khác biệt với bản trước; version từ change request có người duyệt (màn hình chưa hiện); rule áp dụng cả tenant không nằm trong version của zone nào | mã |
-| 49 Rollback | Chưa xong | cần làm lại theo [phiên bản cấu hình](#phiên-bản-cấu-hình-và-rollback-chưa-xong-2026-12-09). Đang có: action `rollback` trên một version: khôi phục (tạo lại, sửa, xoá) rồi ghi một version mới; không nguyên tử, lỗi giữa chừng thì chạy lại cùng version để hoàn tất | mã |
+| 48 Xem, so sánh version | Một phần | tab Phiên bản của zone: mỗi lần control phát hành nội dung mới ghi một phiên bản cấu hình (`waf.config_versions`) gồm bản chụp nguồn; xem khác biệt với bản trước hoặc giữa hai bản, người thay đổi suy từ audit. `waf.policy_versions` cũ chỉ còn đọc. Chưa kiểm trên trình duyệt | mã |
+| 49 Rollback | Một phần | action `rollback` trên một phiên bản cấu hình ([07](07-phien-ban-cau-hinh.md)): khôi phục record của zone và cài đặt traffic; account không bật kiểm soát thay đổi thì áp ngay, nguyên tử; có bật thì ra change request. Không khôi phục rule toàn cục, Under Attack, rule tạm đã hết hạn. Chưa kiểm trên trình duyệt | mã |
 | 50 Under Attack | Một phần | action bật, tắt trên zone, tự tắt sau 1 đến 72 giờ; edge challenge bằng proof-of-work; nút ở tab Tổng quan (chưa kiểm trên trình duyệt). Chưa có: bật từ case, ngoại lệ theo path, đo thời gian lan truyền ([chi tiết](04-under-attack.md)) | mã |
 | 51 Rule tạm có hạn | Có | firewall rule có `expiresAt` (chọn 1 giờ đến 7 ngày khi tạo hoặc sửa); control-plane ngừng biên dịch rule hết hạn ở lần resync kế (tối đa 1 phút); kiểm tra policy báo rule đã hết hạn | mã |
 | 52 Đổi thông tin không ảnh hưởng traffic | Có | | mã |
@@ -176,6 +176,8 @@ Các lát S0–S6 không có use case cho quét lỗ hổng. Thiết kế và qu
 
 ### Phiên bản cấu hình và rollback: chưa xong (2026-12-09)
 
+**Cập nhật 2026-12-16:** thiết kế [07](07-phien-ban-cau-hinh.md) đã duyệt; PR 1 đến 3 (phiên bản, tab Phiên bản, rollback) đã làm, còn theo dõi phát hành (UC-47) và xoá `waf.policy_versions`. Phần dưới là bối cảnh lúc chốt.
+
 Chủ dự án chốt: **phiên bản cấu hình** là bản chụp mà `config-distributor` đóng gói mỗi lần đẩy cấu hình xuống edge, gồm
 mọi thứ áp cho zone (whitelist/blacklist, JA4, WAF rule, ...), không phải một bản ghi cho mỗi lần sửa rule. **Rollback
 chắc chắn phải có**; cách làm sẽ tính sau.
@@ -187,7 +189,7 @@ chắc chắn phải có**; cách làm sẽ tính sau.
   Under Attack, nên không cho biết edge đang chạy gì.
 - JA4 chưa có trong code.
 
-**Thiết kế đề xuất (2026-12-16), chờ duyệt:** [07-phien-ban-cau-hinh](07-phien-ban-cau-hinh.md) trả lời từng câu dưới đây.
+**Thiết kế (2026-12-16), đã duyệt:** [07-phien-ban-cau-hinh](07-phien-ban-cau-hinh.md) trả lời từng câu dưới đây.
 
 Cần quyết khi làm tiếp:
 

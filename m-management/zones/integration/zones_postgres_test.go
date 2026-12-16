@@ -38,7 +38,6 @@ import (
 	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/m-management/zones/policy"
 	"github.com/metap-org/waap/m-management/zones/presets"
-	"github.com/metap-org/waap/m-management/zones/rollback"
 	"github.com/metap-org/waap/m-management/zones/zone"
 	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
@@ -89,6 +88,7 @@ func setupRegistry(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegistry 
 		entities.FirewallRuleEntity(),
 		entities.IPAccessListEntity(),
 		entities.PolicyVersionEntity(),
+		entities.ConfigVersionEntity(),
 		entities.ChangeRequestEntity(),
 	}
 	for _, def := range defs {
@@ -122,7 +122,7 @@ func seedAdmin(t *testing.T, pool *pgxpool.Pool, tenantID, userID uuid.UUID) {
 func cleanupEntityRows(t *testing.T, pool *pgxpool.Pool, tenantID uuid.UUID) {
 	t.Cleanup(func() {
 		ctx := context.Background()
-		for _, table := range []string{"waf_change_requests", "waf_accounts", "waf_policy_versions", "waf_ip_access_lists", "waf_firewall_rules", "waf_ddos_policies", "waf_zones", "waf_domains"} {
+		for _, table := range []string{"waf_change_requests", "waf_accounts", "waf_config_versions", "waf_policy_versions", "waf_ip_access_lists", "waf_firewall_rules", "waf_ddos_policies", "waf_zones", "waf_domains"} {
 			pool.Exec(ctx, "DELETE FROM "+table)
 		}
 	})
@@ -271,149 +271,6 @@ func TestSuspendedZoneCanBeActivatedAgain(t *testing.T) {
 	err = move("activate")
 	require.Error(t, err, "a suspended zone with no config must not activate")
 	assert.Equal(t, `"suspended"`, status())
-}
-
-// A zone's rules are versioned after every change, an unchanged save records nothing, and a
-// rollback restores the rules (re-creating a deleted one, removing an added one) and is itself a
-// version.
-func TestPolicyVersionsAndRollback(t *testing.T) {
-	pool := testPool(t)
-	registry := setupRegistry(t, pool)
-	tenantID, userID := uuid.New(), uuid.New()
-	seedAdmin(t, pool, tenantID, userID)
-	cleanupEntityRows(t, pool, tenantID)
-
-	state, _ := newTestState(t, pool, registry)
-	backend := zones.Guarded(state.Crud, nil, nil)
-	restore := rollback.Service{
-		Records: state.Crud,
-		Sink:    action.NewSink(state.Router),
-	}
-	rc := adminContext(tenantID, userID)
-	ctx := context.Background()
-	apex := freshApex(t)
-	t.Cleanup(func() {
-		pool.Exec(
-			context.Background(),
-			"DELETE FROM waf_domains WHERE apex_domain = $1 OR data->>'apexDomain' = $1",
-			apex,
-		)
-	})
-
-	zone, err := backend.Create(ctx, "waf.zones", action.Object{
-		"hostname": jsonMarshal(
-			t,
-			"shop."+apex,
-		),
-		"originAddress":  jsonMarshal(t, "1.2.3.4"),
-		"protectionMode": jsonMarshal(t, "monitor"),
-	}, rc, nil)
-	require.NoError(t, err)
-	zoneID := jsonMarshal(t, zone.ID.String())
-
-	versions := func() []action.Record {
-		sortDesc := "-number"
-		res, err := state.Crud.List(ctx, "waf.policy_versions", query.ListInput{
-			Limit:   50,
-			Sort:    &sortDesc,
-			Filters: [][2]string{{"zoneId", zone.ID.String()}},
-		}, rc)
-		require.NoError(t, err)
-		return res.Data
-	}
-	number := func(v action.Record) int {
-		var n int
-		require.NoError(t, json.Unmarshal(v.Data["number"], &n))
-		return n
-	}
-	require.Empty(t, versions(), "a zone with no rules has no history")
-
-	// First rule: a baseline (the empty zone) and the change.
-	ip1, err := backend.Create(
-		ctx,
-		"waf.ip_access_lists",
-		action.Object{
-			"zoneId":  zoneID,
-			"type":    jsonMarshal(t, "blacklist"),
-			"value":   jsonMarshal(t, "203.0.113.5"),
-			"enabled": jsonMarshal(t, true),
-		},
-		rc,
-		nil,
-	)
-	require.NoError(t, err)
-	got := versions()
-	require.Len(t, got, 2)
-	assert.Equal(t, 2, number(got[0]))
-	assert.Equal(t, "baseline", jsonString0(got[1].Data["source"]))
-	baseline := got[1]
-
-	// Saving the same values again changes nothing, so records nothing.
-	ip1, err = backend.Update(
-		ctx,
-		"waf.ip_access_lists",
-		ip1.ID,
-		ip1.Version,
-		action.Object{"value": jsonMarshal(t, "203.0.113.5")},
-		rc,
-		nil,
-	)
-	require.NoError(t, err)
-	assert.Len(t, versions(), 2)
-
-	// A second entry, then delete the first: now only the second exists.
-	ip2, err := backend.Create(
-		ctx,
-		"waf.ip_access_lists",
-		action.Object{
-			"zoneId":  zoneID,
-			"type":    jsonMarshal(t, "whitelist"),
-			"value":   jsonMarshal(t, "198.51.100.7"),
-			"enabled": jsonMarshal(t, true),
-		},
-		rc,
-		nil,
-	)
-	require.NoError(t, err)
-	_, err = backend.Delete(ctx, "waf.ip_access_lists", ip1.ID, ip1.Version, rc, nil)
-	require.NoError(t, err)
-	require.Len(t, versions(), 4)
-
-	// Roll back to version 2 (only 203.0.113.5): the deleted entry comes back, the added one goes.
-	var v2 action.Record
-	for _, v := range versions() {
-		if number(v) == 2 {
-			v2 = v
-		}
-	}
-	out, err := restore.Rollback(ctx, rc, v2.ID)
-	require.NoError(t, err)
-	assert.Equal(t, 1, out.Created)
-	assert.Equal(t, 1, out.Deleted)
-
-	list, err := state.Crud.List(ctx, "waf.ip_access_lists", query.ListInput{
-		Limit:   10,
-		Filters: [][2]string{{"zoneId", zone.ID.String()}},
-	}, rc)
-	require.NoError(t, err)
-	require.Len(t, list.Data, 1)
-	assert.JSONEq(t, `"203.0.113.5"`, string(list.Data[0].Data["value"]))
-	_ = ip2
-
-	after := versions()
-	require.Len(t, after, 5)
-	assert.Equal(t, "rollback", jsonString0(after[0].Data["source"]))
-	assert.EqualValues(t, 2, jsonNum(t, after[0].Data["restoredFrom"]))
-
-	// Rolling back to the baseline empties the zone, and hasConfig stays false.
-	_, err = restore.Rollback(ctx, rc, baseline.ID)
-	require.NoError(t, err)
-	list, err = state.Crud.List(ctx, "waf.ip_access_lists", query.ListInput{
-		Limit:   10,
-		Filters: [][2]string{{"zoneId", zone.ID.String()}},
-	}, rc)
-	require.NoError(t, err)
-	assert.Empty(t, list.Data)
 }
 
 func jsonString0(raw json.RawMessage) string { var s string; _ = json.Unmarshal(raw, &s); return s }
@@ -650,13 +507,7 @@ func TestApplyPresetThatHitsAPlanLimitLeavesNothingBehind(t *testing.T) {
 		require.NoError(t, err)
 		return len(res.Data)
 	}
-	rulesBefore, policiesBefore, versionsBefore := count(
-		"waf.firewall_rules",
-	), count(
-		"waf.ddos_policies",
-	), count(
-		"waf.policy_versions",
-	)
+	rulesBefore, policiesBefore := count("waf.firewall_rules"), count("waf.ddos_policies")
 
 	_, err = service.ApplyPreset(ctx, rc, zone.ID, zoneInput{Preset: "api"})
 	se, ok := action.AsError(err)
@@ -675,75 +526,4 @@ func TestApplyPresetThatHitsAPlanLimitLeavesNothingBehind(t *testing.T) {
 		"the rule created before the refusal is gone",
 	)
 	assert.Equal(t, policiesBefore, count("waf.ddos_policies"), "so is the DDoS policy")
-	assert.Equal(t, versionsBefore, count("waf.policy_versions"), "and no version was recorded")
-}
-
-// Rule changes made at the same moment each get their own version number (audit 08): the number is
-// unique per zone and the writer that loses the race takes the next one.
-func TestConcurrentRuleChangesGetDistinctVersionNumbers(t *testing.T) {
-	pool := testPool(t)
-	registry := setupRegistry(t, pool)
-	tenantID, userID := uuid.New(), uuid.New()
-	seedAdmin(t, pool, tenantID, userID)
-	cleanupEntityRows(t, pool, tenantID)
-	state, _ := newTestState(t, pool, registry)
-	backend := zones.Guarded(state.Crud, nil, nil)
-	rc := adminContext(tenantID, userID)
-	ctx := context.Background()
-	apex := freshApex(t)
-	t.Cleanup(func() {
-		pool.Exec(
-			context.Background(),
-			"DELETE FROM waf_domains WHERE apex_domain = $1 OR data->>'apexDomain' = $1",
-			apex,
-		)
-	})
-	zone, err := backend.Create(ctx, "waf.zones", action.Object{
-		"hostname": jsonMarshal(
-			t,
-			"race."+apex,
-		),
-		"originAddress":  jsonMarshal(t, "1.2.3.4"),
-		"protectionMode": jsonMarshal(t, "monitor"),
-	}, rc, nil)
-	require.NoError(t, err)
-
-	const n = 6
-	var wg sync.WaitGroup
-	for i := 0; i < n; i++ {
-		wg.Add(1)
-		go func(i int) {
-			defer wg.Done()
-			_, _ = backend.Create(ctx, "waf.firewall_rules", action.Object{
-				"zoneId": jsonMarshal(
-					t,
-					zone.ID.String(),
-				),
-				"name":     jsonMarshal(t, fmt.Sprintf("race%d", i)),
-				"priority": jsonMarshal(t, i+1),
-				"matchCondition": jsonMarshal(
-					t,
-					map[string]any{"field": "uri.path", "op": "eq", "value": fmt.Sprintf("/%d", i)},
-				),
-				"ruleType": jsonMarshal(t, "waf"),
-				"action":   jsonMarshal(t, "block"),
-			}, rc, nil)
-		}(i)
-	}
-	wg.Wait()
-
-	sortAsc := "number"
-	res, err := state.Crud.List(ctx, "waf.policy_versions", query.ListInput{
-		Limit:   50,
-		Sort:    &sortAsc,
-		Filters: [][2]string{{"zoneId", zone.ID.String()}},
-	}, rc)
-	require.NoError(t, err)
-	seen := map[string]bool{}
-	for _, v := range res.Data {
-		num := string(v.Data["number"])
-		assert.False(t, seen[num], "version %s appears twice", num)
-		seen[num] = true
-	}
-	assert.GreaterOrEqual(t, len(res.Data), 2, "the changes were recorded")
 }

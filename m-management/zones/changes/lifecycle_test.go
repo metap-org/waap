@@ -20,13 +20,12 @@ func TestADraftChangesNothing(t *testing.T) {
 	assert.Equal(t, []string{"create waf.change_requests"}, f.records.Log())
 }
 
-func TestApprovingPublishesTheChangeAsOneVersion(t *testing.T) {
+func TestApprovingPublishesTheChange(t *testing.T) {
 	f := newFixture()
 	id := f.pending(t)
 	out, err := f.Approve(t.Context(), f.approver, id, DecideInput{Comment: "fine"})
 	require.NoError(t, err)
 	assert.Equal(t, model.ChangePublished, out.Status)
-	assert.Equal(t, 2, out.PublishedVersion, "the baseline is 1")
 	assert.Equal(t, "new", f.field(f.rule, "name"))
 	assert.Equal(t, model.DecisionApproved, f.field(id, model.FieldDecision))
 	assert.Equal(t, []string{"policy-change:" + f.zone.String()}, f.locks.Keys)
@@ -141,9 +140,8 @@ func TestGlobalChanges(t *testing.T) {
 
 	_, err = f.Approve(ctx, f.author, id, DecideInput{})
 	assert.Equal(t, 403, actiontest.Status(err))
-	published, err := f.Approve(ctx, f.approver, id, DecideInput{})
+	_, err = f.Approve(ctx, f.approver, id, DecideInput{})
 	require.NoError(t, err)
-	assert.Zero(t, published.PublishedVersion)
 }
 
 // The emergency switch is not a traffic setting a change owns: it leaves a waiting change approvable.

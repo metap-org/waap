@@ -32,7 +32,8 @@ func ConfigVersionEntity() metadata.EntityDefinition {
 			metadata.NewField(model.FieldSources, "Sources", metadata.KindJSON).Require(),
 			metadata.NewField(model.FieldCompiled, "Compiled rule-set", metadata.KindJSON).
 				Require(),
-			// The version a rollback restored, when this one came from a rollback.
+			// The older version with the same content, when this one brought it back (a rollback,
+			// or the same edit undone by hand): zones/configversion finds it.
 			metadata.NewField(model.FieldRestoredFrom, "Restored from", metadata.KindNumber),
 			// When every live edge node ran it, and how many there were (UC-47, D8).
 			metadata.NewField(model.FieldRolledOutAt, "Rolled out at", metadata.KindDatetime),
@@ -49,10 +50,26 @@ func ConfigVersionEntity() metadata.EntityDefinition {
 				model.FieldRolledOutAt,
 				model.FieldNodes,
 			},
-			Filters:     []string{model.FieldZoneID, model.FieldAccountID},
+			Filters: []string{
+				model.FieldZoneID,
+				model.FieldAccountID,
+				model.FieldContentVersion,
+			},
 			DefaultSort: metadata.Ptr("-" + model.FieldVersion),
 			MaxLimit:    model.DefaultMaxListLimit,
 		}},
+		// Restores the zone's own records and traffic settings to what the version was compiled
+		// from: applied at once, or proposed as a change request under change control (D5).
+		// The writes go through the change's own checks, as the caller.
+		Actions: []metadata.EntityAction{
+			{
+				Name:        model.ActionRollback,
+				Label:       "Roll back to this version",
+				Description: "Restores the zone's rules, DDoS policies, IP lists and traffic settings to this version.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "read",
+			},
+		},
 		// Two publishes at once must not both become "version 5" (zones/configversion also locks).
 		UniqueConstraints: []metadata.EntityUniqueConstraint{
 			{Fields: []string{model.FieldZoneID, model.FieldVersion}},

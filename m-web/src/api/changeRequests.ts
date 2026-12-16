@@ -58,7 +58,6 @@ export type ChangeOutcome = {
   id: string;
   status: ChangeStatus;
   check?: ChangeCheck;
-  publishedVersion?: number;
 };
 
 /** The server refused a direct write because the account has change control on. */

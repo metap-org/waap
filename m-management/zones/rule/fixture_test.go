@@ -50,7 +50,6 @@ func newFixture(t *testing.T) *fixture {
 			return write(ctx)
 		}).
 		Maybe()
-	f.history.EXPECT().Baseline(any1, any1, any1).Maybe()
 	return f
 }
 
@@ -58,9 +57,6 @@ func newFixture(t *testing.T) *fixture {
 func (f *fixture) mode(mode string) {
 	f.guards.EXPECT().ChangeControl(any1, any1, any1).Return(mode, nil)
 }
-
-// recordsVersions expects the writes to be kept in history.
-func (f *fixture) recordsVersions() { f.history.EXPECT().Changed(any1, any1, any1, any1, any1) }
 
 func obj(pairs map[string]any) action.Object {
 	out := action.Object{}

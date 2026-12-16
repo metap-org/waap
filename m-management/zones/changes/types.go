@@ -61,9 +61,8 @@ type Status struct {
 
 // Outcome is what the other change actions answer.
 type Outcome struct {
-	ID               string      `json:"id"`
-	Status           string      `json:"status"`
-	Check            CheckResult `json:"check"`
-	Diff             []DiffEntry `json:"diff"`
-	PublishedVersion int         `json:"publishedVersion,omitempty"`
+	ID     string      `json:"id"`
+	Status string      `json:"status"`
+	Check  CheckResult `json:"check"`
+	Diff   []DiffEntry `json:"diff"`
 }

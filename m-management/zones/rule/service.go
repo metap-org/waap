@@ -72,14 +72,10 @@ func (s *Service) Create(
 		if err := s.requireChangeRequestForCreate(ctx, entity, zoneID, data, who); err != nil {
 			return err
 		}
-		// 5. The zone's policy is versioned around the change: a baseline before, a version after.
-		s.history.Baseline(ctx, zoneID, who)
+		// 5. Written. The control plane records the config version it publishes from it.
 		var err error
-		if created, err = s.records.Create(ctx, entity, data, who, reason); err != nil {
-			return err
-		}
-		s.history.Changed(ctx, zoneID, who, "Created", entity)
-		return nil
+		created, err = s.records.Create(ctx, entity, data, who, reason)
+		return err
 	})
 	return created, err
 }
@@ -101,25 +97,13 @@ func (s *Service) Update(
 			return err
 		}
 		// 3. Under change control, a direct change is refused, in the zone the rule is in and in the one it moves to.
-		from, err := s.requireChangeRequestForUpdate(ctx, entity, id, data, who)
-		if err != nil {
+		if err := s.requireChangeRequestForUpdate(ctx, entity, id, data, who); err != nil {
 			return err
 		}
-		// 4. Versioned around the change.
-		s.history.Baseline(ctx, from, who)
-		if updated, err = s.records.Update(
-			ctx,
-			entity,
-			id,
-			version,
-			data,
-			who,
-			reason,
-		); err != nil {
-			return err
-		}
-		s.history.Changed(ctx, from, who, "Updated", entity)
-		return nil
+		// 4. Written.
+		var err error
+		updated, err = s.records.Update(ctx, entity, id, version, data, who, reason)
+		return err
 	}
 	// 1. A move to another zone counts against that zone's plan.
 	moves, err := s.movesToAnotherZone(ctx, entity, id, data, who)
@@ -144,17 +128,11 @@ func (s *Service) Delete(
 	reason *string,
 ) (action.Record, error) {
 	// 1. Under change control, only a temporary rule may be removed directly.
-	zoneID, err := s.requireChangeRequestForDelete(ctx, entity, id, who)
-	if err != nil {
+	if err := s.requireChangeRequestForDelete(ctx, entity, id, who); err != nil {
 		return action.Record{}, err
 	}
-	// 2. Versioned around the change.
-	s.history.Baseline(ctx, zoneID, who)
-	deleted, err := s.records.Delete(ctx, entity, id, version, who, reason)
-	if err == nil {
-		s.history.Changed(ctx, zoneID, who, "Deleted", entity)
-	}
-	return deleted, err
+	// 2. Written.
+	return s.records.Delete(ctx, entity, id, version, who, reason)
 }
 
 // movesToAnotherZone says whether data would put the rule in a zone other than its own: only a

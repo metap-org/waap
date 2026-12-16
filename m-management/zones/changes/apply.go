@@ -92,8 +92,8 @@ func (s Service) apply(
 			mine[it.ID] = entity
 		}
 	}
-	// One version for the whole change, recorded by the caller of apply, not one per operation.
-	writes := guard.Publishing(versions.WithoutVersions(ctx))
+	// The change's own writes, past the change-control guard it has already gone through.
+	writes := guard.Publishing(ctx)
 	for i, op := range ops {
 		fail := func(err error) (state, state, error) {
 			return state{}, state{}, &operationError{

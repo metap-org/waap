@@ -105,7 +105,7 @@ func options() app.Options {
 			domain.Routes(zonesCfg)(r, state)
 			account.Routes(r, state)
 			changes.Routes(func(s *web.State) action.Backend { return guarded(s) })(r, state)
-			rollback.Routes(r, state)
+			rollback.Routes(func(s *web.State) action.Backend { return guarded(s) })(r, state)
 			scanning.Routes(scanningCfg)(r, state)
 			alerting.Routes(alertingCfg)(r, state)
 			billing.Routes(billingCfg)(r, state)
