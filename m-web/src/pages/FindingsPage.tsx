@@ -14,6 +14,7 @@ import {
   EmptyState,
   PageHeader,
   SectionCard,
+  Select,
   StatTile,
   Table,
   TableBody,
@@ -23,6 +24,7 @@ import {
   TableRow,
 } from "@metap/ui";
 import {
+  claimFinding,
   ENTITIES,
   transitionRecord,
   useAggregate,
@@ -30,8 +32,14 @@ import {
   useRecords,
   type WafRecord,
 } from "../api/waf";
-import { ApiErrorMessage, shortDate, useAsyncAction } from "@metap/platform-ui";
+import {
+  ApiErrorMessage,
+  shortDate,
+  useAsyncAction,
+  useCurrentUser,
+} from "@metap/platform-ui";
 import { StatusBadge } from "../components/primitives";
+import { UserName } from "../components/UserName";
 
 type FindingData = {
   scanJobId?: string;
@@ -41,7 +49,12 @@ type FindingData = {
   description?: string;
   remediationStatus?: string;
   lastSeenAt?: string;
+  accountId?: string;
+  assignedTo?: string;
 };
+
+/** States where nobody needs to work on a finding any more: nothing to take. */
+const SETTLED = new Set(["falsePositive", "accepted"]);
 
 /** Which transitions each state offers — mirrors `scanning/entities/scanfinding.go`'s workflow. `action`
  *  doubles as a `waf.actions.<action>` translation key at the render site below. */
@@ -72,11 +85,22 @@ export function FindingsPage() {
   const invalidate = useInvalidateWaf();
   const [status, setStatus] = useState("open");
   const [severity, setSeverity] = useState("");
+  // "My findings" (Developer, P1): assigned to me, and/or in one account. A role held only inside
+  // accounts already sees only their findings; the account filter narrows to one of them.
+  const [mine, setMine] = useState(false);
+  const [account, setAccount] = useState("");
   const { busy, run } = useAsyncAction();
+  const me = useCurrentUser().data?.userId;
+  const accounts = useRecords<{ name?: string }>(ENTITIES.accounts, {}, 100);
 
   const findings = useRecords<FindingData>(
     ENTITIES.scanFindings,
-    { remediationStatus: status || undefined, severity: severity || undefined },
+    {
+      remediationStatus: status || undefined,
+      severity: severity || undefined,
+      assignedTo: mine && me ? me : undefined,
+      accountId: account || undefined,
+    },
     50,
   );
   const bySeverity = useAggregate(ENTITIES.scanFindings, {
@@ -93,6 +117,13 @@ export function FindingsPage() {
         action,
         finding.version,
       );
+      invalidate();
+    });
+  }
+
+  async function take(finding: WafRecord<FindingData>) {
+    await run(async () => {
+      await claimFinding(finding.id);
       invalidate();
     });
   }
@@ -145,6 +176,30 @@ export function FindingsPage() {
               </Button>
             ))}
             <span className="mx-1 w-px bg-border" aria-hidden />
+            <Button
+              size="sm"
+              variant={mine ? "default" : "outline"}
+              onClick={() => setMine(!mine)}
+              disabled={!me}
+            >
+              {t("waf.findings.mine")}
+            </Button>
+            {(accounts.data ?? []).length > 1 ? (
+              <Select
+                value={account || "all"}
+                onValueChange={(value) =>
+                  setAccount(value === "all" ? "" : value)
+                }
+                options={[
+                  { value: "all", label: t("waf.findings.allAccounts") },
+                  ...(accounts.data ?? []).map((a) => ({
+                    value: a.id,
+                    label: a.data.name ?? a.id,
+                  })),
+                ]}
+              />
+            ) : null}
+            <span className="mx-1 w-px bg-border" aria-hidden />
             {["", "critical", "high", "medium", "low"].map((value) => (
               <Button
                 key={value || "any"}
@@ -177,6 +232,7 @@ export function FindingsPage() {
                 <TableHead>{t("waf.findings.colCategory")}</TableHead>
                 <TableHead>{t("waf.findings.colEndpoint")}</TableHead>
                 <TableHead>{t("waf.findings.colStatus")}</TableHead>
+                <TableHead>{t("waf.findings.colAssignee")}</TableHead>
                 <TableHead>{t("waf.findings.colLastSeen")}</TableHead>
                 <TableHead className="text-right">
                   {t("waf.findings.colActions")}
@@ -206,10 +262,26 @@ export function FindingsPage() {
                     <TableCell>
                       <StatusBadge value={state} />
                     </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <UserName id={finding.data.assignedTo} />
+                    </TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground">
                       {shortDate(finding.data.lastSeenAt)}
                     </TableCell>
                     <TableCell className="text-right">
+                      {me &&
+                      finding.data.assignedTo !== me &&
+                      !SETTLED.has(state) ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="ml-1"
+                          disabled={busy}
+                          onClick={() => void take(finding)}
+                        >
+                          {t("waf.findings.take")}
+                        </Button>
+                      ) : null}
                       {(ACTIONS[state] ?? []).map((entry) => (
                         <ConfirmAction
                           title={t(`waf.actions.${entry.action}`)}

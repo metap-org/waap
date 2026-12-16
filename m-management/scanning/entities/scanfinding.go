@@ -8,6 +8,7 @@ package entities
 
 import (
 	"github.com/metap-org/metap/pkg/metadata"
+	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/reconciler"
 	"github.com/metap-org/waap/model"
 )
@@ -21,6 +22,10 @@ func ScanFindingEntity() metadata.EntityDefinition {
 			metadata.RefField(model.FieldScanJobID, "Scan Job", model.ScanJobs, "scanType").
 				Require().
 				Index(),
+			// The job's account, copied in when the finding is recorded (scanning.SubmitFindings).
+			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
+			// Who works on it (a metap user id): set by the claim action, or by an edit.
+			metadata.NewField(model.FieldAssignedTo, "Assigned To", metadata.KindString).Index(),
 			metadata.EnumField(model.FieldSeverity, "Severity", "info", "low", "medium", "high", "critical").
 				Require().
 				Index(),
@@ -46,6 +51,7 @@ func ScanFindingEntity() metadata.EntityDefinition {
 					"category",
 					"endpoint",
 					"remediationStatus",
+					model.FieldAssignedTo,
 					"lastSeenAt",
 				},
 				Filters: []string{
@@ -54,11 +60,22 @@ func ScanFindingEntity() metadata.EntityDefinition {
 					model.FieldRemediationStatus,
 					model.FieldCategory,
 					model.FieldEndpoint,
+					model.FieldAccountID,
+					model.FieldAssignedTo,
 				},
 				DefaultSort: metadata.Ptr("-lastSeenAt"),
 				MaxLimit:    model.DefaultMaxListLimit,
 			},
 		},
+		// A role held only inside an account reaches the findings of that account's zones.
+		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
+		Actions: []metadata.EntityAction{{
+			Name:        model.ActionClaim,
+			Label:       "Assign to me",
+			Description: "Makes the caller the one working on this finding.",
+			Scope:       metadata.ActionScopeRecord,
+			Requires:    "update",
+		}},
 		Workflow: &metadata.EntityWorkflow{
 			StateField:   model.FieldRemediationStatus,
 			InitialState: model.FindingOpen,
@@ -104,3 +121,12 @@ func ScanFindingEntity() metadata.EntityDefinition {
 }
 
 func init() { metadata.SubmitEntity(ScanFindingEntity) }
+
+// assignedTo is a metap user id: shown as the user's email (GET /users), as on incidents.
+func scanFindingFieldDisplayHints() []metadata.FieldDisplayHint {
+	return []metadata.FieldDisplayHint{
+		{Field: model.FieldAssignedTo, ResolveVia: metadata.Ptr("users")},
+	}
+}
+
+func init() { metadata.SubmitFieldDisplayHints(model.ScanFindings, scanFindingFieldDisplayHints) }

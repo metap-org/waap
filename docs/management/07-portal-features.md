@@ -84,7 +84,7 @@ Zone là đơn vị điều hướng trung tâm — đa số CRUD (DdosPolicy/Fi
 | Nút "Run now" | Tenant Admin, Developer | Trigger chạy ngay ngoài lịch | P0 |
 | Scan Finding list | Developer, SOC | Theo ScanJob hoặc rollup theo Zone — filter/sort theo severity, `remediationStatus` | P0 |
 | Finding detail + transition | Developer | description, endpoint, nút chuyển `remediationStatus` (confirm/fixed/falsePositive/accepted) | P0 |
-| "My findings" (assigned zones) | Developer | Lọc riêng finding thuộc Zone mình phụ trách — cần cơ chế gán Developer↔Zone (xem mục 8) | P1 |
+| "My findings" (assigned zones) | Developer | Lọc riêng finding thuộc Zone mình phụ trách — cần cơ chế gán Developer↔Zone (xem mục 8). **Đã làm 2026-12-16 ở mức account** (scope account trên scan job và finding) cộng `assignedTo` + "Nhận việc"; mức từng zone chờ scope zone | P1 |
 | Badge severity nổi bật | mọi role | `critical`/`high` có màu cảnh báo rõ trong list, không chỉ text | P1 |
 
 ## 6. Security Events & Analytics

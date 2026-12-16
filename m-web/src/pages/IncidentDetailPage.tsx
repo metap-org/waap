@@ -27,19 +27,25 @@ import {
   AuditTrail,
   shortDate,
   useEntity,
+  useAsyncAction,
+  useCurrentUser,
   useEntityLabels,
   WorkflowVisualizeDialog,
   type TransitionAvailability,
 } from "@metap/platform-ui";
 import {
+  claimIncident,
   ENTITIES,
   transitionRecord,
   useInvalidateWaf,
   useRecord,
   useRecords,
+  type ZoneData,
 } from "../api/waf";
 import { StatusBadge } from "../components/primitives";
 import { IncidentMitigation } from "../components/IncidentMitigation";
+import { UserName } from "../components/UserName";
+import { ZoneUnderAttack } from "../components/ZoneUnderAttack";
 import { NEXT_ACTION, type IncidentData } from "./IncidentsPage";
 
 const INCIDENT_ACTION_TOAST_KEY: Record<string, string> = {
@@ -58,7 +64,9 @@ export function IncidentDetailPage() {
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const incident = useRecord<IncidentData>(ENTITIES.incidents, incidentId);
   const zoneId = incident.data?.data.zoneId;
-  const zone = useRecord<{ hostname?: string }>(ENTITIES.zones, zoneId);
+  const zone = useRecord<ZoneData>(ENTITIES.zones, zoneId);
+  const me = useCurrentUser().data?.userId;
+  const taking = useAsyncAction();
   const events = useRecords<{
     sourceIp?: string;
     action?: string;
@@ -94,6 +102,22 @@ export function IncidentDetailPage() {
   const transitionInfo = new Map<string, TransitionAvailability>(
     next ? [[next.action, { action: next.action, available: true }]] : [],
   );
+
+  // "Take it": assigned to me and, if nobody had, acknowledged, in one step on the server.
+  async function take() {
+    if (!incidentId) return;
+    try {
+      await taking.run(async () => {
+        await claimIncident(incidentId);
+        invalidate();
+      });
+      toast(t("waf.incidentDetail.toastTaken"), { variant: "default" });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e), {
+        variant: "destructive",
+      });
+    }
+  }
 
   async function advance() {
     if (!incidentId || !next || !incident.data) return;
@@ -134,6 +158,16 @@ export function IncidentDetailPage() {
           <>
             <StatusBadge value={record.data.severity} />
             <StatusBadge value={state} />
+            {me && state !== "resolved" && record.data.assignedTo !== me ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={taking.busy || pendingAction !== null}
+                onClick={() => void take()}
+              >
+                {t("waf.incidentDetail.take")}
+              </Button>
+            ) : null}
             {next ? (
               <ConfirmAction
                 title={t(`waf.actions.${next.action}`)}
@@ -184,11 +218,7 @@ export function IncidentDetailPage() {
                 {t("waf.incidentDetail.assignedTo")}
               </dt>
               <dd className="mt-1">
-                {record.data.assignedTo || (
-                  <span className="text-muted-foreground">
-                    {t("waf.incidentDetail.unassigned")}
-                  </span>
-                )}
+                <UserName id={record.data.assignedTo} />
               </dd>
             </div>
             <div>
@@ -235,6 +265,11 @@ export function IncidentDetailPage() {
             </TableBody>
           </Table>
         </SectionCard>
+
+        {/* UC-67: Under Attack of the incident's zone, the same switch as the zone's Overview tab. */}
+        {zone.data && state !== "resolved" ? (
+          <ZoneUnderAttack zone={zone.data} />
+        ) : null}
 
         {incidentId ? (
           <IncidentMitigation

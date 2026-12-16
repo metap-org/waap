@@ -40,4 +40,5 @@ type API interface {
 	) (Correlation, error)
 	Evaluate(ctx context.Context, who *permission.RequestContext) (map[string]any, error)
 	Test(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (map[string]any, error)
+	Claim(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (action.Record, error)
 }

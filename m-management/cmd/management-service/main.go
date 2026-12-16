@@ -80,7 +80,7 @@ func options() app.Options {
 				billingCfg.PlanSource(state.BaseRecords()),
 				state.Locks(),
 				approvers.From(state),
-			), nil
+			).WithEntity(model.ScanJobs, scanning.Accounted{Backend: state.BaseRecords()}), nil
 		},
 		// Every entity's records are routed here, domain by domain (each package's routes.go), and the scanner's
 		// callback, and every declared action. What metap still serves from its generic /api/{entity} routes:

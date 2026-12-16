@@ -2271,6 +2271,22 @@
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
+        "accountId": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "assignedTo": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
         "category": {
           "SQLType": "text",
           "Nullable": true,
@@ -2409,6 +2425,20 @@
         }
       },
       "Indexes": {
+        "idx_waf_scan_findings_accountId": {
+          "Expression": "\"accountId\"",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
+        "idx_waf_scan_findings_assignedTo": {
+          "Expression": "\"assignedTo\"",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
         "idx_waf_scan_findings_category": {
           "Expression": "\"category\"",
           "Unique": false,
@@ -2468,6 +2498,14 @@
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
+        "accountId": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
         "code": {
           "SQLType": "varchar(120)",
           "Nullable": true,
@@ -2574,6 +2612,13 @@
         }
       },
       "Indexes": {
+        "idx_waf_scan_jobs_accountId": {
+          "Expression": "\"accountId\"",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
         "idx_waf_scan_jobs_lastRunAt": {
           "Expression": "\"lastRunAt\"",
           "Unique": false,
