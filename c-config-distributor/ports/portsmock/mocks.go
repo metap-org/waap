@@ -178,6 +178,130 @@ func (_c *ConfigSource_DdosPoliciesFor_Call) RunAndReturn(run func(ctx context.C
 	return _c
 }
 
+// GlobalIPAccessListsFor provides a mock function for the type ConfigSource
+func (_mock *ConfigSource) GlobalIPAccessListsFor(ctx context.Context) ([]management.Record, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GlobalIPAccessListsFor")
+	}
+
+	var r0 []management.Record
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]management.Record, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []management.Record); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]management.Record)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ConfigSource_GlobalIPAccessListsFor_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GlobalIPAccessListsFor'
+type ConfigSource_GlobalIPAccessListsFor_Call struct {
+	*mock.Call
+}
+
+// GlobalIPAccessListsFor is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *ConfigSource_Expecter) GlobalIPAccessListsFor(ctx any) *ConfigSource_GlobalIPAccessListsFor_Call {
+	return &ConfigSource_GlobalIPAccessListsFor_Call{Call: _e.mock.On("GlobalIPAccessListsFor", ctx)}
+}
+
+func (_c *ConfigSource_GlobalIPAccessListsFor_Call) Run(run func(ctx context.Context)) *ConfigSource_GlobalIPAccessListsFor_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *ConfigSource_GlobalIPAccessListsFor_Call) Return(records []management.Record, err error) *ConfigSource_GlobalIPAccessListsFor_Call {
+	_c.Call.Return(records, err)
+	return _c
+}
+
+func (_c *ConfigSource_GlobalIPAccessListsFor_Call) RunAndReturn(run func(ctx context.Context) ([]management.Record, error)) *ConfigSource_GlobalIPAccessListsFor_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GlobalRulesFor provides a mock function for the type ConfigSource
+func (_mock *ConfigSource) GlobalRulesFor(ctx context.Context) ([]management.Record, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GlobalRulesFor")
+	}
+
+	var r0 []management.Record
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]management.Record, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []management.Record); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]management.Record)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ConfigSource_GlobalRulesFor_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GlobalRulesFor'
+type ConfigSource_GlobalRulesFor_Call struct {
+	*mock.Call
+}
+
+// GlobalRulesFor is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *ConfigSource_Expecter) GlobalRulesFor(ctx any) *ConfigSource_GlobalRulesFor_Call {
+	return &ConfigSource_GlobalRulesFor_Call{Call: _e.mock.On("GlobalRulesFor", ctx)}
+}
+
+func (_c *ConfigSource_GlobalRulesFor_Call) Run(run func(ctx context.Context)) *ConfigSource_GlobalRulesFor_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *ConfigSource_GlobalRulesFor_Call) Return(records []management.Record, err error) *ConfigSource_GlobalRulesFor_Call {
+	_c.Call.Return(records, err)
+	return _c
+}
+
+func (_c *ConfigSource_GlobalRulesFor_Call) RunAndReturn(run func(ctx context.Context) ([]management.Record, error)) *ConfigSource_GlobalRulesFor_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // IPAccessListsFor provides a mock function for the type ConfigSource
 func (_mock *ConfigSource) IPAccessListsFor(ctx context.Context, zoneID string) ([]management.Record, error) {
 	ret := _mock.Called(ctx, zoneID)
@@ -310,130 +434,6 @@ func (_c *ConfigSource_RulesFor_Call) Return(records []management.Record, err er
 }
 
 func (_c *ConfigSource_RulesFor_Call) RunAndReturn(run func(ctx context.Context, zoneID string) ([]management.Record, error)) *ConfigSource_RulesFor_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GlobalIPAccessListsFor provides a mock function for the type ConfigSource
-func (_mock *ConfigSource) GlobalIPAccessListsFor(ctx context.Context) ([]management.Record, error) {
-	ret := _mock.Called(ctx)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GlobalIPAccessListsFor")
-	}
-
-	var r0 []management.Record
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]management.Record, error)); ok {
-		return returnFunc(ctx)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) []management.Record); ok {
-		r0 = returnFunc(ctx)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]management.Record)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(ctx)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// ConfigSource_GlobalIPAccessListsFor_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GlobalIPAccessListsFor'
-type ConfigSource_GlobalIPAccessListsFor_Call struct {
-	*mock.Call
-}
-
-// GlobalIPAccessListsFor is a helper method to define mock.On call
-//   - ctx context.Context
-func (_e *ConfigSource_Expecter) GlobalIPAccessListsFor(ctx any) *ConfigSource_GlobalIPAccessListsFor_Call {
-	return &ConfigSource_GlobalIPAccessListsFor_Call{Call: _e.mock.On("GlobalIPAccessListsFor", ctx)}
-}
-
-func (_c *ConfigSource_GlobalIPAccessListsFor_Call) Run(run func(ctx context.Context)) *ConfigSource_GlobalIPAccessListsFor_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *ConfigSource_GlobalIPAccessListsFor_Call) Return(records []management.Record, err error) *ConfigSource_GlobalIPAccessListsFor_Call {
-	_c.Call.Return(records, err)
-	return _c
-}
-
-func (_c *ConfigSource_GlobalIPAccessListsFor_Call) RunAndReturn(run func(ctx context.Context) ([]management.Record, error)) *ConfigSource_GlobalIPAccessListsFor_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GlobalRulesFor provides a mock function for the type ConfigSource
-func (_mock *ConfigSource) GlobalRulesFor(ctx context.Context) ([]management.Record, error) {
-	ret := _mock.Called(ctx)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GlobalRulesFor")
-	}
-
-	var r0 []management.Record
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]management.Record, error)); ok {
-		return returnFunc(ctx)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) []management.Record); ok {
-		r0 = returnFunc(ctx)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]management.Record)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(ctx)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// ConfigSource_GlobalRulesFor_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GlobalRulesFor'
-type ConfigSource_GlobalRulesFor_Call struct {
-	*mock.Call
-}
-
-// GlobalRulesFor is a helper method to define mock.On call
-//   - ctx context.Context
-func (_e *ConfigSource_Expecter) GlobalRulesFor(ctx any) *ConfigSource_GlobalRulesFor_Call {
-	return &ConfigSource_GlobalRulesFor_Call{Call: _e.mock.On("GlobalRulesFor", ctx)}
-}
-
-func (_c *ConfigSource_GlobalRulesFor_Call) Run(run func(ctx context.Context)) *ConfigSource_GlobalRulesFor_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *ConfigSource_GlobalRulesFor_Call) Return(records []management.Record, err error) *ConfigSource_GlobalRulesFor_Call {
-	_c.Call.Return(records, err)
-	return _c
-}
-
-func (_c *ConfigSource_GlobalRulesFor_Call) RunAndReturn(run func(ctx context.Context) ([]management.Record, error)) *ConfigSource_GlobalRulesFor_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -927,6 +927,99 @@ func (_c *RuleSink_Unpublish_Call) Return(err error) *RuleSink_Unpublish_Call {
 }
 
 func (_c *RuleSink_Unpublish_Call) RunAndReturn(run func(ctx context.Context, hostname string) error) *RuleSink_Unpublish_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// NewReportSink creates a new instance of ReportSink. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
+// The first argument is typically a *testing.T value.
+func NewReportSink(t interface {
+	mock.TestingT
+	Cleanup(func())
+}) *ReportSink {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
+	mock := &ReportSink{}
+	mock.Mock.Test(t)
+
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
+
+	return mock
+}
+
+// ReportSink is an autogenerated mock type for the ReportSink type
+type ReportSink struct {
+	mock.Mock
+}
+
+type ReportSink_Expecter struct {
+	mock *mock.Mock
+}
+
+func (_m *ReportSink) EXPECT() *ReportSink_Expecter {
+	return &ReportSink_Expecter{mock: &_m.Mock}
+}
+
+// RecordFalsePositive provides a mock function for the type ReportSink
+func (_mock *ReportSink) RecordFalsePositive(ctx context.Context, report management.FalsePositive) error {
+	ret := _mock.Called(ctx, report)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RecordFalsePositive")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, management.FalsePositive) error); ok {
+		r0 = returnFunc(ctx, report)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// ReportSink_RecordFalsePositive_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RecordFalsePositive'
+type ReportSink_RecordFalsePositive_Call struct {
+	*mock.Call
+}
+
+// RecordFalsePositive is a helper method to define mock.On call
+//   - ctx context.Context
+//   - report management.FalsePositive
+func (_e *ReportSink_Expecter) RecordFalsePositive(ctx any, report any) *ReportSink_RecordFalsePositive_Call {
+	return &ReportSink_RecordFalsePositive_Call{Call: _e.mock.On("RecordFalsePositive", ctx, report)}
+}
+
+func (_c *ReportSink_RecordFalsePositive_Call) Run(run func(ctx context.Context, report management.FalsePositive)) *ReportSink_RecordFalsePositive_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 management.FalsePositive
+		if args[1] != nil {
+			arg1 = args[1].(management.FalsePositive)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *ReportSink_RecordFalsePositive_Call) Return(err error) *ReportSink_RecordFalsePositive_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *ReportSink_RecordFalsePositive_Call) RunAndReturn(run func(ctx context.Context, report management.FalsePositive) error) *ReportSink_RecordFalsePositive_Call {
 	_c.Call.Return(run)
 	return _c
 }

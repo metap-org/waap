@@ -33,6 +33,7 @@ type Event struct {
 	Action          string    `json:"action"`
 	SourceIP        string    `json:"sourceIp"`
 	RequestPath     string    `json:"requestPath"`
+	RayID           string    `json:"rayId"`
 	OccurredAt      time.Time `json:"occurredAt"`
 	IngestedAt      time.Time `json:"ingestedAt"`
 }
@@ -46,6 +47,7 @@ type Incoming struct {
 	Action          string  `json:"action"`
 	SourceIP        string  `json:"sourceIp"`
 	RequestPath     string  `json:"requestPath"`
+	RayID           string  `json:"rayId,omitempty"`
 	OccurredAt      string  `json:"occurredAt"`
 }
 
@@ -62,6 +64,7 @@ const (
 	maxIDLen   = 128
 	maxNameLen = 512
 	maxPathLen = 4096
+	maxRayLen  = 64
 	// maxFutureSkew: an edge clock this far ahead is wrong, not early.
 	maxFutureSkew = 5 * time.Minute
 )
@@ -95,6 +98,9 @@ func (in Incoming) Validate(now time.Time) (Event, error) {
 	if len(in.RequestPath) > maxPathLen {
 		problems = append(problems, "requestPath is longer than 4096 characters")
 	}
+	if len(in.RayID) > maxRayLen {
+		problems = append(problems, "rayId is longer than 64 characters")
+	}
 	occurred, err := time.Parse(time.RFC3339Nano, in.OccurredAt)
 	if err != nil {
 		problems = append(problems, "occurredAt must be an RFC 3339 timestamp")
@@ -113,6 +119,7 @@ func (in Incoming) Validate(now time.Time) (Event, error) {
 		Action:          in.Action,
 		SourceIP:        ip.Unmap().String(),
 		RequestPath:     in.RequestPath,
+		RayID:           in.RayID,
 		OccurredAt:      occurred.UTC(),
 		IngestedAt:      now.UTC(),
 	}, nil
@@ -128,10 +135,11 @@ var columns = map[string]string{
 	"action":          "action",
 	"sourceIp":        "source_ip",
 	"requestPath":     "request_path",
+	"rayId":           "ray_id",
 }
 
 // SelectColumns is the column list every row read scans into Event, in this order.
-const SelectColumns = "id, zone_id, triggered_by, triggered_by_id, triggered_by_name, action, source_ip, request_path, occurred_at, ingested_at"
+const SelectColumns = "id, zone_id, triggered_by, triggered_by_id, triggered_by_name, action, source_ip, request_path, ray_id, occurred_at, ingested_at"
 
 // InvalidQueryError is a request this package refuses to turn into SQL — the HTTP layer answers
 // it with 400.

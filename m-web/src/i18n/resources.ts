@@ -511,6 +511,7 @@ export const wafEn = {
       events: {
         title: "Security events",
         ruleFilter: "Matched by this rule",
+        rayFilter: "Ray {{ray}}",
         description: "What the edge did with traffic for this zone.",
         allActions: "All actions",
         correlateNow: "Correlate now",
@@ -701,6 +702,7 @@ export const wafEn = {
       yours: "Current",
     },
     falsePositives: {
+      showEvent: "Event of ray {{ray}}",
       title: "False positives",
       description:
         "Requests that were blocked and should not have been. Look at what was blocked, then dismiss the report or let the client through.",
@@ -1597,6 +1599,7 @@ export const wafVi = {
       events: {
         title: "Sự kiện bảo mật",
         ruleFilter: "Khớp rule này",
+        rayFilter: "Ray {{ray}}",
         description: "Những gì edge đã làm với traffic của zone này.",
         allActions: "Mọi hành động",
         correlateNow: "Correlate ngay",
@@ -1784,6 +1787,7 @@ export const wafVi = {
       },
     },
     falsePositives: {
+      showEvent: "Event của ray {{ray}}",
       title: "Chặn nhầm",
       description:
         "Các request bị chặn nhưng không đáng bị chặn. Xem request bị chặn thế nào, rồi bỏ qua báo cáo hoặc cho client đó đi qua.",

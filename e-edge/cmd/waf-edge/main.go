@@ -49,6 +49,7 @@ import (
 	"github.com/metap-org/waap/e-edge/pages"
 	"github.com/metap-org/waap/e-edge/proxy"
 	"github.com/metap-org/waap/e-edge/ratelimit"
+	"github.com/metap-org/waap/e-edge/report"
 	"github.com/metap-org/waap/e-edge/ruleset"
 	"github.com/metap-org/waap/e-edge/scannerpass"
 	"github.com/metap-org/waap/e-edge/telemetry"
@@ -65,6 +66,7 @@ type edge struct {
 	client    *http.Client
 	clientIPs clientip.Resolver
 	scanner   scannerpass.Verifier
+	reports   report.Sender
 }
 
 func main() {
@@ -136,6 +138,11 @@ func main() {
 		client:    proxy.BuildClient(),
 		clientIPs: clientIPs,
 		scanner:   scannerpass.New(cfg.ScannerBypassKeys),
+		reports: report.Sender{
+			URL:    cfg.ReportURL,
+			Token:  cfg.IngestToken,
+			Client: httpx.NewClient(5 * time.Second),
+		},
 	}
 
 	ctx, stop := shutdown.Context(bg)
@@ -178,6 +185,12 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 				),
 			),
 		)
+		return
+	}
+
+	// A blocked visitor's report (package report): checked here, passed to the control plane.
+	if r.URL.Path == pages.ReportPath && r.Method == http.MethodPost && e.config.ReportURL != "" {
+		e.report(w, r)
 		return
 	}
 
@@ -240,6 +253,7 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 			ruleset.ActionChallenge,
 			ipText,
 			r.URL.Path,
+			ray,
 		)
 		e.challenge(w, zone.ZoneID, ipText, ray)
 		return
@@ -265,11 +279,12 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 		decision.Action,
 		ipText,
 		r.URL.Path,
+		ray,
 	)
 
 	switch action {
 	case ruleset.ActionBlock:
-		pages.Blocked(w, ray)
+		pages.Blocked(w, ray, e.reportToken(zone.ZoneID, ipText, ray, r.URL.Path))
 	case ruleset.ActionChallenge:
 		// A client that already passed a challenge for this zone and IP is let through rather
 		// than looped forever on the interstitial.
@@ -290,7 +305,7 @@ func (e *edge) record(
 	zone *ruleset.CompiledZone,
 	by, byID, byName string,
 	action ruleset.Action,
-	ip, path string,
+	ip, path, ray string,
 ) {
 	e.telemetry.Record(telemetry.SecurityEvent{
 		ZoneID:          zone.ZoneID,
@@ -300,9 +315,70 @@ func (e *edge) record(
 		Action:          action.EventName(),
 		SourceIP:        ip,
 		RequestPath:     path,
+		RayID:           ray,
 		OccurredAt:      telemetry.NowRFC3339(),
 	})
 }
+
+// reportToken is the block page's report form token, or "" when reports are off.
+func (e *edge) reportToken(zoneID, ip, ray, path string) string {
+	if e.config.ReportURL == "" {
+		return ""
+	}
+	return report.Issue(e.config.ClearanceSecret, report.Claims{
+		ZoneID: zoneID,
+		IP:     ip,
+		Ray:    ray,
+		Path:   telemetry.MaskPath(path),
+		Expiry: time.Now().Add(report.TTL).Unix(),
+	})
+}
+
+// report takes a blocked visitor's report: a token this fleet signed for this address, a few per
+// address at a time, then on to the control plane.
+func (e *edge) report(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
+	if err := r.ParseForm(); err != nil {
+		pages.ReportRefused(w, http.StatusBadRequest, "The form could not be read.")
+		return
+	}
+	ip := e.clientIPs.Of(r).String()
+	claims, ok := report.Verify(e.config.ClearanceSecret, r.PostForm.Get("token"), ip, time.Now())
+	if !ok {
+		pages.ReportRefused(
+			w,
+			http.StatusForbidden,
+			"This form has expired or belongs to another visitor. Reload the blocked page and try again.",
+		)
+		return
+	}
+	if e.limiter.Check("report|"+ip, reportsPerWindow, reportWindow) {
+		pages.ReportRefused(w, http.StatusTooManyRequests,
+			"Too many reports from this address. Try again later.")
+		return
+	}
+	sent, err := report.New(claims, r.PostForm.Get("description"), r.PostForm.Get("contact"))
+	if err != nil {
+		pages.ReportRefused(w, http.StatusBadRequest,
+			"Say what you were trying to do (at most 2000 characters).")
+		return
+	}
+	if err := e.reports.Send(r.Context(), sent); err != nil {
+		slog.Warn("report not delivered", "ray", claims.Ray, standard.LogError, err)
+		pages.ReportRefused(w, http.StatusBadGateway,
+			"The report could not be delivered. Try again in a few minutes.")
+		return
+	}
+	pages.ReportReceived(w, claims.Ray)
+}
+
+// reportsPerWindow reports per reportWindow from one address. The window stays within the
+// limiter's idle eviction (5 minutes), which would otherwise reset a longer one; every report also
+// needs a token from a real block of that address within the hour.
+const (
+	reportsPerWindow = 2
+	reportWindow     = 5 * time.Minute
+)
 
 func (e *edge) challenge(w http.ResponseWriter, zoneID, ip, ray string) {
 	puzzle := clearance.NewPuzzle(

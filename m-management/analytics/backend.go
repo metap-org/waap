@@ -26,6 +26,9 @@ func ToRecord(e Event) action.Record {
 	if e.TriggeredByName != "" {
 		data[model.FieldTriggeredByName] = str(e.TriggeredByName)
 	}
+	if e.RayID != "" {
+		data[model.FieldRayID] = str(e.RayID)
+	}
 	return action.Record{
 		ID:        e.ID,
 		Entity:    SecurityEvents,

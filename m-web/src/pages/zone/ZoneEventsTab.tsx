@@ -50,9 +50,16 @@ export function ZoneEventsTab({ zoneId }: { zoneId: string }) {
   // ?rule=<id>: the events one firewall rule matched (the rule list links here).
   const [searchParams, setSearchParams] = useSearchParams();
   const rule = searchParams.get("rule") ?? "";
+  // ?ray=<id>: the event a blocked visitor reported (the false-positive list links here).
+  const ray = searchParams.get("ray") ?? "";
   const events = useRecords<EventData>(
     ENTITIES.securityEvents,
-    { zoneId, action: action || undefined, triggeredById: rule || undefined },
+    {
+      zoneId,
+      action: action || undefined,
+      triggeredById: rule || undefined,
+      rayId: ray || undefined,
+    },
     50,
   );
 
@@ -88,6 +95,19 @@ export function ZoneEventsTab({ zoneId }: { zoneId: string }) {
                 }}
               >
                 {t("waf.zoneTabs.events.ruleFilter")} ✕
+              </Button>
+            ) : null}
+            {ray ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams);
+                  next.delete("ray");
+                  setSearchParams(next, { replace: true });
+                }}
+              >
+                {t("waf.zoneTabs.events.rayFilter", { ray })} ✕
               </Button>
             ) : null}
             <Select

@@ -11,3 +11,4 @@ packages:
       ConfigSource: {}
       EventSink: {}
       RuleSink: {}
+      ReportSink: {}

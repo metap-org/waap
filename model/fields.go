@@ -45,6 +45,7 @@ const (
 	FieldRateLimitWindow      = "rateLimitWindow"
 	FieldRemediationStatus    = "remediationStatus"
 	FieldRequestPath          = "requestPath"
+	FieldRayID                = "rayId"
 	FieldRequestRateThreshold = "requestRateThreshold"
 	FieldRuleType             = "ruleType"
 	FieldScanJobID            = "scanJobId"

@@ -135,7 +135,7 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 | UC | Trạng thái | Ghi chú | Nguồn |
 |---|---|---|---|
 | 60 Xem sự kiện chặn | Có | tab Events của zone và trang Analytics, qua analytics-api (ClickHouse) | mã |
-| 61 Báo chặn nhầm | Một phần | entity `waf.false_positive_reports`, SOC ghi báo cáo trong portal; chưa có nhận từ trang chặn (edge chưa hiện request ID và form báo) | mã |
+| 61 Báo chặn nhầm | Có (2026-12-16) | trang chặn của edge có form báo, kèm token ký (đúng khách, đúng địa chỉ, trong 1 giờ); edge chuyển cho control plane (`/ingest/reports`), control tạo `waf.false_positive_reports` bằng user của nó (vai trò `control_plane`); event mang `rayId` nên từ báo cáo mở được event tương ứng; SOC vẫn ghi tay được trong portal | mã |
 | 62 Xử lý chặn nhầm | Một phần | trang Chặn nhầm: bỏ qua, đóng, hoặc cho IP đi qua (whitelist) kèm cảnh báo CGNAT/dải riêng; ngoại lệ chưa qua change request (UC-43 chưa có) | mã |
 | 63 Alert policy | Có | ngưỡng, cửa sổ, kênh; action đánh giá | mã |
 | 64 Kênh và gửi thử | Có | action `test` | mã |

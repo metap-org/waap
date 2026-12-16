@@ -33,7 +33,9 @@ type SecurityEvent struct {
 	Action          string `json:"action"`
 	SourceIP        string `json:"sourceIp"`
 	RequestPath     string `json:"requestPath"`
-	OccurredAt      string `json:"occurredAt"`
+	// RayID is the id the blocked or challenged visitor was shown: what a report names.
+	RayID      string `json:"rayId,omitempty"`
+	OccurredAt string `json:"occurredAt"`
 }
 
 type batch struct {

@@ -192,8 +192,10 @@ docker compose run --rm analytics-api migrate up
 docker compose up -d                                       # toàn bộ: management-service, analytics-api, web (nginx, :8081),
 #                                                            outbox-publisher, config-distributor (:4100), edge (:8080)
 # Cần Redis: (cd ../../metap && docker compose up -d dragonfly). config-distributor cần CONTROL_SERVICE_PASSWORD
-# trong .env, là mật khẩu của một user có role chỉ đọc waf.zones, waf.ddos_policies, waf.firewall_rules,
-# waf.ip_access_lists (tạo bằng BOOTSTRAP_FILE của waf-bootstrap: khai roles, grants, users). Thiếu thì nó khởi động lại liên tục.
+# trong .env, là mật khẩu của một user có vai trò control_plane (do waf-bootstrap tạo: đọc waf.zones,
+# waf.ddos_policies, waf.firewall_rules, waf.ip_access_lists và tạo waf.false_positive_reports từ form báo
+# chặn nhầm của edge); tạo user bằng BOOTSTRAP_FILE của waf-bootstrap. Thiếu thì nó khởi động lại liên tục.
+# analytics-api cần `migrate up` (0002 thêm ray_id) trước khi control plane gửi event có rayId.
 
 # 2b. Hoặc dev loop: `go run` từ source mount vào container + Vite dev server (:5173)
 #     Container nào mount mã nguồn đều chạy bằng user của bạn, không phải root, nên file chúng ghi ra

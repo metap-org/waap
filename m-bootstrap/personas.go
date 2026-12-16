@@ -23,6 +23,9 @@ const (
 	// RoleScanner is the service account c-scanner posts findings as: it records a job's findings
 	// and moves the job and its findings along their workflows, nothing else.
 	RoleScanner = "scanner"
+	// RoleControlPlane is the user c-config-distributor logs in as: it reads what it compiles for the
+	// edge and records the reports blocked visitors send from the block page.
+	RoleControlPlane = "control_plane"
 )
 
 func init() {
@@ -37,7 +40,13 @@ func init() {
 // Personas is docs/management's persona table as grants.
 func Personas() bootstrap.Bootstrap {
 	return bootstrap.Bootstrap{
-		Roles: []string{RoleSecurityAnalyst, RoleDeveloper, RoleViewer, RoleScanner},
+		Roles: []string{
+			RoleSecurityAnalyst,
+			RoleDeveloper,
+			RoleViewer,
+			RoleScanner,
+			RoleControlPlane,
+		},
 		Grants: []bootstrap.Grant{
 			// Security Analyst / SOC: sees everything, edits rules and policies, handles
 			// incidents and alerts, cannot delete a Zone or touch its domain.
@@ -81,6 +90,23 @@ func Personas() bootstrap.Bootstrap {
 				Role:     RoleScanner,
 				Entities: []string{model.ScanFindings},
 				Actions:  []string{"read", "create", "update", "transition"},
+			},
+
+			// The control plane: the config it compiles for the edge, and blocked visitors' reports.
+			{
+				Role: RoleControlPlane,
+				Entities: []string{
+					model.Zones,
+					model.DdosPolicies,
+					model.FirewallRules,
+					model.IPAccessLists,
+				},
+				Actions: []string{"read"},
+			},
+			{
+				Role:     RoleControlPlane,
+				Entities: []string{model.FalsePositives},
+				Actions:  []string{"create"},
 			},
 
 			// The events of one zone, for a role held only on that zone (the entity grants above cover

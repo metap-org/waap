@@ -129,7 +129,8 @@ services:
       management-service: { condition: service_healthy }
 
   # Control plane. CONTROL_SERVICE_PASSWORD (.env) is the password of a real user that may read
-  # zones, DDoS policies, firewall rules and IP lists (README, "Chạy local").
+  # zones, DDoS policies, firewall rules and IP lists and create false-positive reports: the
+  # bootstrap role control_plane (README, "Chạy local").
   config-distributor:
     restart: unless-stopped
     build:
@@ -193,6 +194,8 @@ services:
       INGEST_TOKEN: ${INGEST_TOKEN:-}
       # The scanner's requests carry a pass signed with this key: let through, not recorded.
       SCANNER_BYPASS_KEYS: ${SCANNER_BYPASS_KEY:-}
+      # The block page's "report a mistaken block" form posts here, through the control plane.
+      REPORT_URL: http://config-distributor:4100/ingest/reports
     healthcheck:
       <<: *health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/__edge/health"]

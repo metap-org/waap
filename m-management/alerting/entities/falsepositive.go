@@ -5,8 +5,9 @@
 // and what the reporter says; the SOC then dismisses it or resolves it, usually by letting the
 // address through (exceptionEntryId points at that IP list entry) and replies in resolutionNote.
 //
-// Reports are entered in the portal (by the SOC from a forwarded request id). Intake from the block
-// page itself needs the edge to show a request id and a report form, which it does not yet.
+// Reports come from the block page itself (the edge's form, through the control plane, which creates
+// the row as its service user; requestId is the ray id the visitor was shown) or are entered in the
+// portal by the SOC from a forwarded ray id.
 //
 // zoneId is a plain string for the same reason as Incident.zoneId: zones live in another service.
 package entities
@@ -50,7 +51,7 @@ func FalsePositiveEntity() metadata.EntityDefinition {
 					"description",
 					"status",
 				},
-				Filters:     []string{model.FieldZoneID, "status"},
+				Filters:     []string{model.FieldZoneID, "status", model.FieldRequestID},
 				DefaultSort: metadata.Ptr("-createdAt"),
 				MaxLimit:    model.DefaultMaxListLimit,
 			},

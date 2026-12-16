@@ -138,6 +138,9 @@ func toVirtual(e Event) virtual.Record {
 	if e.TriggeredByName != "" {
 		data["triggeredByName"] = e.TriggeredByName
 	}
+	if e.RayID != "" {
+		data[model.FieldRayID] = e.RayID
+	}
 	return virtual.Record{
 		ID:        e.ID,
 		Data:      data,
