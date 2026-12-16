@@ -28,6 +28,7 @@ func TestDefaults(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "0.0.0.0:4100", cfg.Addr())
 	assert.Equal(t, time.Minute, cfg.ResyncInterval)
+	assert.Equal(t, 30*time.Second, cfg.RolloutInterval)
 	assert.Equal(t, "waf.config-distributor", cfg.Queue)
 	assert.Nil(t, cfg.IngestToken)
 }

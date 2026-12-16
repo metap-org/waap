@@ -196,6 +196,9 @@ services:
       SCANNER_BYPASS_KEYS: ${SCANNER_BYPASS_KEY:-}
       # The block page's "report a mistaken block" form posts here, through the control plane.
       REPORT_URL: http://config-distributor:4100/ingest/reports
+      # Every 30 s the node reports which config version it runs for each zone (UC-47).
+      STATUS_URL: http://config-distributor:4100/ingest/status
+      NODE_ID: edge-1
     healthcheck:
       <<: *health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/__edge/health"]

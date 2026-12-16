@@ -7,6 +7,7 @@ package config
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"os"
 	"time"
 
 	"github.com/metap-org/metap/pkg/kit/env"
@@ -58,6 +59,15 @@ type Config struct {
 	// ReportURL: the control plane's endpoint for a blocked visitor's report (REPORT_URL). Empty:
 	// the block page offers no report form.
 	ReportURL string
+	// StatusURL: the control plane's endpoint for this node's status, the config version it runs
+	// for each zone (STATUS_URL, UC-47). Empty: the node does not report, and no version is ever
+	// marked rolled out while it is the only node.
+	StatusURL string
+	// StatusInterval: how often the node reports (STATUS_INTERVAL_SECONDS). The control plane
+	// forgets a node silent for two minutes, so keep this well under that.
+	StatusInterval time.Duration
+	// NodeID: this node's name in its reports (NODE_ID); the hostname by default.
+	NodeID string
 }
 
 func Load() Config {
@@ -83,7 +93,22 @@ func Load() Config {
 		MaxRequestBodyBytes: int64(env.Int("MAX_REQUEST_BODY_BYTES", 10<<20)),
 		ScannerBypassKeys:   env.List("SCANNER_BYPASS_KEYS"),
 		ReportURL:           env.String("REPORT_URL", ""),
+		StatusURL: env.String(
+			"STATUS_URL",
+			"http://localhost:4100/ingest/status",
+		),
+		StatusInterval: env.Seconds("STATUS_INTERVAL_SECONDS", 30*time.Second),
+		NodeID:         env.String("NODE_ID", hostname()),
 	}
+}
+
+// hostname is the node's default name; "edge" when the system cannot say.
+func hostname() string {
+	name, err := os.Hostname()
+	if err != nil || name == "" {
+		return "edge"
+	}
+	return name
 }
 
 // randomSecret: node-local clearance-cookie signing key when none is configured. It must be

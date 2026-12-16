@@ -1,10 +1,12 @@
 // waf-config-distributor — the whole of control-plane today.
 //
-// Three concurrent jobs in one process, all shut down together:
+// Four concurrent jobs in one process, all shut down together:
 //
 //  1. subscribe — outbox events from management-plane -> recompile the affected zone (fast path).
 //  2. resync — full sweep on a timer -> guarantees convergence when an event is missed.
-//  3. ingest — an HTTP endpoint the edge posts telemetry batches to, plus /health.
+//  3. ingest — an HTTP endpoint the edge posts telemetry batches, reports and node status to,
+//     plus /health.
+//  4. rollout — marks in management each config version every live edge node runs.
 //
 // One process rather than three because they share the same management-plane client (and therefore
 // one service-account session) and the same Redis connection pool; splitting them would triple
@@ -33,6 +35,7 @@ import (
 	"github.com/metap-org/waap/c-config-distributor/ingest"
 	"github.com/metap-org/waap/c-config-distributor/management"
 	"github.com/metap-org/waap/c-config-distributor/resync"
+	"github.com/metap-org/waap/c-config-distributor/rollout"
 	"github.com/metap-org/waap/c-config-distributor/subscribe"
 	"github.com/metap-org/waap/c-config-distributor/sync"
 )
@@ -101,6 +104,7 @@ func main() {
 		MaxRequestEvents: cfg.IngestMaxRequestEvents,
 		IngestToken:      cfg.IngestToken,
 		Reports:          dp,
+		Nodes:            distributor,
 	}
 
 	// One shutdown signal, three listeners.
@@ -130,6 +134,12 @@ func main() {
 		defer close(resyncDone)
 		resync.RunLoop(bg, dp, distributor, versions, cfg.ResyncInterval, stop)
 	}()
+	// Which version every live edge node runs, marked once per version in management (UC-47).
+	rolloutDone := make(chan struct{})
+	go func() {
+		defer close(rolloutDone)
+		rollout.NewTracker(distributor, dp).Run(bg, cfg.RolloutInterval, stop)
+	}()
 	writerDone := make(chan struct{})
 	go func() {
 		defer close(writerDone)
@@ -151,4 +161,5 @@ func main() {
 	<-subscribeDone
 	<-resyncDone
 	<-writerDone
+	<-rolloutDone
 }

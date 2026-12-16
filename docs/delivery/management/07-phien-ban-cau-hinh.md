@@ -175,5 +175,18 @@ PR 1 đến 3 làm theo thứ tự. PR 4 làm độc lập, nhưng phải triể
     bị gỡ rồi thêm lại **trước khi** control kịp phát hành (thường vài giây) thì không bị phát hiện.
   - **Portal:** nút "Khôi phục" trên từng phiên bản cũ, hộp xác nhận nói rõ những gì không khôi phục, thông báo theo kết quả (đã
     khôi phục, zone đã đúng như vậy, hoặc đã tạo change request). Phần lịch sử cũ chỉ còn để xem.
-- PR 4 đến 5: chưa làm.
+- **PR 4, xong:** edge báo ngược (UC-47, D8):
+  - **Edge** (`e-edge/status`): cứ `STATUS_INTERVAL_SECONDS` (30) gửi `POST /ingest/status` với `{nodeId, zones: {zoneId:
+    configVersion}}` và `INGEST_TOKEN`. `NODE_ID` mặc định là hostname. Báo cả khi không có zone nào, để node vẫn được tính là còn
+    sống. Gửi lỗi thì chỉ ghi log.
+  - **Control:** `/ingest/status` kiểm tra rồi giữ báo cáo ở `waf:edge:status:<nodeId>`, TTL 2 phút (tối đa 50.000 zone mỗi lần).
+    `rollout.Tracker` cứ `ROLLOUT_INTERVAL_SECONDS` (30) đọc các node còn sống. Phiên bản nào mọi node đều chạy cho zone của nó
+    thì ghi vào management qua `MarkRolledOut`: tìm phiên bản mới nhất của zone có đúng `contentVersion` đó, rồi ghi `rolledOutAt`
+    và số node nếu chưa có. Node chưa có zone thì chưa tính là đã nhận.
+  - **Một lần ghi mỗi phiên bản:** control nhớ phiên bản đã đánh dấu của từng zone; management bỏ qua phiên bản đã có
+    `rolledOutAt`. Phiên bản chưa được ghi ở management (edge nhận trước khi control kịp ghi) thì lần kiểm sau thử lại.
+  - **Giới hạn:** phiên bản bị thay trước khi tới đủ mọi node thì không bao giờ có `rolledOutAt`. Không có node nào báo thì không
+    phiên bản nào được đánh dấu.
+  - **Portal:** cột Edge của tab Phiên bản đã đọc `rolledOutAt` và `nodes` từ PR 2, không cần đổi.
+- PR 5: chưa làm.
 

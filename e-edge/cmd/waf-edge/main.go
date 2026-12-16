@@ -52,6 +52,7 @@ import (
 	"github.com/metap-org/waap/e-edge/report"
 	"github.com/metap-org/waap/e-edge/ruleset"
 	"github.com/metap-org/waap/e-edge/scannerpass"
+	"github.com/metap-org/waap/e-edge/status"
 	"github.com/metap-org/waap/e-edge/telemetry"
 
 	"github.com/metap-org/metap/pkg/kit/httpx"
@@ -115,6 +116,15 @@ func main() {
 		cfg.TelemetryFlushInterval,
 		stopLoops,
 	)
+	// Which config version this node runs, for the rollout of each version (UC-47).
+	if cfg.StatusURL != "" {
+		go status.Run(bg, status.Reporter{
+			URL:    cfg.StatusURL,
+			Token:  cfg.IngestToken,
+			NodeID: cfg.NodeID,
+			Client: httpx.NewClient(5 * time.Second),
+		}, ruleCache.Versions, cfg.StatusInterval, stopLoops)
+	}
 	// Rate-limit counters are pruned on a timer rather than during Check so the request path
 	// never pays for cleanup.
 	go func() {

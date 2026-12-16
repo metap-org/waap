@@ -123,7 +123,7 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 | 42 Kiểm nháp | Một phần | kiểm nháp bằng cách áp thử rồi rollback: đúng kiểm tra, hạn mức, quyền và ràng buộc như lúc phát hành, kèm kết quả kiểm policy và diff; nút Kiểm tra policy ở tab Phiên bản vẫn kiểm bản đang chạy; chưa ước lượng chi phí, chưa dò rule không bao giờ khớp; chưa gọi biên dịch của Control | mã |
 | 43 đến 45 Change request, duyệt, tự xác nhận | Một phần | `waf.change_requests` với action submit, approve, reject, revise, cancel; account chọn `off`, `review` (tự xác nhận) hoặc `fourEyes` (người khác duyệt). Có tab Thay đổi của zone, trang Thay đổi policy và cài đặt ở trang Account; bật 4-eyes cần đủ hai người duyệt được; [những chỗ chưa chặn](03-change-requests.md#chưa-chặn) | mã |
 | 46 Phát hành | Một phần | duyệt là phát hành, trong một transaction; từ chối nếu policy đã đổi từ lúc gửi; version ghi change request và người duyệt. Chưa có sự kiện `PolicyPublished` riêng (control-plane vẫn đi theo sự kiện của record) | mã |
-| 47 Theo dõi phát hành | Chưa | edge không báo tiến độ ngược lại | mã |
+| 47 Theo dõi phát hành | Một phần | mỗi node edge báo control phiên bản nó chạy cho từng zone (30 giây một lần, quên sau 2 phút); khi mọi node còn sống chạy một phiên bản, control ghi `rolledOutAt` và số node vào phiên bản đó, tab Phiên bản hiện ra ([07](07-phien-ban-cau-hinh.md)). Chưa có cảnh báo khi một phiên bản mãi không lan hết. Chưa kiểm trên trình duyệt | mã |
 | 48 Xem, so sánh version | Một phần | tab Phiên bản của zone: mỗi lần control phát hành nội dung mới ghi một phiên bản cấu hình (`waf.config_versions`) gồm bản chụp nguồn; xem khác biệt với bản trước hoặc giữa hai bản, người thay đổi suy từ audit. `waf.policy_versions` cũ chỉ còn đọc. Chưa kiểm trên trình duyệt | mã |
 | 49 Rollback | Một phần | action `rollback` trên một phiên bản cấu hình ([07](07-phien-ban-cau-hinh.md)): khôi phục record của zone và cài đặt traffic; account không bật kiểm soát thay đổi thì áp ngay, nguyên tử; có bật thì ra change request. Không khôi phục rule toàn cục, Under Attack, rule tạm đã hết hạn. Chưa kiểm trên trình duyệt | mã |
 | 50 Under Attack | Một phần | action bật, tắt trên zone, tự tắt sau 1 đến 72 giờ; edge challenge bằng proof-of-work; nút ở tab Tổng quan (chưa kiểm trên trình duyệt). Chưa có: bật từ case, ngoại lệ theo path, đo thời gian lan truyền ([chi tiết](04-under-attack.md)) | mã |
@@ -176,7 +176,7 @@ Các lát S0–S6 không có use case cho quét lỗ hổng. Thiết kế và qu
 
 ### Phiên bản cấu hình và rollback: chưa xong (2026-12-09)
 
-**Cập nhật 2026-12-16:** thiết kế [07](07-phien-ban-cau-hinh.md) đã duyệt; PR 1 đến 3 (phiên bản, tab Phiên bản, rollback) đã làm, còn theo dõi phát hành (UC-47) và xoá `waf.policy_versions`. Phần dưới là bối cảnh lúc chốt.
+**Cập nhật 2026-12-16:** thiết kế [07](07-phien-ban-cau-hinh.md) đã duyệt; PR 1 đến 4 (phiên bản, tab Phiên bản, rollback, edge báo ngược) đã làm, còn xoá `waf.policy_versions` sau 90 ngày. Phần dưới là bối cảnh lúc chốt.
 
 Chủ dự án chốt: **phiên bản cấu hình** là bản chụp mà `config-distributor` đóng gói mỗi lần đẩy cấu hình xuống edge, gồm
 mọi thứ áp cho zone (whitelist/blacklist, JA4, WAF rule, ...), không phải một bản ghi cho mỗi lần sửa rule. **Rollback
@@ -201,6 +201,6 @@ Cần quyết khi làm tiếp:
 
 ### Ba chỗ lệch cần quyết (cập nhật 2026-11-22)
 
-1. **S2.** Version, rollback (UC-48, 49, [cần làm lại](#phiên-bản-cấu-hình-và-rollback-chưa-xong-2026-12-09)) và change request, duyệt (UC-43 đến 46, backend, 2026-11-28) đã làm. Rule cho cả tenant, màn hình, cài đặt zone, giới hạn rollback, kênh khẩn và điều kiện bật 4-eyes xong ngày 2026-11-29. Còn: [vài chỗ chưa chặn](03-change-requests.md#chưa-chặn), theo dõi phát hành (UC-47, cần edge). Kiểm soát thay đổi mặc định tắt.
+1. **S2.** Version, rollback (UC-48, 49, [cần làm lại](#phiên-bản-cấu-hình-và-rollback-chưa-xong-2026-12-09)) và change request, duyệt (UC-43 đến 46, backend, 2026-11-28) đã làm. Rule cho cả tenant, màn hình, cài đặt zone, giới hạn rollback, kênh khẩn và điều kiện bật 4-eyes xong ngày 2026-11-29. Còn: [vài chỗ chưa chặn](03-change-requests.md#chưa-chặn). Kiểm soát thay đổi mặc định tắt.
 2. **Account (UC-02)**: xong ở waap, không đổi `metap`.
 3. **S4**: chỉ làm gói, subscription và hạn mức (chủ dự án chọn bỏ thanh toán, hoá đơn). Làm tiếp khi có khách trả tiền và chốt cổng thanh toán.

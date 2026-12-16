@@ -33,6 +33,9 @@ type Config struct {
 	// DLQ, a replica dies mid-handle, someone edits the database directly — so the incremental
 	// path is an optimisation and this sweep is what actually guarantees convergence.
 	ResyncInterval time.Duration
+	// RolloutInterval: how often the edge nodes' status reports are checked for a version that
+	// now runs on every live node (ROLLOUT_INTERVAL_SECONDS, UC-47).
+	RolloutInterval time.Duration
 	// Port/Host: HTTP port for /health and the telemetry ingest endpoint.
 	Port int
 	Host string
@@ -68,6 +71,7 @@ func Load() (Config, error) {
 		AmqpURL:                env.String("AMQP_URL", "amqp://guest:guest@localhost:5672/%2f"),
 		Queue:                  env.String("CONFIG_DISTRIBUTOR_QUEUE", "waf.config-distributor"),
 		ResyncInterval:         env.Seconds("RESYNC_INTERVAL_SECONDS", time.Minute),
+		RolloutInterval:        env.Seconds("ROLLOUT_INTERVAL_SECONDS", 30*time.Second),
 		Port:                   env.Int("PORT", 4100),
 		Host:                   env.String("HOST", "0.0.0.0"),
 		IngestMaxBatch:         env.Int("INGEST_MAX_BATCH", 200),

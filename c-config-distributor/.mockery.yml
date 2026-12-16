@@ -13,3 +13,5 @@ packages:
       RuleSink: {}
       ReportSink: {}
       VersionSink: {}
+      NodeStore: {}
+      RolloutSink: {}
