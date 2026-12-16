@@ -34,6 +34,7 @@ import (
 	"github.com/metap-org/waap/c-config-distributor/management"
 	"github.com/metap-org/waap/c-config-distributor/resync"
 	"github.com/metap-org/waap/c-config-distributor/subscribe"
+	"github.com/metap-org/waap/c-config-distributor/sync"
 )
 
 func main() {
@@ -71,6 +72,8 @@ func main() {
 	}
 
 	dp := management.New(cfg.ZonesURL, token)
+	// What each zone was published as, recorded in management (waf.config_versions).
+	versions := sync.NewRecorder(dp)
 	events := analytics.New(httpClient, cfg.AnalyticsURL, cfg.AnalyticsIngestToken, token)
 	distributor, err := distribute.Connect(cfg.RedisURL)
 	if err != nil {
@@ -85,7 +88,7 @@ func main() {
 	// Once at boot, before anything else starts: a cold edge otherwise has no config at all
 	// until either the first change event or the first timer tick, and "no config" at the edge
 	// means unprotected hostnames.
-	if err := resync.RunOnce(bg, dp, distributor); err != nil {
+	if err := resync.RunOnce(bg, dp, distributor, versions); err != nil {
 		// Not fatal — the timer will retry, and refusing to boot would take the ingest endpoint
 		// down with it for a problem that may well be a slow management-plane still starting up.
 		slog.Error("initial resync failed, continuing", standard.LogError, err)
@@ -111,14 +114,21 @@ func main() {
 	subscribeDone := make(chan struct{})
 	go func() {
 		defer close(subscribeDone)
-		if err := subscribe.Run(consumerCtx, cfg.AmqpURL, cfg.Queue, dp, distributor); err != nil {
+		if err := subscribe.Run(
+			consumerCtx,
+			cfg.AmqpURL,
+			cfg.Queue,
+			dp,
+			distributor,
+			versions,
+		); err != nil {
 			slog.Error("subscribe loop exited with an error", standard.LogError, err)
 		}
 	}()
 	resyncDone := make(chan struct{})
 	go func() {
 		defer close(resyncDone)
-		resync.RunLoop(bg, dp, distributor, cfg.ResyncInterval, stop)
+		resync.RunLoop(bg, dp, distributor, versions, cfg.ResyncInterval, stop)
 	}()
 	writerDone := make(chan struct{})
 	go func() {

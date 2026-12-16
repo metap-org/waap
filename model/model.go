@@ -16,6 +16,7 @@ const (
 	FirewallRules      = "waf.firewall_rules"
 	IPAccessLists      = "waf.ip_access_lists"
 	PolicyVersions     = "waf.policy_versions"
+	ConfigVersions     = "waf.config_versions"
 	ChangeRequests     = "waf.change_requests"
 	ScanJobs           = "waf.scan_jobs"
 	ScanFindings       = "waf.scan_findings"

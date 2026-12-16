@@ -60,7 +60,7 @@ func TestAnIncrementalPublishCarriesTheGlobalEntries(t *testing.T) {
 			}
 		}).Return(nil)
 
-	require.NoError(t, sync.Zone(context.Background(), src, sink, "z1", "t1", nil))
+	require.NoError(t, sync.Zone(context.Background(), src, sink, "z1", "t1", nil, nil))
 
 	assert.ElementsMatch(t, []string{"own-ip", "global-ip", "own-rule", "global-rule"}, published)
 }
@@ -83,14 +83,14 @@ func TestAnyFailedReadPublishesNothing(t *testing.T) {
 		src.EXPECT().RulesFor(mock.Anything, "z1").Return(nil, at(3)).Maybe()
 		src.EXPECT().IPAccessListsFor(mock.Anything, "z1").Return(nil, at(4)).Maybe()
 
-		err := sync.Zone(context.Background(), src, sink, "z1", "t1", nil)
+		err := sync.Zone(context.Background(), src, sink, "z1", "t1", nil, nil)
 
 		assert.ErrorIs(t, err, down, "read %d", failing)
 	}
 
 	src, sink := portsmock.NewConfigSource(t), portsmock.NewRuleSink(t)
 	src.EXPECT().Zone(mock.Anything, "z1").Return(nil, down)
-	assert.ErrorIs(t, sync.Zone(context.Background(), src, sink, "z1", "t1", nil), down)
+	assert.ErrorIs(t, sync.Zone(context.Background(), src, sink, "z1", "t1", nil, nil), down)
 }
 
 func TestAZoneWithoutAHostname(t *testing.T) {
@@ -102,8 +102,8 @@ func TestAZoneWithoutAHostname(t *testing.T) {
 			Return(zone(map[string]any{"status": "pending"}), nil)
 		sink.EXPECT().Unpublish(mock.Anything, old).Return(nil)
 
-		require.NoError(t, sync.Zone(context.Background(), src, sink, "z1", "t1", &old))
-		require.NoError(t, sync.Zone(context.Background(), src, sink, "z1", "t1", nil))
+		require.NoError(t, sync.Zone(context.Background(), src, sink, "z1", "t1", &old, nil))
+		require.NoError(t, sync.Zone(context.Background(), src, sink, "z1", "t1", nil, nil))
 	})
 
 	t.Run("publishable: nothing can be compiled", func(t *testing.T) {
@@ -115,7 +115,7 @@ func TestAZoneWithoutAHostname(t *testing.T) {
 		src.EXPECT().RulesFor(mock.Anything, "z1").Return(nil, nil)
 		src.EXPECT().IPAccessListsFor(mock.Anything, "z1").Return(nil, nil)
 
-		require.NoError(t, sync.Zone(context.Background(), src, sink, "z1", "t1", nil))
+		require.NoError(t, sync.Zone(context.Background(), src, sink, "z1", "t1", nil, nil))
 	})
 }
 
@@ -131,7 +131,7 @@ func TestARenameThatCannotRemoveTheOldNameDoesNotPublish(t *testing.T) {
 	src.EXPECT().IPAccessListsFor(mock.Anything, "z1").Return(nil, nil)
 	sink.EXPECT().Unpublish(mock.Anything, old).Return(down)
 
-	assert.ErrorIs(t, sync.Zone(context.Background(), src, sink, "z1", "t1", &old), down)
+	assert.ErrorIs(t, sync.Zone(context.Background(), src, sink, "z1", "t1", &old, nil), down)
 }
 
 func TestWhichZoneAnEventIsAbout(t *testing.T) {

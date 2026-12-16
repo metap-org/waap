@@ -39,6 +39,7 @@ import (
 	"github.com/metap-org/waap/m-management/zones/account"
 	"github.com/metap-org/waap/m-management/zones/approvers"
 	"github.com/metap-org/waap/m-management/zones/changes"
+	"github.com/metap-org/waap/m-management/zones/configversion"
 	"github.com/metap-org/waap/m-management/zones/domain"
 	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/m-management/zones/rollback"
@@ -83,7 +84,12 @@ func options() app.Options {
 					approvers.From(state),
 				).
 					WithEntity(model.ScanJobs, zoneaccount.New(state.BaseRecords(), model.ScanJobs)).
-					WithEntity(model.Incidents, zoneaccount.New(state.BaseRecords(), model.Incidents)),
+					WithEntity(model.Incidents, zoneaccount.New(state.BaseRecords(), model.Incidents)).
+					WithEntity(model.ConfigVersions, configversion.New(
+						state.BaseRecords(),
+						state.Locks(),
+						env.Int("CONFIG_VERSIONS_KEPT", configversion.DefaultKeep),
+					)),
 				nil
 		},
 		// Every entity's records are routed here, domain by domain (each package's routes.go), and the scanner's

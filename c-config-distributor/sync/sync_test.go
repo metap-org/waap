@@ -57,7 +57,7 @@ func TestActiveZoneIsCompiledAndPublished(t *testing.T) {
 			z.SchemaVersion == ruleset.RulesetSchemaVersion
 	})).Return(nil)
 
-	require.NoError(t, Zone(context.Background(), src, sink, "z1", "t1", nil))
+	require.NoError(t, Zone(context.Background(), src, sink, "z1", "t1", nil, nil))
 }
 
 func TestDeletedZoneIsUnpublishedUnderItsLastKnownHostname(t *testing.T) {
@@ -65,14 +65,20 @@ func TestDeletedZoneIsUnpublishedUnderItsLastKnownHostname(t *testing.T) {
 	src.EXPECT().Zone(mock.Anything, "z1").Return(nil, nil)
 	sink.EXPECT().Unpublish(mock.Anything, "old.example.com").Return(nil)
 
-	require.NoError(t, Zone(context.Background(), src, sink, "z1", "t1", strp("old.example.com")))
+	require.NoError(
+		t,
+		Zone(context.Background(), src, sink, "z1", "t1", strp("old.example.com"), nil),
+	)
 }
 
 func TestDeletedZoneWithNoKnownHostnameIsLeftToResync(t *testing.T) {
 	src, sink := portsmock.NewConfigSource(t), portsmock.NewRuleSink(t)
 	src.EXPECT().Zone(mock.Anything, "z1").Return(nil, nil)
 
-	require.NoError(t, Zone(context.Background(), src, sink, "z1", "t1", nil)) // sink untouched
+	require.NoError(
+		t,
+		Zone(context.Background(), src, sink, "z1", "t1", nil, nil),
+	) // sink untouched
 }
 
 func TestUnpublishableZoneIsTakenOffTheEdge(t *testing.T) {
@@ -82,7 +88,7 @@ func TestUnpublishableZoneIsTakenOffTheEdge(t *testing.T) {
 			src.EXPECT().Zone(mock.Anything, "z1").Return(zone(status, "shop.example.com"), nil)
 			sink.EXPECT().Unpublish(mock.Anything, "shop.example.com").Return(nil)
 
-			require.NoError(t, Zone(context.Background(), src, sink, "z1", "t1", nil))
+			require.NoError(t, Zone(context.Background(), src, sink, "z1", "t1", nil, nil))
 		})
 	}
 }
@@ -96,7 +102,10 @@ func TestRenamedZoneUnpublishesTheOldHostnameBeforePublishingTheNewOne(t *testin
 		return z.Hostname == "new.example.com"
 	})).Return(nil).NotBefore(unpublish)
 
-	require.NoError(t, Zone(context.Background(), src, sink, "z1", "t1", strp("old.example.com")))
+	require.NoError(
+		t,
+		Zone(context.Background(), src, sink, "z1", "t1", strp("old.example.com"), nil),
+	)
 }
 
 func TestADataPlaneErrorAbortsWithoutTouchingTheEdge(t *testing.T) {
@@ -107,6 +116,6 @@ func TestADataPlaneErrorAbortsWithoutTouchingTheEdge(t *testing.T) {
 	src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, nil)
 	src.EXPECT().DdosPoliciesFor(mock.Anything, "z1").Return(nil, boom)
 
-	err := Zone(context.Background(), src, sink, "z1", "t1", nil)
+	err := Zone(context.Background(), src, sink, "z1", "t1", nil, nil)
 	assert.ErrorIs(t, err, boom)
 }

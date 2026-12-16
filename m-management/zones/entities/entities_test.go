@@ -27,6 +27,7 @@ func TestOwnsExactlyItsOwnEntities(t *testing.T) {
 		"waf.firewall_rules",
 		"waf.ip_access_lists",
 		"waf.policy_versions",
+		"waf.config_versions",
 		"waf.accounts",
 		"waf.change_requests",
 	}

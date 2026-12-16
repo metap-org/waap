@@ -60,7 +60,7 @@ func TestRunOncePublishesEveryLiveZoneRemovesOrphansAndBumpsTheEpoch(t *testing.
 	sink.EXPECT().Unpublish(mock.Anything, "gone.example.com").Return(nil)
 	sink.EXPECT().BumpEpoch(mock.Anything).Return(7, nil)
 
-	require.NoError(t, RunOnce(context.Background(), src, sink))
+	require.NoError(t, RunOnce(context.Background(), src, sink, nil))
 	assert.ElementsMatch(t, []string{"a.example.com", "b.example.com"}, published)
 }
 
@@ -71,5 +71,5 @@ func TestRunOnceStopsBeforeRemovingAnythingWhenTheDataPlaneFails(t *testing.T) {
 
 	// The convergence guarantee must never read "management-plane unreachable" as "zero zones" and
 	// wipe the edge: no PublishedHostnames/Unpublish/BumpEpoch expected.
-	require.ErrorIs(t, RunOnce(context.Background(), src, sink), boom)
+	require.ErrorIs(t, RunOnce(context.Background(), src, sink, nil), boom)
 }

@@ -105,8 +105,14 @@ func Personas() bootstrap.Bootstrap {
 			},
 			{
 				Role:     RoleControlPlane,
-				Entities: []string{model.FalsePositives},
+				Entities: []string{model.FalsePositives, model.ConfigVersions},
 				Actions:  []string{"create"},
+			},
+			{
+				// The rollout of a version, once every edge node runs it (UC-47).
+				Role:     RoleControlPlane,
+				Entities: []string{model.ConfigVersions},
+				Actions:  []string{"read", "update"},
 			},
 
 			// The events of one zone, for a role held only on that zone (the entity grants above cover

@@ -23,7 +23,12 @@ import (
 	"github.com/metap-org/waap/model"
 )
 
-func RunOnce(ctx context.Context, dp ports.ConfigSource, distributor ports.RuleSink) error {
+func RunOnce(
+	ctx context.Context,
+	dp ports.ConfigSource,
+	distributor ports.RuleSink,
+	recorder *sync.Recorder,
+) error {
 	zones, err := dp.AllZones(ctx)
 	if err != nil {
 		return err
@@ -50,13 +55,14 @@ func RunOnce(ctx context.Context, dp ports.ConfigSource, distributor ports.RuleS
 		tenantID, _ := zone.Str("tenantId")
 
 		// Compile only gives up on a zone with no hostname, checked above.
-		compiled, _, err := sync.Compile(ctx, dp, zone, tenantID, global)
+		compiled, sources, _, err := sync.Compile(ctx, dp, zone, tenantID, global)
 		if err != nil {
 			return err
 		}
 		if err := distributor.Publish(ctx, compiled); err != nil {
 			return err
 		}
+		recorder.Published(ctx, sources, compiled)
 		expected[hostname] = struct{}{}
 	}
 
@@ -93,6 +99,7 @@ func RunLoop(
 	ctx context.Context,
 	dp ports.ConfigSource,
 	distributor ports.RuleSink,
+	recorder *sync.Recorder,
 	interval time.Duration,
 	shutdown <-chan struct{},
 ) {
@@ -104,7 +111,7 @@ func RunLoop(
 			slog.Info("resync loop shutting down")
 			return
 		case <-ticker.C:
-			if err := RunOnce(ctx, dp, distributor); err != nil {
+			if err := RunOnce(ctx, dp, distributor, recorder); err != nil {
 				// Never fatal: the next tick retries, and the incremental path is still
 				// running. A resync failure degrades freshness, it does not stop the worker.
 				slog.Error("resync failed", standard.LogError, err)

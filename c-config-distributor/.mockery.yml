@@ -12,3 +12,4 @@ packages:
       EventSink: {}
       RuleSink: {}
       ReportSink: {}
+      VersionSink: {}

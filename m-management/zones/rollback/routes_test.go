@@ -17,7 +17,13 @@ import (
 )
 
 func TestRoutes(t *testing.T) {
-	app, api := webtest.New(t, entities.PolicyVersionEntity()), rollbackmock.NewAPI(t)
+	app, api := webtest.New(
+		t,
+		entities.PolicyVersionEntity(),
+		entities.ConfigVersionEntity(),
+	), rollbackmock.NewAPI(
+		t,
+	)
 	app.Mount(func(r *web.Router, state *web.State) { rollback.Mount(r, state, api) })
 	app.AssertProtected()
 
@@ -27,7 +33,7 @@ func TestRoutes(t *testing.T) {
 }
 
 func TestRoutesAsMainMountsThem(t *testing.T) {
-	app := webtest.New(t, entities.PolicyVersionEntity())
+	app := webtest.New(t, entities.PolicyVersionEntity(), entities.ConfigVersionEntity())
 	app.Mount(rollback.Routes)
 	assert.True(t, app.State.ActionRouted(model.PolicyVersions, model.ActionRollback))
 }

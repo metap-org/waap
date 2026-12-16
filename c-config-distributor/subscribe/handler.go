@@ -15,8 +15,9 @@ import (
 )
 
 type handler struct {
-	source ports.ConfigSource
-	sink   ports.RuleSink
+	source   ports.ConfigSource
+	sink     ports.RuleSink
+	versions *sync.Recorder
 }
 
 // recordChanged recompiles the zone a changed record belongs to.
@@ -58,5 +59,6 @@ func (h handler) recordChanged(ctx context.Context, msg eventbus.Message) error 
 		zoneID,
 		envelope.TenantID,
 		knownHostname,
+		h.versions,
 	)
 }
