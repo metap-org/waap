@@ -187,6 +187,8 @@ chắc chắn phải có**; cách làm sẽ tính sau.
   Under Attack, nên không cho biết edge đang chạy gì.
 - JA4 chưa có trong code.
 
+**Thiết kế đề xuất (2026-12-16), chờ duyệt:** [07-phien-ban-cau-hinh](07-phien-ban-cau-hinh.md) trả lời từng câu dưới đây.
+
 Cần quyết khi làm tiếp:
 
 - Rollback khôi phục thế nào. Bản compiled không khôi phục ngược thành record được; đẩy thẳng bản cũ xuống Redis thì
