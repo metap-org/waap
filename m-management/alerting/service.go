@@ -25,6 +25,8 @@ import (
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/web"
+	"github.com/metap-org/waap/m-management/zoneaccount"
+	"github.com/metap-org/waap/model"
 )
 
 // Service runs the alerting actions.
@@ -41,7 +43,8 @@ type Service struct {
 // NewService is the service as the process runs it.
 func NewService(state *web.State, cfg Config) Service {
 	return Service{
-		Records:     state.BaseRecords(),
+		// Incidents the correlation opens take their zone's account, as one created over REST does.
+		Records:     zoneaccount.New(state.BaseRecords(), model.Incidents),
 		Sink:        state.Sink(),
 		Permissions: state.Permissions,
 		Events:      cfg.events(state.TokenSigner),

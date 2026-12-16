@@ -20,6 +20,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Select,
   toast,
 } from "@metap/ui";
 import {
@@ -63,11 +64,18 @@ export function IncidentsPage() {
   const invalidate = useInvalidateWaf();
   const [status, setStatus] = useState("open");
   const [mine, setMine] = useState(false);
+  // A role held only inside accounts already sees only their incidents; this narrows to one of them.
+  const [account, setAccount] = useState("");
+  const accounts = useRecords<{ name?: string }>(ENTITIES.accounts, {}, 100);
   const me = useCurrentUser().data?.userId;
   const { busy, run } = useAsyncAction();
   const incidents = useRecords<IncidentData>(
     ENTITIES.incidents,
-    { status: status || undefined, assignedTo: mine && me ? me : undefined },
+    {
+      status: status || undefined,
+      assignedTo: mine && me ? me : undefined,
+      accountId: account || undefined,
+    },
     50,
   );
   const zones = useRecords<{ hostname?: string }>(ENTITIES.zones, {}, 100);
@@ -146,6 +154,19 @@ export function IncidentsPage() {
         >
           {t("waf.incidents.mine")}
         </Button>
+        {(accounts.data ?? []).length > 1 ? (
+          <Select
+            value={account || "all"}
+            onValueChange={(value) => setAccount(value === "all" ? "" : value)}
+            options={[
+              { value: "all", label: t("waf.findings.allAccounts") },
+              ...(accounts.data ?? []).map((a) => ({
+                value: a.id,
+                label: a.data.name ?? a.id,
+              })),
+            ]}
+          />
+        ) : null}
       </div>
 
       {incidents.isLoading ? (

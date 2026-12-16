@@ -75,7 +75,7 @@ nhầm (báo và xử lý).
 - **Kênh email chỉ ghi log** (`alerting/notify.go`: "there is no mail transport in this product yet"). metap đã có `mail.Mailer` (SMTP) mà service đang dựng.
 - Báo chặn nhầm từ trang chặn của edge (edge chưa hiện request ID và form).
 - ~~"Nhận việc" nhanh trên incident (P1), bật Under Attack từ incident~~: xong 2026-12-16.
-- Incident chưa theo account: role chỉ giữ trong một account chưa thấy incident nào.
+- ~~Incident chưa theo account~~: xong 2026-12-16 (migration 0004); role giữ trong một account thấy incident của các zone trong account đó.
 
 ## Đề xuất thứ tự
 

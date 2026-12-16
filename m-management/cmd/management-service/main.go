@@ -34,6 +34,7 @@ import (
 	"github.com/metap-org/waap/m-management/migrations"
 	"github.com/metap-org/waap/m-management/scanning"
 	"github.com/metap-org/waap/m-management/sweep"
+	"github.com/metap-org/waap/m-management/zoneaccount"
 	"github.com/metap-org/waap/m-management/zones"
 	"github.com/metap-org/waap/m-management/zones/account"
 	"github.com/metap-org/waap/m-management/zones/approvers"
@@ -76,11 +77,14 @@ func options() app.Options {
 		// (zones/zone), the rest through the guard chain. Plan limits are asked of the billing domain, in-process.
 		WrapBackend: func(state *web.State) (action.Backend, error) {
 			return zones.GuardedWith(
-				state.BaseRecords(),
-				billingCfg.PlanSource(state.BaseRecords()),
-				state.Locks(),
-				approvers.From(state),
-			).WithEntity(model.ScanJobs, scanning.Accounted{Backend: state.BaseRecords()}), nil
+					state.BaseRecords(),
+					billingCfg.PlanSource(state.BaseRecords()),
+					state.Locks(),
+					approvers.From(state),
+				).
+					WithEntity(model.ScanJobs, zoneaccount.New(state.BaseRecords(), model.ScanJobs)).
+					WithEntity(model.Incidents, zoneaccount.New(state.BaseRecords(), model.Incidents)),
+				nil
 		},
 		// Every entity's records are routed here, domain by domain (each package's routes.go), and the scanner's
 		// callback, and every declared action. What metap still serves from its generic /api/{entity} routes:

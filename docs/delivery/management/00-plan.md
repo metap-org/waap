@@ -87,7 +87,7 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 | 03 Đăng nhập, MFA | Có | mật khẩu, TOTP, mã khôi phục, SSO OIDC; rate limit theo IP cho các route đăng nhập | mã |
 | 04 Quản lý phiên | Có | trang Bảo mật tài khoản | roadmap 115 |
 | 05, 06 Mời, nhận lời mời | Có | email qua mail-mock ở dev | mã |
-| 07 Gán vai trò | Một phần | vai trò và phân quyền xong (roadmap 114); gán theo phạm vi account có màn hình (Account, Thành viên) và có hiệu lực trên zone, rule, DDoS policy, IP list và version của account; chưa có phạm vi nhóm zone và zone, chưa có sự cố theo account; scan job và finding theo account từ 2026-12-16 (migration 0003) | roadmap 115, mã |
+| 07 Gán vai trò | Một phần | vai trò và phân quyền xong (roadmap 114); gán theo phạm vi account có màn hình (Account, Thành viên) và có hiệu lực trên zone, rule, DDoS policy, IP list và version của account; chưa có phạm vi nhóm zone và zone, scan job và finding theo account từ 2026-12-16 (migration 0003), incident cùng ngày (migration 0004) | roadmap 115, mã |
 | 08 Gỡ thành viên | Có | thu hồi vai trò khi gỡ; thu hồi phiên và API key chưa kiểm lại | mã (một phần) |
 | 09 Quyền xem dữ liệu request | Chưa | chưa có quyền riêng | mã |
 | 10, 11, 12 API key, service account | Có | tab Workspace; trần hạn key theo setting | roadmap 115 |
