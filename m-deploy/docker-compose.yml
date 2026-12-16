@@ -172,6 +172,7 @@ services:
       SCANNER_API_KEY: ${SCANNER_API_KEY:-}
       SCANNER_ENGINE: ${SCANNER_ENGINE:-fixed}
       SCANNER_BYPASS_KEY: ${SCANNER_BYPASS_KEY:-}
+      SCANNER_ALLOW_PRIVATE_TARGETS: ${SCANNER_ALLOW_PRIVATE_TARGETS:-}
     healthcheck:
       <<: *health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4200/health"]

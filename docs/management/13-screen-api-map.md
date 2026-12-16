@@ -32,8 +32,9 @@ có.
 Việc *thực thi* quét lỗ hổng (DAST engine) không phải nghiệp vụ portal, giống hệt cách `edge-plane`
 tách khỏi `management-plane` để thực thi WAF/DDoS thật (`04-architecture-boundary.md`) — portal chỉ cần
 cấu hình `ScanJob` + hiện `ScanFinding`, đúng CRUD generic bình thường, xem mục 5 bên dưới. Ai
-thực thi việc quét là câu hỏi kiến trúc riêng (thuộc `control-plane` hay 1 service quét độc lập,
-chưa quyết), không chặn/không thuộc phân tích portal.
+thực thi việc quét là câu hỏi kiến trúc riêng, không chặn/không thuộc phân tích portal. **Đã quyết
+(2026-12-15):** service `c-scanner` của control plane, bọc nuclei
+([06-may-quet-thiet-ke](../delivery/management/06-may-quet-thiet-ke.md)).
 
 ---
 
@@ -90,7 +91,9 @@ chưa quyết), không chặn/không thuộc phân tích portal.
 việc thực thi quét thật (DAST engine đọc job `queued`, chạy công cụ quét, ghi `ScanFinding` qua
 `CrudService`/gRPC — bao gồm cả logic dedupe theo `scanJobId+category+endpoint`, doc `08` quyết
 định #3) thuộc về 1 service/plane thực thi riêng, cùng loại câu hỏi kiến trúc như `edge-plane`
-thực thi WAF — không phải phân tích nghiệp vụ portal.
+thực thi WAF — không phải phân tích nghiệp vụ portal. **Hiện trạng (2026-12-15):** máy quét là
+`c-scanner`; nó chỉ gửi kết quả về callback `POST /internal/scan-jobs/{id}/findings`, còn việc gộp
+finding theo `scanJobId+category+endpoint` nằm ở management (`scanning.Service.SubmitFindings`).
 
 ## 6. Security Events & Analytics
 

@@ -695,7 +695,8 @@ dần khi phân tích từng nghiệp vụ ([OQ-15](02-requirements.md#9-câu-h�
 ## Chức năng ngoài phạm vi
 
 Không nằm trong bản đồ, nhắc lại để không bị thêm vào thiết kế dữ liệu: vulnerability scanning (DAST, sản
-phẩm riêng nếu làm), edge compute, tối ưu ảnh, video, client-side protection. Xem [1.2](../architecture/01-introduction/00-index.md#12-tổng-quan-yêu-cầu).
+phẩm riêng nếu làm; bản demo waap làm nó ở control plane, `c-scanner`, xem
+[06-may-quet-thiet-ke](../delivery/management/06-may-quet-thiet-ke.md)), edge compute, tối ưu ảnh, video, client-side protection. Xem [1.2](../architecture/01-introduction/00-index.md#12-tổng-quan-yêu-cầu).
 
 ## Đối chiếu với thiết kế hiện có
 

@@ -258,10 +258,17 @@ mockhub, :8686). Không chạy mockhub thì tra DNS thất bại và không gử
    - `SCANNER_URL=http://scanner:4200`
    - `SCANNER_TOKEN=<chuỗi ngẫu nhiên>`
    - `SCANNER_API_KEY=<khoá mk_...>`
+   - `SCANNER_BYPASS_KEY=<chuỗi ngẫu nhiên>`: tuỳ chọn. Edge nhận cùng giá trị này qua `SCANNER_BYPASS_KEYS` và không chặn, không ghi
+     event cho request của máy quét.
 3. Chạy `docker compose --profile scanner up -d --build`.
 
-Mặc định máy quét dùng `SCANNER_ENGINE=fixed`: job chạy xong ngay và không có finding nào. Chỉ zone đã xác minh domain
-mới quét được. Biến môi trường của máy quét: `c-scanner/README.md`.
+Ở compose local, máy quét mặc định dùng `SCANNER_ENGINE=fixed`: job chạy xong ngay và không có finding nào.
+- Đặt `SCANNER_ENGINE=nuclei` để quét thật.
+- Zone dev như `shop.test` không phân giải ra địa chỉ công khai, nên quét thật trên zone đó sẽ thất bại. Đặt
+  `SCANNER_ALLOW_PRIVATE_TARGETS=true` chỉ khi đang thử với một origin local.
+
+Chỉ zone đã xác minh domain mới quét được. Biến môi trường của máy quét: `c-scanner/README.md`. Các bước triển khai thật:
+`docs/delivery/management/06-may-quet-thiet-ke.md`, mục "Triển khai".
 
 ### Token: một issuer duy nhất (JWKS)
 

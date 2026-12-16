@@ -144,6 +144,19 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 | 67 Mitigation từ case | Một phần | chặn IP nguồn có thời hạn (1 giờ đến 7 ngày) từ incident; hết hạn tự gỡ ở lần resync kế (tối đa 1 phút); Under Attack bật được ở zone nhưng chưa bật được từ incident | mã |
 | 68 Đóng case | Một phần | đóng được; mitigation còn lại giữ vĩnh viễn hoặc gỡ ngay từ trang incident; chưa tự nhắc khi đóng | mã |
 
+### Quét lỗ hổng (trụ cột 3, ngoài các lát S0–S6; cập nhật 2026-12-15)
+
+Các lát S0–S6 không có use case cho quét lỗ hổng. Thiết kế và quyết định:
+[06-may-quet-thiet-ke](06-may-quet-thiet-ke.md).
+
+| Việc | Trạng thái | Ghi chú |
+|---|---|---|
+| Scan job, lịch | Có | tab Scans của zone; bộ chọn lịch; lượt định kỳ (`m-management/sweep`) chạy job tới lịch |
+| Chạy quét | Có | `run` chỉ nhận zone đã xác minh domain, giao job kèm hostname cho `c-scanner` (token `SCANNER_TOKEN`); máy quét chạy nuclei ghim phiên bản, 50 req/s, tối đa 10 job cùng lúc, 15 phút (`quickScan`) hoặc 60 phút |
+| Kết quả | Có | callback theo lô (`more`); finding gộp theo `(scanJobId, category, endpoint)`; finding `fixed` xuất hiện lại thì mở lại; nút Mở lại trên portal |
+| Qua edge | Có | request của máy quét mang chữ ký theo host (`contracts/scannerpass`): edge không chặn, không ghi event |
+| Finding của tôi (Developer) | Chưa | P1 |
+
 ### S4 đến S6
 
 | Lát | Trạng thái |
