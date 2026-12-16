@@ -46,6 +46,7 @@ import {
   type PolicyVersionData,
 } from "../../api/waf";
 import { diffSnapshots, type SnapshotDiff } from "./versionDiff";
+import { ZoneConfigVersions } from "./ZoneConfigVersions";
 
 const ENTITY_LABEL_KEY: Record<string, string> = {
   [ENTITIES.ddosPolicies]: "waf.zoneTabs.versions.entityDdos",
@@ -85,7 +86,8 @@ export function ZoneVersionsTab({ zoneId }: { zoneId: string }) {
   }
 
   return (
-    <div className="mt-4">
+    <div className="mt-4 grid gap-4">
+      <ZoneConfigVersions zoneId={zoneId} />
       <SectionCard
         title={t("waf.zoneTabs.versions.title")}
         description={t("waf.zoneTabs.versions.description")}
@@ -319,7 +321,14 @@ function VersionDiff({
   );
 }
 
-function DiffLine({ entry }: { entry: SnapshotDiff }) {
+/** One line of a diff. entityLabel names the kind of record; by default the policy entities. */
+export function DiffLine({
+  entry,
+  entityLabel,
+}: {
+  entry: SnapshotDiff;
+  entityLabel?: (entity: string) => string;
+}) {
   const { t } = useTranslation();
   const tone =
     entry.kind === "added"
@@ -337,7 +346,9 @@ function DiffLine({ entry }: { entry: SnapshotDiff }) {
     <li>
       <span className={`mr-2 font-medium ${tone}`}>{label}</span>
       <span className="text-muted-foreground">
-        {t(ENTITY_LABEL_KEY[entry.entity] ?? entry.entity)}
+        {entityLabel
+          ? entityLabel(entry.entity)
+          : t(ENTITY_LABEL_KEY[entry.entity] ?? entry.entity)}
       </span>{" "}
       <span className="font-mono text-xs">{entry.title}</span>
       {entry.fields.length > 0 ? (

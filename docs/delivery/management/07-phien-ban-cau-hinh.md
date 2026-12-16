@@ -151,5 +151,11 @@ PR 1 đến 3 làm theo thứ tự. PR 4 làm độc lập, nhưng phải triể
     - nhớ `contentVersion` đã ghi của từng zone, nên resync không gọi management;
     - ghi thất bại thì thử lại ở lần phát hành kế của zone.
   - **Quyền:** vai trò `control_plane` có thêm quyền ghi `waf.config_versions`.
-- PR 2 đến 5: chưa làm.
+- **PR 2, xong:** tab Phiên bản của zone có phần "Phiên bản cấu hình" (`m-web/src/pages/zone/ZoneConfigVersions.tsx`):
+  - **Danh sách:** số, thời điểm phát hành, người thay đổi, trạng thái lan truyền.
+  - **Người thay đổi:** suy từ audit trail của zone (kể cả record con) trong khoảng giữa phiên bản trước và phiên bản này. Không có ai thì
+    hiện "không do người sửa".
+  - **So sánh:** xem thay đổi so với bản trước, hoặc so hai phiên bản bất kỳ, trên bản chụp nguồn.
+  - **Lịch sử cũ:** `policy_versions` vẫn hiện bên dưới, kèm rollback, cho tới PR 3.
+- PR 3 đến 5: chưa làm.
 

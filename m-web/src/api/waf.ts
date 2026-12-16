@@ -41,6 +41,7 @@ export const ENTITIES = {
   firewallRules: "waf.firewall_rules",
   ipAccessLists: "waf.ip_access_lists",
   policyVersions: "waf.policy_versions",
+  configVersions: "waf.config_versions",
   changeRequests: "waf.change_requests",
   scanJobs: "waf.scan_jobs",
   scanFindings: "waf.scan_findings",
@@ -265,6 +266,37 @@ export type PolicySnapshot = Record<
   string,
   { id: string; data: Record<string, unknown> }[]
 >;
+
+/** One record a config version was compiled from (c-config-distributor's sync.SourceRecord). */
+export type ConfigSource = {
+  id: string;
+  version: number;
+  data: Record<string, unknown>;
+};
+
+/** Everything a zone's published rule-set was compiled from. */
+export type ConfigSources = {
+  zone?: ConfigSource;
+  ddosPolicies?: ConfigSource[];
+  firewallRules?: ConfigSource[];
+  ipAccessLists?: ConfigSource[];
+  globalFirewallRules?: ConfigSource[];
+  globalIpAccessLists?: ConfigSource[];
+};
+
+/** What the control plane published to the edge for a zone, once per content change
+ *  (docs/delivery/management/07-phien-ban-cau-hinh.md). */
+export type ConfigVersionData = {
+  zoneId: string;
+  number: number;
+  contentVersion: number;
+  publishedAt?: string;
+  restoredFrom?: number;
+  rolledOutAt?: string;
+  nodes?: number;
+  sources?: ConfigSources;
+};
+export type ConfigVersion = WafRecord<ConfigVersionData>;
 
 export type RollbackResult = {
   restoredVersion: number;

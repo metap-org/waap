@@ -218,6 +218,42 @@ export const wafEn = {
       tabChanges: "Changes",
     },
     zoneTabs: {
+      configVersions: {
+        title: "Config versions",
+        description:
+          "Each rule-set published to the edge for this zone, newest first: what changed, who changed it, and whether every edge node runs it.",
+        empty: "No version yet",
+        emptyDescription:
+          "A version is recorded the next time the control plane publishes this zone.",
+        compareFrom: "Compare",
+        compareTo: "with",
+        colNumber: "Version",
+        colPublished: "Published",
+        colWhy: "Changed by",
+        colRollout: "Edge",
+        current: "running",
+        rollback: "Rollback to #{{number}}",
+        automatic:
+          "No change by a person: a rule for every zone, or one that expired",
+        changes_one: "({{count}} change)",
+        changes_other: "({{count}} changes)",
+        loadMore: "more",
+        notReported: "No report yet",
+        rolledOut_one: "On {{count}} node since {{time}}",
+        rolledOut_other: "On {{count}} nodes since {{time}}",
+        show: "Changes",
+        hide: "Hide",
+        first: "The first version recorded for this zone.",
+        noDiff: "Same records; only something outside them changed.",
+        source: {
+          zone: "Zone",
+          ddosPolicies: "DDoS policy",
+          firewallRules: "Rule",
+          ipAccessLists: "IP list",
+          globalFirewallRules: "Rule (all zones)",
+          globalIpAccessLists: "IP list (all zones)",
+        },
+      },
       versions: {
         check: "Check policy",
         checkClean: "No problems found",
@@ -239,9 +275,9 @@ export const wafEn = {
           noProtection:
             "This zone has no active rule, DDoS policy or IP entry, so nothing protects it.",
         },
-        title: "Policy versions",
+        title: "Policy history (before config versions)",
         description:
-          "A snapshot of this zone's DDoS policies, firewall rules and IP lists after every change. Roll back to restore one; the rollback is itself a new version.",
+          "The earlier record: a snapshot of this zone's DDoS policies, firewall rules and IP lists after every change. Rollback is still done here until it moves to config versions.",
         none: "No versions yet",
         noneDescription:
           "A version is recorded the first time a rule, policy or IP entry of this zone is changed.",
@@ -1311,6 +1347,42 @@ export const wafVi = {
       tabChanges: "Thay đổi",
     },
     zoneTabs: {
+      configVersions: {
+        title: "Phiên bản cấu hình",
+        description:
+          "Mỗi rule-set đã đẩy xuống edge cho zone này, mới nhất trước: thay đổi gì, ai thay đổi, và mọi node edge đã chạy chưa.",
+        empty: "Chưa có phiên bản",
+        emptyDescription:
+          "Phiên bản được ghi ở lần kế tiếp control plane phát hành zone này.",
+        compareFrom: "So sánh",
+        compareTo: "với",
+        colNumber: "Phiên bản",
+        colPublished: "Phát hành",
+        colWhy: "Người thay đổi",
+        colRollout: "Edge",
+        current: "đang chạy",
+        rollback: "Rollback về #{{number}}",
+        automatic:
+          "Không do người sửa: rule áp cho mọi zone, hoặc rule đã hết hạn",
+        changes_one: "({{count}} thay đổi)",
+        changes_other: "({{count}} thay đổi)",
+        loadMore: "thêm",
+        notReported: "Chưa có báo cáo",
+        rolledOut_one: "Trên {{count}} node từ {{time}}",
+        rolledOut_other: "Trên {{count}} node từ {{time}}",
+        show: "Thay đổi",
+        hide: "Ẩn",
+        first: "Phiên bản đầu tiên được ghi cho zone này.",
+        noDiff: "Các record giống nhau; chỉ có thứ ngoài chúng thay đổi.",
+        source: {
+          zone: "Zone",
+          ddosPolicies: "DDoS policy",
+          firewallRules: "Rule",
+          ipAccessLists: "IP list",
+          globalFirewallRules: "Rule (mọi zone)",
+          globalIpAccessLists: "IP list (mọi zone)",
+        },
+      },
       versions: {
         check: "Kiểm tra policy",
         checkClean: "Không có vấn đề",
@@ -1331,9 +1403,9 @@ export const wafVi = {
           noProtection:
             "Zone này chưa có rule, DDoS policy hay IP nào đang hoạt động nên chưa được bảo vệ.",
         },
-        title: "Phiên bản policy",
+        title: "Lịch sử policy (trước phiên bản cấu hình)",
         description:
-          "Ảnh chụp DDoS policy, firewall rule và IP list của zone sau mỗi thay đổi. Khôi phục một phiên bản sẽ đưa cấu hình về đúng như lúc đó; bản khôi phục cũng là một phiên bản mới.",
+          "Bản ghi cũ: ảnh chụp DDoS policy, firewall rule và IP list của zone sau mỗi thay đổi. Rollback vẫn làm ở đây cho tới khi chuyển sang phiên bản cấu hình.",
         none: "Chưa có phiên bản",
         noneDescription:
           "Phiên bản đầu tiên được ghi khi một rule, policy hoặc IP của zone này bị thay đổi.",
