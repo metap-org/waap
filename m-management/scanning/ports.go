@@ -6,6 +6,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 )
 
@@ -34,4 +35,9 @@ type API interface {
 		id uuid.UUID,
 		in FindingsInput,
 	) (Submitted, error)
+	ClaimFinding(
+		ctx context.Context,
+		who *permission.RequestContext,
+		id uuid.UUID,
+	) (action.Record, error)
 }

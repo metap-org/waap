@@ -110,7 +110,7 @@ func (s Service) SubmitFindings(
 				continue // the same finding twice in one call is one finding
 			}
 			seen[key] = true
-			if err := s.record(ctx, who, job.ID, finding, now, &out); err != nil {
+			if err := s.record(ctx, who, job, finding, now, &out); err != nil {
 				return err
 			}
 		}
@@ -166,7 +166,7 @@ func (s Service) SubmitFindings(
 func (s Service) record(
 	ctx context.Context,
 	who *permission.RequestContext,
-	jobID uuid.UUID,
+	job action.Record,
 	finding Finding,
 	now string,
 	out *Submitted,
@@ -174,7 +174,7 @@ func (s Service) record(
 	known, err := s.Records.List(ctx, model.ScanFindings, query.ListInput{
 		Limit: 1,
 		Filters: [][2]string{
-			{model.FieldScanJobID, jobID.String()},
+			{model.FieldScanJobID, job.ID.String()},
 			{model.FieldCategory, finding.Category},
 			{model.FieldEndpoint, finding.Endpoint},
 		},
@@ -189,8 +189,13 @@ func (s Service) record(
 	if finding.Description != nil {
 		data[model.FieldDescription] = jsonStr(*finding.Description)
 	}
+	// The job's account, so a role held only inside the account reaches the finding. Rewritten on
+	// every report: a job moved to another zone takes its findings along.
+	if account, ok := job.Data[model.FieldAccountID]; ok {
+		data[model.FieldAccountID] = account
+	}
 	if len(known.Data) == 0 {
-		data[model.FieldScanJobID] = jsonStr(jobID.String())
+		data[model.FieldScanJobID] = jsonStr(job.ID.String())
 		data[model.FieldCategory] = jsonStr(finding.Category)
 		data[model.FieldEndpoint] = jsonStr(finding.Endpoint)
 		data[model.FieldFirstSeenAt] = jsonStr(now)

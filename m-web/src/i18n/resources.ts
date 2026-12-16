@@ -60,6 +60,8 @@ export const wafEn = {
     },
     common: {
       confirm: "Confirm",
+      you: "You",
+      unassigned: "Unassigned",
       loading: "Loading…",
       all: "All",
       any: "Any severity",
@@ -732,6 +734,7 @@ export const wafEn = {
       },
     },
     incidents: {
+      mine: "Assigned to me",
       title: "Incidents",
       description: "Correlated attacks that need a human decision.",
       runCorrelation: "Run correlation",
@@ -789,6 +792,8 @@ export const wafEn = {
       toastAcknowledge: "Incident acknowledged",
       toastStartMitigating: "Incident now mitigating",
       toastResolve: "Incident resolved",
+      toastTaken: "The incident is yours",
+      take: "Take it",
     },
     findings: {
       title: "Vulnerability findings",
@@ -806,6 +811,10 @@ export const wafEn = {
       colStatus: "Status",
       colLastSeen: "Last seen",
       colActions: "Actions",
+      colAssignee: "Assignee",
+      mine: "Assigned to me",
+      allAccounts: "All accounts",
+      take: "Assign to me",
     },
     alerting: {
       title: "Alerting",
@@ -1149,6 +1158,8 @@ export const wafVi = {
     },
     common: {
       confirm: "Xác nhận",
+      you: "Bạn",
+      unassigned: "Chưa giao",
       loading: "Đang tải…",
       all: "Tất cả",
       any: "Mọi mức độ",
@@ -1806,6 +1817,7 @@ export const wafVi = {
       },
     },
     incidents: {
+      mine: "Giao cho tôi",
       title: "Sự cố",
       description: "Các cuộc tấn công đã correlate cần con người quyết định.",
       runCorrelation: "Chạy correlation",
@@ -1863,6 +1875,8 @@ export const wafVi = {
       toastAcknowledge: "Đã ghi nhận sự cố",
       toastStartMitigating: "Sự cố đang được xử lý",
       toastResolve: "Đã giải quyết sự cố",
+      toastTaken: "Sự cố đã giao cho bạn",
+      take: "Nhận việc",
     },
     findings: {
       title: "Lỗ hổng bảo mật",
@@ -1879,6 +1893,10 @@ export const wafVi = {
       colEndpoint: "Endpoint",
       colStatus: "Trạng thái",
       colLastSeen: "Thấy gần nhất",
+      colAssignee: "Người xử lý",
+      mine: "Giao cho tôi",
+      allAccounts: "Mọi account",
+      take: "Nhận việc",
       colActions: "Hành động",
     },
     alerting: {

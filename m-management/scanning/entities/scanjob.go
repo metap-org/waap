@@ -18,6 +18,7 @@ package entities
 
 import (
 	"github.com/metap-org/metap/pkg/metadata"
+	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/reconciler"
 	"github.com/metap-org/waap/model"
 )
@@ -32,6 +33,9 @@ func ScanJobEntity() metadata.EntityDefinition {
 				Require().
 				Index().
 				RefersTo(model.Zones),
+			// The zone's account, copied in by scanning.Accounted on every write: what a role held only
+			// inside an account reaches (a scope is read off the record itself).
+			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
 			metadata.EnumField(model.FieldScanType, "Scan Type", "quickScan", "fullScan", "apiScan").
 				Require().
 				Index(),
@@ -43,10 +47,12 @@ func ScanJobEntity() metadata.EntityDefinition {
 		ListViews: []metadata.EntityListView{{
 			Name: "default", Label: "Default",
 			Fields:      []string{model.FieldZoneID, "scanType", "schedule", "status", "lastRunAt"},
-			Filters:     []string{model.FieldZoneID, "status"},
+			Filters:     []string{model.FieldZoneID, "status", model.FieldAccountID},
 			DefaultSort: metadata.Ptr("-createdAt"),
 			MaxLimit:    model.DefaultMaxListLimit,
 		}},
+		// A role held only inside an account reaches the scan jobs of that account's zones.
+		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
 		Workflow: &metadata.EntityWorkflow{
 			StateField:     model.FieldStatus,
 			InitialState:   model.ScanJobIdle,

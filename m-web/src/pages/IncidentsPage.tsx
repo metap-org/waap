@@ -30,7 +30,12 @@ import {
   useRecords,
   type WafRecord,
 } from "../api/waf";
-import { ApiErrorMessage, shortDate, useAsyncAction } from "@metap/platform-ui";
+import {
+  ApiErrorMessage,
+  shortDate,
+  useAsyncAction,
+  useCurrentUser,
+} from "@metap/platform-ui";
 import { StatusBadge } from "../components/primitives";
 
 export type IncidentData = {
@@ -57,10 +62,12 @@ export function IncidentsPage() {
   const { t } = useTranslation();
   const invalidate = useInvalidateWaf();
   const [status, setStatus] = useState("open");
+  const [mine, setMine] = useState(false);
+  const me = useCurrentUser().data?.userId;
   const { busy, run } = useAsyncAction();
   const incidents = useRecords<IncidentData>(
     ENTITIES.incidents,
-    { status: status || undefined },
+    { status: status || undefined, assignedTo: mine && me ? me : undefined },
     50,
   );
   const zones = useRecords<{ hostname?: string }>(ENTITIES.zones, {}, 100);
@@ -130,6 +137,15 @@ export function IncidentsPage() {
             {value ? t(`waf.status.${value}`) : t("waf.common.all")}
           </Button>
         ))}
+        <span className="mx-1 w-px bg-border" aria-hidden />
+        <Button
+          size="sm"
+          variant={mine ? "default" : "outline"}
+          onClick={() => setMine(!mine)}
+          disabled={!me}
+        >
+          {t("waf.incidents.mine")}
+        </Button>
       </div>
 
       {incidents.isLoading ? (

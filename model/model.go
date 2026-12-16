@@ -63,6 +63,7 @@ const (
 	ActionTest               = "test"                      // alert_policies
 	ActionEvaluate           = "evaluate"                  // alert_policies
 	ActionCorrelate          = "correlate"                 // incidents
+	ActionClaim              = "claim"                     // incidents, scan_findings (record scope): assign to me
 )
 
 // DefaultAccountSlug names the account zones fall into when none is chosen.
@@ -91,6 +92,7 @@ const (
 	ErrChangeRequestNotReady     = "change_request_not_ready"
 	ErrSelfApproval              = "self_approval_refused"
 	ErrRollbackNotApproved       = "rollback_not_approved"
+	ErrAlreadyClosed             = "already_closed"
 )
 
 // List page sizes: the MaxLimit of an entity's list views. Most entities cap at DefaultMaxListLimit;

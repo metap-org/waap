@@ -8,7 +8,7 @@ import (
 )
 
 // Routes mounts the endpoints. The records need nothing beyond the record service's own rules
-// (web.RecordRoutes); three actions are written here. Not listed, and still metap's: a record's
+// (web.RecordRoutes); four actions are written here. Not listed, and still metap's: a record's
 // audit events, workflow events and attachments.
 func Routes(cfg Config) web.Mount {
 	return func(r *web.Router, state *web.State) { Mount(r, state, NewService(state, cfg)) }
@@ -37,4 +37,9 @@ func Mount(r *web.Router, state *web.State, alerting API) {
 		model.AlertPolicies,
 		model.ActionTest,
 	).Post("/api/waf.alert_policies/{id}/actions/test", web.RecordAction(alerting.Test))
+	// "Take it": the incident assigned to the caller, acknowledged if still open.
+	may(
+		model.Incidents,
+		model.ActionClaim,
+	).Post("/api/waf.incidents/{id}/actions/claim", web.RecordAction(alerting.Claim))
 }

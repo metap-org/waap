@@ -305,3 +305,39 @@ func TestSubmittingIsAllOrNothing(t *testing.T) {
 	_, err := f.submit(t, two)
 	assert.Error(t, err)
 }
+
+// A finding takes its job's account, new or known.
+func TestAFindingTakesItsJobsAccount(t *testing.T) {
+	f := newFixture(t, model.ScanJobRunning)
+	account := uuid.NewString()
+	f.records.Store(model.ScanJobs, f.job, map[string]any{
+		model.FieldZoneID:    f.zone.String(),
+		model.FieldAccountID: account,
+	})
+	job := f.records.Stored[f.job]
+	running := model.ScanJobRunning
+	job.Status = &running
+	f.records.Stored[f.job] = job
+	known := f.known("tls", "/", model.FindingOpen)
+
+	got, err := f.submit(t, again)
+	require.NoError(t, err)
+	for _, id := range append(got.CreatedFindings, known) {
+		assert.JSONEq(t, `"`+account+`"`, string(f.records.Stored[id].Data[model.FieldAccountID]))
+	}
+}
+
+func TestAssigningAFindingToMe(t *testing.T) {
+	f := newFixture(t, model.ScanJobRunning)
+	id := f.known("xss", "/a", model.FindingOpen)
+	_, err := f.ClaimFinding(t.Context(), f.who, id)
+	require.NoError(t, err)
+	assert.JSONEq(t, `"`+f.who.UserID+`"`, string(f.records.Stored[id].Data[model.FieldAssignedTo]))
+
+	_, err = f.ClaimFinding(t.Context(), f.who, uuid.New())
+	assert.Error(t, err, "no such finding")
+	who := *f.who
+	who.UserID = ""
+	_, err = f.ClaimFinding(t.Context(), &who, id)
+	assert.Equal(t, 400, actiontest.Status(err))
+}

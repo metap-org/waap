@@ -314,6 +314,16 @@ export function runScanJob(jobId: string) {
   );
 }
 
+/** "Take it": the incident is assigned to me, and acknowledged if it was still open. */
+export function claimIncident(incidentId: string) {
+  return act<unknown>(ENTITIES.incidents, "claim", { id: incidentId });
+}
+
+/** "Assign to me" on a finding: what "My findings" lists. */
+export function claimFinding(findingId: string) {
+  return act<unknown>(ENTITIES.scanFindings, "claim", { id: findingId });
+}
+
 export function testAlertPolicy(policyId: string) {
   return act<{ notificationId: string; delivered: boolean; detail: string }>(
     ENTITIES.alertPolicies,

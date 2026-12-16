@@ -14,7 +14,7 @@ Chỉ đọc mã, chưa thử trên trình duyệt.
 |---|---|---|
 | 1. DDoS L7 | Gần đủ | Edge chưa báo ngược đã áp cấu hình nào (UC-47) |
 | 2. WAF / firewall rule | Gần đủ | Xem event theo rule (P1); phiên bản cấu hình và rollback cần làm lại (đã ghi 2026-12-09) |
-| 3. Quét lỗ hổng | Chạy được (từ 2026-12-15) | "Finding của tôi" cho Developer (P1); image máy quét chưa dựng thử |
+| 3. Quét lỗ hổng | Chạy được (từ 2026-12-15) | Image máy quét chưa dựng thử; phạm vi theo từng zone (chờ scope zone) |
 | 4. Analytics, alert, incident | Xem được, **không tự cảnh báo** | Đánh giá alert và gom incident chỉ chạy khi bấm nút; kênh email chỉ ghi log |
 
 Trụ cột 3 và 4 là chỗ sản phẩm hứa mà chưa giữ được: một khách bật alert sẽ không bao giờ nhận cảnh báo nếu không ai bấm "Đánh giá ngay", và một scan job
@@ -48,7 +48,7 @@ rule và danh sách toàn cục, change request và duyệt theo account (mặc 
 
 **Cập nhật 2026-12-15: ba mục dưới đây đã xong.** Máy quét là `c-scanner` (nuclei), lịch chạy trong lượt định kỳ của
 `management-service`, tab Scans có bộ chọn lịch ([06-may-quet-thiet-ke](06-may-quet-thiet-ke.md) mục 8). Còn lại:
-- "Finding của tôi" cho Developer (P1).
+- ~~"Finding của tôi" cho Developer (P1)~~: xong 2026-12-16 (theo account và theo người được giao, xem 00-plan).
 - Image `c-scanner/Dockerfile` chưa dựng thử (môi trường làm việc không có Docker); các bước của nó đã chạy riêng.
 - Kiểm địa chỉ công khai không chặn được DNS rebinding: máy quét cần chạy trong mạng chỉ ra được internet.
 
@@ -73,7 +73,9 @@ nhầm (báo và xử lý).
   hay job định kỳ nào trong `management-service`. Đặc tả thuật toán ghi chu kỳ `10s` hoặc `1m`
   ([10-alerting-rules-and-algorithms](../../architecture/05-building-blocks/08-components/10-alerting-rules-and-algorithms.md)).
 - **Kênh email chỉ ghi log** (`alerting/notify.go`: "there is no mail transport in this product yet"). metap đã có `mail.Mailer` (SMTP) mà service đang dựng.
-- Báo chặn nhầm từ trang chặn của edge (edge chưa hiện request ID và form), "nhận việc" nhanh trên incident (P1), bật Under Attack từ incident.
+- Báo chặn nhầm từ trang chặn của edge (edge chưa hiện request ID và form).
+- ~~"Nhận việc" nhanh trên incident (P1), bật Under Attack từ incident~~: xong 2026-12-16.
+- Incident chưa theo account: role chỉ giữ trong một account chưa thấy incident nào.
 
 ## Đề xuất thứ tự
 

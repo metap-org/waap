@@ -45,6 +45,10 @@ func Mount(r *web.Router, state *web.State, scans API) {
 	authed.Group(web.CanRunAction(state, model.ScanJobs, model.ActionRun)).
 		Post("/api/waf.scan_jobs/{id}/actions/run", web.RecordAction(scans.Run))
 
+	// "Assign to me" on a finding.
+	authed.Group(web.CanRunAction(state, model.ScanFindings, model.ActionClaim)).
+		Post("/api/waf.scan_findings/{id}/actions/claim", web.RecordAction(scans.ClaimFinding))
+
 	// The scanner posts as a signed-in caller (a service account); what they may do with the job is
 	// decided by their own permissions on it. Its body is the findings themselves, not an action's input.
 	authed.Post("/internal/scan-jobs/{id}/findings", func(w http.ResponseWriter, r *http.Request) {

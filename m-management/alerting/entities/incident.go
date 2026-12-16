@@ -81,6 +81,13 @@ func IncidentEntity() metadata.EntityDefinition {
 				Scope:       metadata.ActionScopeEntity,
 				Requires:    "update",
 			},
+			{
+				Name:        model.ActionClaim,
+				Label:       "Take it",
+				Description: "Assigns the incident to the caller and acknowledges it if it is still open.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "update",
+			},
 		},
 	}
 }
