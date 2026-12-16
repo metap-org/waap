@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -188,4 +189,66 @@ func TestAPublishedVersionIsSentToManagement(t *testing.T) {
 	}), "a snapshot that is not JSON")
 	a := &api{status: http.StatusForbidden}
 	assert.Error(t, a.client(t).RecordVersion(context.Background(), management.PublishedVersion{}))
+}
+
+func TestARolloutIsMarkedOnTheNewestVersionWithThatContent(t *testing.T) {
+	const versionID = "7d9f0c1e-2222-4b7a-9c11-000000000003"
+	var asked []string
+	var patched string
+	answer := `{"data":[{"id":"` + versionID + `","version":3,"data":{}}],"page":{}}`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.Method+" "+r.URL.Path+"?"+r.URL.RawQuery)
+		if r.Method == http.MethodPatch {
+			b, _ := io.ReadAll(r.Body)
+			patched = string(b)
+			_, _ = w.Write([]byte(`{"data":{"id":"` + versionID + `","data":{}}}`))
+			return
+		}
+		_, _ = w.Write([]byte(answer))
+	}))
+	t.Cleanup(server.Close)
+	c := management.New(server.URL, httpx.NewStaticServiceTokenSource("h.e30.s"))
+	ctx := context.Background()
+	at := time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC)
+
+	done, err := c.MarkRolledOut(ctx, zoneID, 42, 3, at)
+	require.NoError(t, err)
+	assert.True(t, done)
+	require.Len(t, asked, 2)
+	assert.Contains(t, asked[0], "contentVersion=42")
+	assert.Contains(t, asked[0], "sort=-number")
+	assert.Contains(t, patched, `"rolledOutAt":"2026-12-16T12:00:00Z"`)
+	assert.Contains(t, patched, `"nodes":3`)
+
+	// Marked before: nothing written.
+	answer = `{"data":[{"id":"` + versionID + `","data":{"rolledOutAt":"2026-12-16T11:00:00Z"}}],"page":{}}`
+	done, err = c.MarkRolledOut(ctx, zoneID, 42, 3, at)
+	require.NoError(t, err)
+	assert.True(t, done)
+	assert.Len(t, asked, 3)
+
+	// Not recorded yet.
+	answer = `{"data":[],"page":{}}`
+	done, err = c.MarkRolledOut(ctx, zoneID, 42, 3, at)
+	require.NoError(t, err)
+	assert.False(t, done)
+
+	a := &api{status: http.StatusForbidden}
+	_, err = a.client(t).MarkRolledOut(ctx, zoneID, 42, 3, at)
+	assert.Error(t, err)
+}
+
+func TestARolloutMarkManagementRefusesIsAnError(t *testing.T) {
+	const versionID = "7d9f0c1e-2222-4b7a-9c11-000000000003"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPatch {
+			w.WriteHeader(http.StatusConflict)
+			return
+		}
+		_, _ = w.Write([]byte(`{"data":[{"id":"` + versionID + `","data":{}}],"page":{}}`))
+	}))
+	t.Cleanup(server.Close)
+	c := management.New(server.URL, httpx.NewStaticServiceTokenSource("h.e30.s"))
+	_, err := c.MarkRolledOut(context.Background(), zoneID, 42, 1, time.Now())
+	assert.Error(t, err)
 }

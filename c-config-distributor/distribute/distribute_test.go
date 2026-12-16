@@ -29,6 +29,9 @@ func TestAnUnreachableRedisIsReported(t *testing.T) {
 	assert.ErrorContains(t, err, "reading zone index")
 	_, err = d.BumpEpoch(ctx)
 	assert.ErrorContains(t, err, "bumping epoch")
+	assert.ErrorContains(t, d.SaveNode(ctx, NodeStatus{NodeID: "a"}), "writing node status")
+	_, err = d.LiveNodes(ctx)
+	assert.ErrorContains(t, err, "listing node statuses")
 }
 
 func TestAZoneThatCannotBeSerialisedIsNotWritten(t *testing.T) {
@@ -40,4 +43,12 @@ func TestAZoneThatCannotBeSerialisedIsNotWritten(t *testing.T) {
 	})
 
 	assert.ErrorContains(t, err, "serializing")
+}
+
+func TestNodeReportsThatCannotBeReadCountAsSilent(t *testing.T) {
+	assert.Equal(t, []NodeStatus{{NodeID: "a", Zones: map[string]int64{"z": 1}}}, decodeNodes([]any{
+		`{"nodeId":"a","zones":{"z":1}}`,
+		nil,
+		"{",
+	}))
 }

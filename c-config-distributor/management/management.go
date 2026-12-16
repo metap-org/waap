@@ -20,7 +20,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -324,4 +326,43 @@ func (d *Client) RecordVersion(ctx context.Context, v PublishedVersion) error {
 		return fmt.Errorf("recording config version of zone %s: %w", v.ZoneID, err)
 	}
 	return nil
+}
+
+// MarkRolledOut writes, once, that every live edge node runs the zone's newest version with this
+// content (UC-47): when, and on how many nodes. It answers false when management has no such
+// version yet, true when the version is marked, by this call or before it.
+func (d *Client) MarkRolledOut(
+	ctx context.Context,
+	zoneID string,
+	contentVersion int64,
+	nodes int,
+	at time.Time,
+) (bool, error) {
+	newest := "-" + model.FieldVersion
+	res, err := d.records.List(ctx, model.ConfigVersions, query.ListInput{
+		Limit: 1,
+		Sort:  &newest,
+		Filters: [][2]string{
+			{model.FieldZoneID, zoneID},
+			{model.FieldContentVersion, strconv.FormatInt(contentVersion, 10)},
+		},
+	}, nil)
+	if err != nil {
+		return false, fmt.Errorf("finding the config version of zone %s: %w", zoneID, err)
+	}
+	if len(res.Data) == 0 {
+		return false, nil
+	}
+	version := res.Data[0]
+	if raw, ok := version.Data[model.FieldRolledOutAt]; ok && string(raw) != "null" {
+		return true, nil
+	}
+	data := action.Object{}
+	data[model.FieldRolledOutAt], _ = json.Marshal(at.UTC().Format(time.RFC3339))
+	data[model.FieldNodes], _ = json.Marshal(nodes)
+	if _, err := d.records.Update(ctx, model.ConfigVersions, version.ID, version.Version, data,
+		nil, nil); err != nil {
+		return false, fmt.Errorf("marking config version %s rolled out: %w", version.ID, err)
+	}
+	return true, nil
 }

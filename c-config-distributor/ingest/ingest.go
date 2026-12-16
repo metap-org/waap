@@ -68,6 +68,8 @@ type State struct {
 	IngestToken      *string
 	// Reports records blocked visitors' reports (/ingest/reports); nil answers 503.
 	Reports ports.ReportSink
+	// Nodes keeps each edge node's status report (/ingest/status); nil answers 503.
+	Nodes ports.NodeStore
 }
 
 // maxIngestBodyBytes bounds one ingest request. MaxRequestEvents is only checked after the body
@@ -144,6 +146,7 @@ func Router(state *State) http.Handler {
 	r.Use(httpx.Recover)
 	r.Get("/health", healthHandler(state))
 	r.Post("/ingest/reports", reportHandler(state))
+	r.Post("/ingest/status", statusHandler(state))
 	r.Post("/ingest/events", ingestHandler(state))
 	return r
 }

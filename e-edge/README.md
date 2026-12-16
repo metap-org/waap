@@ -38,6 +38,9 @@ the `m-*` services.
   - Chỉ chính khách đó, từ cùng địa chỉ, gửi được. Mỗi địa chỉ gửi tối đa 2 báo cáo mỗi 5 phút.
   - Edge chuyển báo cáo cho control plane, kèm `INGEST_TOKEN`.
   - Mỗi security event mang `rayId`: chính mã khách đã thấy trên trang chặn.
+- `STATUS_URL` (mặc định `http://localhost:4100/ingest/status`, để trống thì tắt): cứ `STATUS_INTERVAL_SECONDS` (mặc định 30)
+  node gửi control plane phiên bản cấu hình nó đang chạy cho từng zone, kèm `INGEST_TOKEN` (UC-47). `NODE_ID` (mặc định
+  hostname) là tên node trong báo cáo; mỗi node một tên riêng.
 - A refresh ticker (`REFRESH_INTERVAL_SECONDS`, default 10s — this value *is* the 10-30s
   config-propagation SLA in the architecture doc) checks each zone's `configVersion` and
   re-fetches only what changed.

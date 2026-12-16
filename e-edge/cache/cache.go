@@ -70,6 +70,17 @@ func (c *RuleSetCache) ZoneCount() int {
 	return len(c.current.Load().zones)
 }
 
+// Versions is the config version this node runs for each zone, by zone id: what it reports to
+// the control plane (package status).
+func (c *RuleSetCache) Versions() map[string]int64 {
+	zones := c.current.Load().zones
+	out := make(map[string]int64, len(zones))
+	for _, zone := range zones {
+		out[zone.ZoneID] = zone.ConfigVersion
+	}
+	return out
+}
+
 func (c *RuleSetCache) Epoch() uint64 {
 	return c.current.Load().epoch
 }

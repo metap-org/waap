@@ -13,7 +13,8 @@ Full data flow and the reasoning behind the plane split:
 |---|---|
 | **subscribe** | RabbitMQ (`waf.*.record.*` from `metap`'s outbox) → recompile the affected zone. The fast path. |
 | **resync** | Full sweep every `RESYNC_INTERVAL_SECONDS`. This is what actually guarantees convergence — an event can always be missed (a DLQ'd message, a replica dying mid-handle, someone editing the database directly), so the incremental path is an optimisation, never the guarantee. |
-| **ingest** | `POST /ingest/events` — the edge posts telemetry batches here; this worker writes them into `management-plane` through its normal CRUD API. Plus `GET /health`. |
+| **ingest** | `POST /ingest/events` — the edge posts telemetry batches here; this worker writes them into `management-plane` through its normal CRUD API. `POST /ingest/reports` (báo chặn nhầm) và `POST /ingest/status` (phiên bản mỗi node edge đang chạy, giữ 2 phút trong Redis). Plus `GET /health`. |
+| **rollout** | Cứ `ROLLOUT_INTERVAL_SECONDS` (mặc định 30) xem phiên bản nào đã có trên mọi node edge còn sống, rồi ghi `rolledOutAt` và số node vào phiên bản đó ở management, mỗi phiên bản một lần (UC-47). |
 
 They share one process because they share one `management-plane` session and one Redis pool. If ingest
 ever needs to scale separately from config distribution, that is the seam to cut.

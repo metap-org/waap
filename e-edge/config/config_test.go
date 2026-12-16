@@ -16,6 +16,9 @@ func TestLoadUsesDefaultsWhenNothingIsSet(t *testing.T) {
 	assert.Equal(t, 30*time.Minute, cfg.ClearanceTTL)
 	assert.Nil(t, cfg.IngestToken)
 	assert.Nil(t, cfg.ClientIPHeader)
+	assert.Equal(t, "http://localhost:4100/ingest/status", cfg.StatusURL)
+	assert.Equal(t, 30*time.Second, cfg.StatusInterval)
+	assert.NotEmpty(t, cfg.NodeID)
 }
 
 func TestLoadReadsEveryOverride(t *testing.T) {
@@ -24,7 +27,11 @@ func TestLoadReadsEveryOverride(t *testing.T) {
 	t.Setenv("TELEMETRY_BUFFER", "42")
 	t.Setenv("CLIENT_IP_HEADER", "X-Real-IP")
 	t.Setenv("CLEARANCE_SECRET", "shared")
+	t.Setenv("NODE_ID", "edge-7")
+	t.Setenv("STATUS_INTERVAL_SECONDS", "5")
 	cfg := Load()
+	assert.Equal(t, "edge-7", cfg.NodeID)
+	assert.Equal(t, 5*time.Second, cfg.StatusInterval)
 	assert.Equal(t, 3*time.Second, cfg.RefreshInterval)
 	assert.Equal(t, 250*time.Millisecond, cfg.TelemetryFlushInterval)
 	assert.Equal(t, 42, cfg.TelemetryBuffer)
