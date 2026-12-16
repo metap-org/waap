@@ -157,5 +157,23 @@ PR 1 đến 3 làm theo thứ tự. PR 4 làm độc lập, nhưng phải triể
     hiện "không do người sửa".
   - **So sánh:** xem thay đổi so với bản trước, hoặc so hai phiên bản bất kỳ, trên bản chụp nguồn.
   - **Lịch sử cũ:** `policy_versions` vẫn hiện bên dưới, kèm rollback, cho tới PR 3.
-- PR 3 đến 5: chưa làm.
+- **PR 3, xong:** rollback trên phiên bản cấu hình (`m-management/zones/rollback`):
+  - **Lập kế hoạch** (`PlanRollback`): so bản chụp nguồn của phiên bản với hiện tại, ra danh sách thao tác cho record của zone và
+    cài đặt traffic của zone. Xoá đứng trước. Record bị một lần rollback trước tạo lại có id mới, nên record **cùng giá trị** thay
+    cho record cũ: rollback hai lần về cùng một phiên bản thì lần sau không làm gì.
+  - **Không khôi phục** (D6): rule và IP list toàn cục, Under Attack, rule tạm đã hết hạn. Kết quả liệt kê chúng (`skipped`), và
+    change request ghi lại trong phần mô tả.
+  - **Kiểm soát thay đổi** (D5): account `off` thì áp ngay, nguyên tử, qua `changes.Service.ApplyNow` (cùng kiểm tra, quyền, diff
+    và audit `change.applied` như khi duyệt); `review`/`fourEyes` thì tạo change request nháp "Rollback to config version N" để gửi
+    duyệt ở tab Thay đổi.
+  - **`restoredFrom`:** management tự điền khi nội dung mới phát hành trùng `contentVersion` của một phiên bản cũ hơn. Client không
+    ghi được trường này.
+  - **Ngừng ghi `waf.policy_versions`** (D9): không còn ghi khi sửa rule, áp preset hay duyệt change request. Bảng còn đọc được.
+    Action `rollback` cũ đã bỏ, cùng mã lỗi `rollback_not_approved` và `WasApproved`. BR-40 giờ được đảm bảo vì rollback đi qua
+    kiểm soát thay đổi.
+  - **Kiểm "không gia hạn" của kênh khẩn** (BR-6) đọc lịch sử 72 giờ từ bản chụp nguồn của phiên bản cấu hình. Hệ quả: rule tạm
+    bị gỡ rồi thêm lại **trước khi** control kịp phát hành (thường vài giây) thì không bị phát hiện.
+  - **Portal:** nút "Khôi phục" trên từng phiên bản cũ, hộp xác nhận nói rõ những gì không khôi phục, thông báo theo kết quả (đã
+    khôi phục, zone đã đúng như vậy, hoặc đã tạo change request). Phần lịch sử cũ chỉ còn để xem.
+- PR 4 đến 5: chưa làm.
 

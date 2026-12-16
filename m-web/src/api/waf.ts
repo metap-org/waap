@@ -298,18 +298,21 @@ export type ConfigVersionData = {
 };
 export type ConfigVersion = WafRecord<ConfigVersionData>;
 
-export type RollbackResult = {
+export type ConfigRollbackResult = {
   restoredVersion: number;
-  newVersion: number;
-  created: number;
-  updated: number;
-  deleted: number;
+  /** True when the change was published at once (change control off, or nothing to change). */
+  applied: boolean;
+  /** Set when the account's change control turned the rollback into a change request. */
+  changeRequestId?: string;
+  operations: number;
+  /** What the rollback leaves as it is: rules for every zone, temporary rules that expired. */
+  skipped: { entity: string; id: string; why: "global" | "expired" }[];
 };
 
-/** Restores the zone's rules, DDoS policies and IP lists to what a version holds. The server
- *  records the rollback as a new version, so history is never rewritten. */
-export function rollbackToVersion(versionId: string) {
-  return act<RollbackResult>(ENTITIES.policyVersions, "rollback", {
+/** Brings the zone's rules, DDoS policies, IP lists and traffic settings back to what a config
+ *  version published (UC-49). Under change control it becomes a change request to submit. */
+export function rollbackConfigVersion(versionId: string) {
+  return act<ConfigRollbackResult>(ENTITIES.configVersions, "rollback", {
     id: versionId,
   });
 }

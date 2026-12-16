@@ -11,7 +11,6 @@ import (
 func TestWritesAreVersioned(t *testing.T) {
 	f := newFixture(t)
 	f.mode(model.ChangeControlOff)
-	f.recordsVersions()
 	// The account comes from the zone, never from the client.
 	assert.Equal(
 		t,
@@ -33,7 +32,6 @@ func TestAGlobalRuleOrAnUnknownZoneHasNoAccount(t *testing.T) {
 	for _, zone := range []string{"", uuid.NewString()} {
 		f := newFixture(t)
 		f.mode(model.ChangeControlOff)
-		f.recordsVersions()
 		assert.Equal(
 			t,
 			200,
@@ -46,7 +44,6 @@ func TestAGlobalRuleOrAnUnknownZoneHasNoAccount(t *testing.T) {
 func TestMovingARuleIsCheckedAgainstTheOtherZonesQuota(t *testing.T) {
 	f := newFixture(t)
 	f.mode(model.ChangeControlOff)
-	f.recordsVersions()
 	assert.Equal(t, 200, f.update(t, map[string]any{"zoneId": uuid.NewString()}))
 	f.guards.AssertCalled(t, "WithinQuota", any1, any1, any1, any1, any1)
 }
@@ -77,7 +74,6 @@ func TestBadRulesAreRefused(t *testing.T) {
 	// A DDoS policy has nothing of its own to validate.
 	f := newFixture(t)
 	f.mode(model.ChangeControlOff)
-	f.recordsVersions()
 	assert.Equal(t, 200, f.create(t, model.DdosPolicies, nil))
 }
 
@@ -99,6 +95,5 @@ func TestWriteFailures(t *testing.T) {
 func TestAnExpiryCanBeCleared(t *testing.T) {
 	f := newFixture(t)
 	f.mode(model.ChangeControlOff)
-	f.recordsVersions()
 	assert.Equal(t, 200, f.update(t, map[string]any{"expiresAt": nil}))
 }

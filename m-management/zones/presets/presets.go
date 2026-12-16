@@ -129,8 +129,6 @@ func Apply(
 	if _, err := backend.Get(ctx, model.Zones, zoneID, rc); err != nil {
 		return Result{}, err
 	}
-	versions.EnsureBaseline(ctx, backend.Base(), zoneID, rc)
-	quiet := versions.WithoutVersions(ctx)
 	zone := jx.String(zoneID.String())
 	added := []string{}
 
@@ -142,7 +140,7 @@ func Apply(
 		return Result{}, err
 	}
 	if len(policies.Data) == 0 {
-		_, err := backend.Create(quiet, model.DdosPolicies, action.Object{
+		_, err := backend.Create(ctx, model.DdosPolicies, action.Object{
 			model.FieldZoneID:      zone,
 			model.FieldSensitivity: jx.String(p.ddosSensitivity),
 			model.FieldAction:      jx.String(p.ddosAction),
@@ -188,7 +186,7 @@ func Apply(
 			data[model.FieldRateLimitThreshold] = json.RawMessage(fmt.Sprint(r.rateThreshold))
 			data[model.FieldRateLimitWindow] = json.RawMessage(fmt.Sprint(r.rateWindow))
 		}
-		if _, err := backend.Create(quiet, model.FirewallRules, data, rc, nil); err != nil {
+		if _, err := backend.Create(ctx, model.FirewallRules, data, rc, nil); err != nil {
 			return Result{}, err
 		}
 		added = append(added, r.name)
@@ -198,14 +196,6 @@ func Apply(
 		if err := versions.SyncHasConfig(ctx, backend.Base(), zoneID, rc); err != nil {
 			return Result{}, err
 		}
-		versions.RecordChange(
-			ctx,
-			backend.Base(),
-			zoneID,
-			rc,
-			"Applied the "+key+" preset:",
-			fmt.Sprint(len(added), " items"),
-		)
 	}
 	return Result{
 		Preset: key,

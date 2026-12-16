@@ -19,6 +19,7 @@ import (
 	"github.com/metap-org/waap/m-management/zones"
 	"github.com/metap-org/waap/m-management/zones/approvers"
 	"github.com/metap-org/waap/m-management/zones/changes"
+	"github.com/metap-org/waap/m-management/zones/configversion"
 	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
@@ -221,7 +222,6 @@ func TestChangeRequestChangesNothingUntilItIsApproved(t *testing.T) {
 	require.Len(t, draft.Diff, 1)
 	assert.Equal(t, "create", draft.Diff[0].Kind)
 	assert.Empty(t, f.records("waf.ip_access_lists"), "the check rolls back")
-	assert.Empty(t, f.records("waf.policy_versions"), "the check records no version")
 
 	_, err = f.act("approve", draft.ID, f.admin, nil)
 	assert.Equal(t, "change_request_state", code(t, err), "a draft is not approvable")
@@ -236,16 +236,6 @@ func TestChangeRequestChangesNothingUntilItIsApproved(t *testing.T) {
 	assert.Equal(t, "published", published.Status)
 	require.Len(t, f.records("waf.ip_access_lists"), 1)
 
-	versions := f.records("waf.policy_versions")
-	require.Len(t, versions, 2, "a baseline and one version for the whole change")
-	var named bool
-	for _, v := range versions {
-		if jsonString0(v.Data["changeRequestId"]) == draft.ID {
-			named = true
-			assert.Equal(t, f.second.UserID, jsonString0(v.Data["approvedBy"]))
-		}
-	}
-	assert.True(t, named, "the version names its change request")
 	cr := f.changeRequest(draft.ID)
 	assert.Equal(t, "approved", jsonString0(cr.Data["decision"]))
 	zone, err := f.backend.Get(f.ctx, "waf.zones", f.zone.ID, f.admin)
@@ -314,7 +304,7 @@ func TestSecurityAnalystsRunAFourEyesChange(t *testing.T) {
 		})
 	}
 	for entity, grants := range map[string][]permission.RoleActionGrant{
-		"waf.zones": read, "waf.accounts": read, "waf.policy_versions": read, "waf.change_requests": read,
+		"waf.zones": read, "waf.accounts": read, "waf.config_versions": read, "waf.change_requests": read,
 		"waf.ddos_policies": write, "waf.firewall_rules": write, "waf.ip_access_lists": write,
 	} {
 		_, err := f.state.Permissions.SyncBasicPolicies(
@@ -378,6 +368,8 @@ func TestTheEmergencyChannelDoesNotRenew(t *testing.T) {
 	}
 	first, err := temporary("203.0.113.5")
 	require.NoError(t, err)
+	// The control plane publishes it: the history a renewal is judged by is what reached the edge.
+	f.publish(configversion.New(f.state.Crud, f.state.Router, 0), 1)
 	_, err = temporary("203.0.113.5")
 	assert.Equal(t, "change_request_required", code(t, err), "a second one next to the first")
 	_, err = f.backend.Delete(f.ctx, "waf.ip_access_lists", first.ID, first.Version, f.admin, nil)

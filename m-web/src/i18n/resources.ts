@@ -232,7 +232,21 @@ export const wafEn = {
         colWhy: "Changed by",
         colRollout: "Edge",
         current: "running",
-        rollback: "Rollback to #{{number}}",
+        restoredFrom: "Rollback to #{{number}}",
+        rollback: "Roll back",
+        rollbackTitle: "Roll back to version {{number}}?",
+        rollbackConfirm:
+          "The zone's rules, DDoS policies, IP lists and traffic settings become what version {{number}} published. Rules added since are deleted. Rules for every zone, Under Attack mode and temporary rules that have expired since are left as they are.",
+        rollbackChangeControl:
+          "If this account reviews changes before they apply, the rollback becomes a change request to submit from the Changes tab.",
+        toastRolledBack: "Rolled back to version {{number}}",
+        toastAlreadyThere: "The zone already matches version {{number}}",
+        toastChangeRequest:
+          "Change request created to roll back to version {{number}}: submit it from the Changes tab",
+        toastSkipped_one:
+          "{{count}} record left as it is (all zones or expired)",
+        toastSkipped_other:
+          "{{count}} records left as they are (all zones or expired)",
         automatic:
           "No change by a person: a rule for every zone, or one that expired",
         changes_one: "({{count}} change)",
@@ -277,7 +291,7 @@ export const wafEn = {
         },
         title: "Policy history (before config versions)",
         description:
-          "The earlier record: a snapshot of this zone's DDoS policies, firewall rules and IP lists after every change. Rollback is still done here until it moves to config versions.",
+          "The earlier record: a snapshot of this zone's DDoS policies, firewall rules and IP lists after every change. Read only: rollback is done from config versions above.",
         none: "No versions yet",
         noneDescription:
           "A version is recorded the first time a rule, policy or IP entry of this zone is changed.",
@@ -291,12 +305,6 @@ export const wafEn = {
         restoredFrom: "Restored version {{number}}",
         compare: "Changes",
         hide: "Hide",
-        rollback: "Roll back",
-        rollbackTitle: "Roll back to version {{number}}?",
-        rollbackConfirm:
-          "This zone's rules, DDoS policies and IP lists become what version {{number}} holds, and take effect at the edge. Rules added since are deleted. A new version records the rollback.",
-        toastRolledBack:
-          "Rolled back: {{created}} restored, {{updated}} updated, {{deleted}} removed",
         diffFirst: "First version: nothing to compare with.",
         diffNone: "No difference from the previous version.",
         diffAdded: "Added",
@@ -1361,7 +1369,21 @@ export const wafVi = {
         colWhy: "Người thay đổi",
         colRollout: "Edge",
         current: "đang chạy",
-        rollback: "Rollback về #{{number}}",
+        restoredFrom: "Rollback về #{{number}}",
+        rollback: "Khôi phục",
+        rollbackTitle: "Khôi phục về phiên bản {{number}}?",
+        rollbackConfirm:
+          "Rule, DDoS policy, IP list và thiết lập traffic của zone trở về đúng như phiên bản {{number}} đã phát hành. Rule thêm sau đó sẽ bị xoá. Rule áp cho mọi zone, chế độ Under Attack và rule tạm đã hết hạn được giữ nguyên.",
+        rollbackChangeControl:
+          "Nếu account này duyệt thay đổi trước khi áp dụng, việc khôi phục thành một change request, gửi duyệt ở tab Thay đổi.",
+        toastRolledBack: "Đã khôi phục về phiên bản {{number}}",
+        toastAlreadyThere: "Zone đã đúng như phiên bản {{number}}",
+        toastChangeRequest:
+          "Đã tạo change request khôi phục về phiên bản {{number}}: gửi duyệt ở tab Thay đổi",
+        toastSkipped_one:
+          "{{count}} bản ghi được giữ nguyên (mọi zone hoặc đã hết hạn)",
+        toastSkipped_other:
+          "{{count}} bản ghi được giữ nguyên (mọi zone hoặc đã hết hạn)",
         automatic:
           "Không do người sửa: rule áp cho mọi zone, hoặc rule đã hết hạn",
         changes_one: "({{count}} thay đổi)",
@@ -1405,7 +1427,7 @@ export const wafVi = {
         },
         title: "Lịch sử policy (trước phiên bản cấu hình)",
         description:
-          "Bản ghi cũ: ảnh chụp DDoS policy, firewall rule và IP list của zone sau mỗi thay đổi. Rollback vẫn làm ở đây cho tới khi chuyển sang phiên bản cấu hình.",
+          "Bản ghi cũ: ảnh chụp DDoS policy, firewall rule và IP list của zone sau mỗi thay đổi. Chỉ đọc: khôi phục làm từ phiên bản cấu hình ở trên.",
         none: "Chưa có phiên bản",
         noneDescription:
           "Phiên bản đầu tiên được ghi khi một rule, policy hoặc IP của zone này bị thay đổi.",
@@ -1419,12 +1441,6 @@ export const wafVi = {
         restoredFrom: "Khôi phục phiên bản {{number}}",
         compare: "Thay đổi",
         hide: "Ẩn",
-        rollback: "Khôi phục",
-        rollbackTitle: "Khôi phục về phiên bản {{number}}?",
-        rollbackConfirm:
-          "Rule, DDoS policy và IP list của zone sẽ trở về đúng như phiên bản {{number}} và có hiệu lực ở edge. Rule thêm sau đó sẽ bị xoá. Việc khôi phục được ghi thành một phiên bản mới.",
-        toastRolledBack:
-          "Đã khôi phục: tạo lại {{created}}, cập nhật {{updated}}, xoá {{deleted}}",
         diffFirst: "Phiên bản đầu tiên: không có gì để so sánh.",
         diffNone: "Không khác phiên bản trước.",
         diffAdded: "Thêm",

@@ -122,8 +122,12 @@ func (b Backend) Create(
 				model.FieldVersion:        number(next),
 				model.FieldPublishedAt:    jx.String(standard.NowRFC3339()),
 			}
-			if from, ok := data[model.FieldRestoredFrom]; ok {
-				row[model.FieldRestoredFrom] = from
+			from, err := b.restoredFrom(ctx, zoneID, data[model.FieldContentVersion], admin)
+			if err != nil {
+				return err
+			}
+			if from > 0 {
+				row[model.FieldRestoredFrom] = number(from)
 			}
 			if account, ok := zone.Record.Data[model.FieldAccountID]; ok {
 				row[model.FieldAccountID] = account
@@ -175,6 +179,30 @@ func (b Backend) newest(
 		return nil, err
 	}
 	return &got.Data[0], nil
+}
+
+// restoredFrom is the number of the zone's newest version with this content, or 0: content that
+// comes back is a rollback (D4), whether by the action or by undoing an edit by hand.
+func (b Backend) restoredFrom(
+	ctx context.Context,
+	zoneID uuid.UUID,
+	content json.RawMessage,
+	rc *permission.RequestContext,
+) (int, error) {
+	sort := "-" + model.FieldVersion
+	got, err := b.Backend.List(ctx, model.ConfigVersions, query.ListInput{
+		Limit: 1,
+		Sort:  &sort,
+		Filters: [][2]string{
+			{model.FieldZoneID, zoneID.String()},
+			{model.FieldContentVersion, string(content)},
+		},
+	}, rc)
+	if err != nil || len(got.Data) == 0 {
+		return 0, err
+	}
+	n, _ := jx.AsFloat(got.Data[0].Data[model.FieldVersion])
+	return int(n), nil
 }
 
 // prune deletes the zone's versions older than the newest keep; newest is the number just written.

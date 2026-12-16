@@ -6,10 +6,22 @@
  * A version does not store who changed what (D4): the zone's audit trail between the previous
  * version and this one says it. Nothing in that window means the change came from elsewhere: a
  * rule for every zone, or a temporary rule that expired.
+ *
+ * A rollback (UC-49) asks the server to bring the zone back to a version; it goes through the
+ * account's change control, so it is either published at once or becomes a change request.
  */
 import { Fragment, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
   Badge,
   Button,
   EmptyState,
@@ -21,14 +33,18 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  toast,
 } from "@metap/ui";
 import {
   ApiErrorMessage,
   formatDateTime,
+  useAsyncAction,
   useAuditFeed,
 } from "@metap/platform-ui";
 import {
   ENTITIES,
+  rollbackConfigVersion,
+  useInvalidateWaf,
   useRecord,
   useRecords,
   type ConfigVersion,
@@ -53,6 +69,28 @@ export function ZoneConfigVersions({ zoneId }: { zoneId: string }) {
     { sort: "-number" },
   );
   const rows = versions.data ?? [];
+  const invalidate = useInvalidateWaf();
+  const { busy, run } = useAsyncAction();
+
+  async function rollback(row: ConfigVersion) {
+    await run(async () => {
+      const { data } = await rollbackConfigVersion(row.id);
+      invalidate();
+      const number = data.restoredVersion;
+      const message = !data.applied
+        ? t(`${KEY}.toastChangeRequest`, { number })
+        : data.operations === 0
+          ? t(`${KEY}.toastAlreadyThere`, { number })
+          : t(`${KEY}.toastRolledBack`, { number });
+      const skipped = data.skipped?.length ?? 0;
+      toast(
+        skipped > 0
+          ? `${message}. ${t(`${KEY}.toastSkipped`, { count: skipped })}`
+          : message,
+        { variant: "default" },
+      );
+    });
+  }
   const options = rows.map((r) => ({
     value: r.id,
     label: `#${r.data.number}`,
@@ -133,7 +171,7 @@ export function ZoneConfigVersions({ zoneId }: { zoneId: string }) {
                       </TableCell>
                       <TableCell>
                         {row.data.restoredFrom ? (
-                          t(`${KEY}.rollback`, {
+                          t(`${KEY}.restoredFrom`, {
                             number: row.data.restoredFrom,
                           })
                         ) : (
@@ -155,6 +193,46 @@ export function ZoneConfigVersions({ zoneId }: { zoneId: string }) {
                         >
                           {expanded ? t(`${KEY}.hide`) : t(`${KEY}.show`)}
                         </Button>
+                        {index > 0 ? (
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={busy}
+                              >
+                                {t(`${KEY}.rollback`)}
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>
+                                  {t(`${KEY}.rollbackTitle`, {
+                                    number: row.data.number,
+                                  })}
+                                </AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  {t(`${KEY}.rollbackConfirm`, {
+                                    number: row.data.number,
+                                  })}
+                                </AlertDialogDescription>
+                                <AlertDialogDescription>
+                                  {t(`${KEY}.rollbackChangeControl`)}
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>
+                                  {t("shell.cancel")}
+                                </AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => void rollback(row)}
+                                >
+                                  {t(`${KEY}.rollback`)}
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        ) : null}
                       </TableCell>
                     </TableRow>
                     {expanded ? (

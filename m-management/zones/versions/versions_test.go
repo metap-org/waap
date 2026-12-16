@@ -1,14 +1,12 @@
 package versions_test
 
 import (
-	"encoding/json"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/action/actiontest"
-	"github.com/metap-org/metap/pkg/kit/errcode"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/zones/versions"
 	"github.com/metap-org/waap/model"
@@ -41,94 +39,71 @@ func newFixture() *fixture {
 	return f
 }
 
-// stored is the zone's versions, oldest first.
-func (f *fixture) stored(t *testing.T) []action.Record {
-	sort := model.FieldVersion
-	page, err := f.records.List(t.Context(), model.PolicyVersions, listSorted(sort), f.who)
-	require.NoError(t, err)
-	return page.Data
+// published stores a config version of the fixture's zone with one rule named name.
+func (f *fixture) published(number int, at time.Time, name string) {
+	f.records.Store(model.ConfigVersions, uuid.New(), map[string]any{
+		model.FieldZoneID:      f.zone.String(),
+		model.FieldVersion:     number,
+		model.FieldPublishedAt: at.UTC().Format(time.RFC3339),
+		model.FieldSources: map[string]any{
+			"firewallRules": []map[string]any{
+				{"id": f.rule.String(), "data": map[string]any{"name": name}},
+			},
+		},
+	})
 }
 
-func text(raw json.RawMessage) string {
-	var s string
-	_ = json.Unmarshal(raw, &s)
-	return s
+func TestTheZoneAsItStandsAndAsItWas(t *testing.T) {
+	f := newFixture()
+	now := time.Now()
+	f.published(1, now.Add(-100*time.Hour), "too old")
+	f.published(2, now.Add(-2*time.Hour), "earlier")
+	f.published(3, now.Add(-time.Hour), "later")
+
+	current, err := f.Current(t.Context(), f.zone, f.who)
+	require.NoError(t, err)
+	require.Len(t, current[model.FirewallRules], 1)
+
+	since, err := f.Since(t.Context(), f.zone, now.Add(-72*time.Hour), f.who)
+	require.NoError(t, err)
+	require.Len(t, since, 2, "newest first, back to the cut-off")
+	assert.JSONEq(t, `"later"`, string(since[0][model.FirewallRules][0].Data["name"]))
+	assert.JSONEq(t, `"earlier"`, string(since[1][model.FirewallRules][0].Data["name"]))
 }
 
-func TestHistoryKeepsABaselineThenEachChange(t *testing.T) {
-	f, ctx := newFixture(), t.Context()
-	f.Baseline(ctx, f.zone, f.who)
-	f.Baseline(ctx, f.zone, f.who) // only once
-	f.Changed(ctx, f.zone, f.who, "Updated", model.FirewallRules)
-	assert.Len(t, f.stored(t), 1, "nothing changed, so no new version")
-
-	f.records.Store(model.IPAccessLists, uuid.New(), map[string]any{"zoneId": f.zone.String()})
-	f.Changed(ctx, f.zone, f.who, "Created", model.IPAccessLists)
-	f.records.Store(model.DdosPolicies, uuid.New(), map[string]any{"zoneId": f.zone.String()})
-	f.Changed(ctx, f.zone, f.who, "Created", model.DdosPolicies)
-	f.records.Store(
-		model.FirewallRules,
-		f.rule,
-		map[string]any{"zoneId": f.zone.String(), "name": "two"},
-	)
-	f.Changed(ctx, f.zone, f.who, "Updated", model.FirewallRules)
-	f.Changed(ctx, uuid.Nil, f.who, "Updated", model.FirewallRules) // global rules have no history
-	f.Changed(versions.WithoutVersions(ctx), f.zone, f.who, "Updated", "x")
-
-	rows := f.stored(t)
-	require.Len(t, rows, 4)
-	assert.Equal(t, "Created IP access list entry", text(rows[1].Data[model.FieldSummary]))
-	assert.Equal(t, "Created DDoS policy", text(rows[2].Data[model.FieldSummary]))
-	assert.Equal(t, "Updated firewall rule", text(rows[3].Data[model.FieldSummary]))
-	assert.Equal(t, "acc", text(rows[3].Data[model.FieldAccountID]))
-
-	current, err := f.Current(ctx, f.zone, f.who)
-	require.NoError(t, err)
-	assert.Len(t, current[model.FirewallRules], 1)
-	since, err := f.Since(ctx, f.zone, time.Now().Add(-time.Hour), f.who)
-	require.NoError(t, err)
-	assert.Len(t, since, 4)
-	since, err = f.Since(ctx, f.zone, time.Now().Add(time.Hour), f.who)
-	require.NoError(t, err)
-	assert.Empty(t, since)
-}
-
-// History is a record of the past, never a reason to refuse the write it follows.
-func TestHistoryFailuresDoNotStopTheCaller(t *testing.T) {
-	for _, breakIt := range []func(*fixture){
-		func(f *fixture) { f.records.FailReads("list", model.PolicyVersions) },
-		func(f *fixture) { f.records.FailReads("list", model.FirewallRules) },
-		func(f *fixture) { f.records.FailWrites(model.PolicyVersions) },
-	} {
-		f := newFixture()
-		breakIt(f)
-		f.Baseline(t.Context(), f.zone, f.who)
-		f.Changed(t.Context(), f.zone, f.who, "Updated", model.FirewallRules)
-		assert.Empty(t, f.records.Log())
+func TestTheHistoryGoesThroughEveryPage(t *testing.T) {
+	f := newFixture()
+	now := time.Now()
+	for n := range versions.SnapshotPage + 2 {
+		f.published(n+1, now.Add(-time.Duration(n)*time.Minute), "r")
 	}
+	since, err := f.Since(t.Context(), f.zone, now.Add(-time.Hour*24), f.who)
+	require.NoError(t, err)
+	assert.Len(t, since, versions.SnapshotPage+2)
 }
 
-// Two writers racing for one number: the unique index refuses one, which takes the next.
-func TestRecordVersionRetriesATakenNumber(t *testing.T) {
-	taken := action.NewError(409, errcode.UniqueViolation, "")
-	for failures, wantErr := range map[int]bool{1: false, 99: true} {
-		f, left := newFixture(), failures
-		f.records.FailWrite = func(actiontest.Write) error {
-			if left > 0 {
-				left--
-				return taken
-			}
-			return nil
+func TestAHistoryThatCannotBeRead(t *testing.T) {
+	f := newFixture()
+	f.records.Store(model.ConfigVersions, uuid.New(), map[string]any{
+		model.FieldZoneID: f.zone.String(),
+	})
+	f.records.Stored[lastConfigVersion(f)].Data[model.FieldSources] = []byte("{")
+	_, err := f.Since(t.Context(), f.zone, time.Now().Add(-time.Hour), f.who)
+	assert.Error(t, err, "a snapshot that is not JSON")
+
+	f = newFixture()
+	f.records.FailReads("list", model.ConfigVersions)
+	_, err = f.Since(t.Context(), f.zone, time.Now(), f.who)
+	assert.Error(t, err)
+}
+
+func lastConfigVersion(f *fixture) uuid.UUID {
+	for id, r := range f.records.Stored {
+		if r.Entity == model.ConfigVersions {
+			return id
 		}
-		_, err := versions.RecordVersion(
-			t.Context(),
-			f.records,
-			f.zone,
-			f.who,
-			versions.Published("s", "req", "boss"),
-		)
-		assert.Equal(t, wantErr, err != nil)
 	}
+	return uuid.Nil
 }
 
 func TestZoneStateIsReadPageByPage(t *testing.T) {
@@ -143,6 +118,10 @@ func TestZoneStateIsReadPageByPage(t *testing.T) {
 	hash, err := versions.Hash(snap)
 	require.NoError(t, err)
 	assert.NotEmpty(t, hash)
+
+	f.records.FailReads("list", model.DdosPolicies)
+	_, err = f.Current(t.Context(), f.zone, f.who)
+	assert.Error(t, err)
 }
 
 func TestSmallHelpers(t *testing.T) {
@@ -154,36 +133,31 @@ func TestSmallHelpers(t *testing.T) {
 	assert.False(t, who.IsAdmin(), "the caller's own context is untouched")
 }
 
-// A stored value that is not JSON cannot be put in a version.
-func TestAnUnreadableValueStopsTheVersion(t *testing.T) {
+func TestSyncHasConfig(t *testing.T) {
 	f := newFixture()
-	f.records.Stored[f.rule].Data["name"] = []byte("{")
-	_, err := versions.RecordVersion(t.Context(), f.records, f.zone, f.who, versions.Note{})
-	assert.Error(t, err)
-	snap, _, err := versions.ReadZoneState(t.Context(), f.records, f.zone, f.who)
-	require.NoError(t, err)
-	_, err = versions.Hash(snap)
-	assert.Error(t, err)
-}
-
-func TestRecordVersionReportsWhatItCannotRead(t *testing.T) {
-	f := newFixture()
-	f.records.FailReads("list", model.PolicyVersions)
-	_, err := versions.RecordVersion(t.Context(), f.records, f.zone, f.who, versions.Note{})
-	assert.ErrorIs(t, err, actiontest.ErrDown)
-	_, err = f.Since(t.Context(), f.zone, time.Time{}, f.who)
-	assert.ErrorIs(t, err, actiontest.ErrDown)
-}
-
-// An entity without a label of its own is named as it is.
-func TestChangeSummaryNamesUnknownEntities(t *testing.T) {
-	f := newFixture()
-	f.Changed(t.Context(), f.zone, f.who, "Touched", "x.other")
-	assert.Equal(t, "Touched x.other", text(f.stored(t)[0].Data[model.FieldSummary]))
-}
-
-func TestNoBaselineForGlobalRules(t *testing.T) {
-	f := newFixture()
-	f.Baseline(t.Context(), uuid.Nil, f.who)
+	require.NoError(t, versions.SyncHasConfig(t.Context(), f.records, f.zone, f.who))
+	assert.Equal(t, true, f.records.Written(model.Zones)["hasConfig"])
+	f.records.Writes = nil
+	require.NoError(t, versions.SyncHasConfig(t.Context(), f.records, f.zone, f.who))
 	assert.Empty(t, f.records.Log())
+	f.records.FailReads("list", model.DdosPolicies)
+	assert.Error(t, versions.SyncHasConfig(t.Context(), f.records, f.zone, f.who))
+}
+
+func TestHelpersOnBadInput(t *testing.T) {
+	_, err := versions.Hash(versions.Snapshot{
+		"x": {{ID: "a", Data: action.Object{"v": []byte("{")}}},
+	})
+	assert.Error(t, err, "a value that is not JSON")
+	assert.Equal(t, uuid.Nil, versions.ZoneOfRule(action.Object{}))
+	id := uuid.New()
+	assert.Equal(
+		t,
+		id,
+		versions.ZoneOfRule(action.Object{model.FieldZoneID: []byte(`"` + id.String() + `"`)}),
+	)
+
+	f := newFixture()
+	delete(f.records.Stored, f.zone)
+	assert.Error(t, versions.SyncHasConfig(t.Context(), f.records, f.zone, f.who), "no zone")
 }

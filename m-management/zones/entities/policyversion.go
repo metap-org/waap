@@ -48,17 +48,8 @@ func PolicyVersionEntity() metadata.EntityDefinition {
 			DefaultSort: metadata.Ptr("-number"),
 			MaxLimit:    model.DefaultMaxListLimit,
 		}},
-		Actions: []metadata.EntityAction{
-			{
-				Name:        model.ActionRollback,
-				Label:       "Roll back to this version",
-				Description: "Restores the zone's rules, DDoS policies and IP lists to this version.",
-				Scope:       metadata.ActionScopeRecord,
-				Requires:    "read",
-			},
-		},
-		// Two edits at once must not both become "version 5": the writer that loses retries with the
-		// next number (versions.RecordVersion).
+		// Two edits at once must not both become "version 5". No longer written (D9): kept read-only
+		// as the history from before config versions.
 		UniqueConstraints: []metadata.EntityUniqueConstraint{
 			{Fields: []string{model.FieldZoneID, model.FieldVersion}},
 		},

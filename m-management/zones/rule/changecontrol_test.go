@@ -30,7 +30,6 @@ func TestUnderChangeControlRulesAreNotWrittenDirectly(t *testing.T) {
 // A change request being published writes what it was approved to write.
 func TestPublishingWritesUnderChangeControl(t *testing.T) {
 	f := newFixture(t)
-	f.recordsVersions()
 	ctx := guard.Publishing(t.Context())
 	_, err := f.Create(ctx, model.FirewallRules, nil, f.who, nil)
 	require.NoError(t, err)
@@ -52,7 +51,6 @@ func TestMovingChecksBothZones(t *testing.T) {
 func TestATemporaryRuleMayBeLifted(t *testing.T) {
 	f := newFixture(t)
 	f.mode(model.ChangeControlReview)
-	f.recordsVersions()
 	f.records.Store(
 		model.FirewallRules,
 		f.rule,
@@ -82,7 +80,6 @@ func TestEmergencyRules(t *testing.T) {
 			f.mode(model.ChangeControlReview)
 			f.history.EXPECT().Current(any1, any1, any1).Return(nil, nil).Maybe()
 			f.history.EXPECT().Since(any1, any1, any1, any1).Return(nil, nil).Maybe()
-			f.history.EXPECT().Changed(any1, any1, any1, any1, any1).Maybe()
 			tc.data["zoneId"] = f.zone.String()
 			assert.Equal(t, tc.status, f.create(t, tc.entity, tc.data))
 		})
@@ -114,7 +111,6 @@ func TestEmergencyRulesAreNotRenewed(t *testing.T) {
 			f.mode(model.ChangeControlReview)
 			f.history.EXPECT().Current(any1, any1, any1).Return(tc.current, tc.currentErr)
 			f.history.EXPECT().Since(any1, any1, any1, any1).Return(tc.recent, tc.recentErr).Maybe()
-			f.history.EXPECT().Changed(any1, any1, any1, any1, any1).Maybe()
 			data := map[string]any{"action": "block", "expiresAt": block["expiresAt"]}
 			if !tc.global {
 				data["zoneId"] = f.zone.String()

@@ -94,8 +94,16 @@ func TestTheSameContentIsNotANewVersion(t *testing.T) {
 	assert.Equal(t, first.ID, again.ID)
 	back := f.publish(t, 22)
 	assert.EqualValues(t, 2, num(t, back, model.FieldVersion))
-	assert.EqualValues(t, 3, num(t, f.publish(t, 11), model.FieldVersion),
-		"content seen before but not the newest is a new version (a rollback)")
+	rolledBack := f.publish(t, 11)
+	assert.EqualValues(t, 3, num(t, rolledBack, model.FieldVersion),
+		"content seen before but not the newest is a new version")
+	assert.EqualValues(
+		t,
+		1,
+		num(t, rolledBack, model.FieldRestoredFrom),
+		"and says which it brought back",
+	)
+	assert.NotContains(t, back.Data, model.FieldRestoredFrom, "new content restores nothing")
 }
 
 func TestOnlyTheNewestAreKept(t *testing.T) {

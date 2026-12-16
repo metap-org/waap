@@ -21,7 +21,7 @@ func TestWhoMayRunTheZoneActions(t *testing.T) {
 	}{
 		{model.Zones, describe(ZoneEntity().Actions)},
 		{model.Domains, describe(DomainEntity().Actions)},
-		{model.PolicyVersions, describe(PolicyVersionEntity().Actions)},
+		{model.ConfigVersions, describe(ConfigVersionEntity().Actions)},
 		{model.ChangeRequests, describe(ChangeRequestEntity().Actions)},
 	} {
 		for _, a := range def.actions {
@@ -38,8 +38,8 @@ waf.change_requests createGlobalChangeRequest read
 waf.change_requests reject read
 waf.change_requests revise read
 waf.change_requests submit read
+waf.config_versions rollback read
 waf.domains verifyDns update
-waf.policy_versions rollback read
 waf.zones applyPreset read
 waf.zones createChangeRequest read
 waf.zones disableUnderAttack read
