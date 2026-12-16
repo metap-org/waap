@@ -40,6 +40,10 @@ type Record struct {
 	ID     string
 	Status *string
 	Data   map[string]json.RawMessage
+	// Version is the record's lock version and All every field it has: what a config version's
+	// snapshot of its sources holds, so a rollback can restore the record as it was.
+	Version int32
+	All     map[string]json.RawMessage
 }
 
 func (r Record) Str(field string) (string, bool) {
@@ -94,9 +98,11 @@ func recordFrom(dto action.Record, fields []string, tenantID string) Record {
 		data["tenantId"], _ = json.Marshal(tenantID)
 	}
 	return Record{
-		ID:     dto.ID.String(),
-		Status: dto.Status,
-		Data:   data,
+		ID:      dto.ID.String(),
+		Status:  dto.Status,
+		Data:    data,
+		Version: dto.Version,
+		All:     dto.Data,
 	}
 }
 
@@ -286,6 +292,36 @@ func (d *Client) RecordFalsePositive(ctx context.Context, report FalsePositive) 
 	}
 	if _, err := d.records.Create(ctx, model.FalsePositives, data, nil, nil); err != nil {
 		return fmt.Errorf("recording a false positive report: %w", err)
+	}
+	return nil
+}
+
+// PublishedVersion is what the control plane published for one zone (waf.config_versions).
+type PublishedVersion struct {
+	ZoneID         string
+	ContentVersion int64
+	Sources        any
+	Compiled       any
+}
+
+// RecordVersion records a published version. Management numbers it, and records nothing when the
+// content is the zone's newest version already (zones/configversion).
+func (d *Client) RecordVersion(ctx context.Context, v PublishedVersion) error {
+	data := action.Object{}
+	for field, value := range map[string]any{
+		model.FieldZoneID:         v.ZoneID,
+		model.FieldContentVersion: v.ContentVersion,
+		model.FieldSources:        v.Sources,
+		model.FieldCompiled:       v.Compiled,
+	} {
+		raw, err := json.Marshal(value)
+		if err != nil {
+			return err
+		}
+		data[field] = raw
+	}
+	if _, err := d.records.Create(ctx, model.ConfigVersions, data, nil, nil); err != nil {
+		return fmt.Errorf("recording config version of zone %s: %w", v.ZoneID, err)
 	}
 	return nil
 }

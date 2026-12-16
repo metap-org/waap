@@ -43,6 +43,11 @@ type RuleSink interface {
 	Ping(ctx context.Context) error
 }
 
+// VersionSink records what was published for a zone (waf.config_versions).
+type VersionSink interface {
+	RecordVersion(ctx context.Context, version management.PublishedVersion) error
+}
+
 // ReportSink records a blocked visitor's report of a mistaken block (management, UC-61).
 type ReportSink interface {
 	RecordFalsePositive(ctx context.Context, report management.FalsePositive) error
@@ -51,6 +56,7 @@ type ReportSink interface {
 var (
 	_ ConfigSource = (*management.Client)(nil)
 	_ ReportSink   = (*management.Client)(nil)
+	_ VersionSink  = (*management.Client)(nil)
 	_ EventSink    = (*analytics.Client)(nil)
 	_ RuleSink     = (*distribute.Distributor)(nil)
 )

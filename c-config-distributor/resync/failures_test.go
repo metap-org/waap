@@ -54,7 +54,13 @@ func TestASweepStopsAtTheFirstFailure(t *testing.T) {
 		sink.EXPECT().Unpublish(mock.Anything, "gone.test").Return(at(8)).Maybe()
 		sink.EXPECT().BumpEpoch(mock.Anything).Return(1, at(9)).Maybe()
 
-		assert.ErrorIs(t, resync.RunOnce(context.Background(), src, sink), down, "step %d", failing)
+		assert.ErrorIs(
+			t,
+			resync.RunOnce(context.Background(), src, sink, nil),
+			down,
+			"step %d",
+			failing,
+		)
 	}
 }
 
@@ -67,7 +73,7 @@ func TestAZoneThatCannotBeNamedIsSkipped(t *testing.T) {
 	sink.EXPECT().PublishedHostnames(mock.Anything).Return(nil, nil)
 	sink.EXPECT().BumpEpoch(mock.Anything).Return(1, nil)
 
-	assert.NoError(t, resync.RunOnce(context.Background(), src, sink))
+	assert.NoError(t, resync.RunOnce(context.Background(), src, sink, nil))
 }
 
 func TestTheLoopKeepsSweepingAfterAFailureUntilShutdown(t *testing.T) {
@@ -78,7 +84,7 @@ func TestTheLoopKeepsSweepingAfterAFailureUntilShutdown(t *testing.T) {
 
 		go func() {
 			defer close(done)
-			resync.RunLoop(context.Background(), src, sink, time.Minute, stop)
+			resync.RunLoop(context.Background(), src, sink, nil, time.Minute, stop)
 		}()
 		time.Sleep(2*time.Minute + time.Second)
 		close(stop)

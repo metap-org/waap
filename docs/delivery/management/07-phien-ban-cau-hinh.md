@@ -1,6 +1,6 @@
 # Phiên bản cấu hình và rollback: thiết kế để duyệt (2026-12-16)
 
-Trạng thái: **bản đề xuất, chờ chủ dự án duyệt.** Chưa có mã nào theo bản này. Cách đọc giống [06-may-quet-thiet-ke](06-may-quet-thiet-ke.md):
+Trạng thái: **đã duyệt (2026-12-16): chủ dự án nhận cả sáu đề xuất ở mục 8.** Đang làm theo kế hoạch ở mục 7; tiến độ ở mục 10. Cách đọc giống [06-may-quet-thiet-ke](06-may-quet-thiet-ke.md):
 mục 3 là các quyết định đề xuất, mục 8 là các câu cần chủ dự án trả lời, mỗi câu có đề xuất ở đầu.
 
 ## 1. Bối cảnh
@@ -136,3 +136,20 @@ PR 1 đến 3 làm theo thứ tự. PR 4 làm độc lập, nhưng phải triể
   của nó.
 - **Rollback giữa lúc có thay đổi khác.** Rollback lập danh sách thao tác theo `version` của từng record. Record đã đổi thì lỗi version
   conflict, và người dùng phải lập lại rollback.
+
+## 10. Tiến độ
+
+- **PR 1, xong:**
+  - **Entity và migration:** `waf.config_versions` (migration `0005`).
+  - **Đánh số** (`m-management/zones/configversion`):
+    - khoá theo zone, unique `(zoneId, number)`;
+    - nội dung trùng bản mới nhất thì không ghi gì;
+    - lấy account của zone, giữ `CONFIG_VERSIONS_KEPT` bản (mặc định 100);
+    - sau khi ghi, client chỉ sửa được `rolledOutAt` và `nodes`.
+  - **Control** (`sync.Recorder`):
+    - ghi phiên bản sau mỗi lần `Publish`, kèm bản chụp nguồn (mọi trường của từng record, cùng lock version) và bản biên dịch;
+    - nhớ `contentVersion` đã ghi của từng zone, nên resync không gọi management;
+    - ghi thất bại thì thử lại ở lần phát hành kế của zone.
+  - **Quyền:** vai trò `control_plane` có thêm quyền ghi `waf.config_versions`.
+- PR 2 đến 5: chưa làm.
+

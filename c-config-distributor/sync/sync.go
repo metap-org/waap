@@ -38,6 +38,7 @@ func Zone(
 	distributor ports.RuleSink,
 	zoneID, tenantID string,
 	knownHostname *string,
+	recorder *Recorder,
 ) error {
 	zone, err := dp.Zone(ctx, zoneID)
 	if err != nil {
@@ -70,7 +71,7 @@ func Zone(
 	if err != nil {
 		return err
 	}
-	compiled, ok, err := Compile(ctx, dp, *zone, tenantID, global)
+	compiled, sources, ok, err := Compile(ctx, dp, *zone, tenantID, global)
 	if err != nil {
 		return err
 	}
@@ -87,7 +88,11 @@ func Zone(
 		}
 	}
 
-	return distributor.Publish(ctx, compiled)
+	if err := distributor.Publish(ctx, compiled); err != nil {
+		return err
+	}
+	recorder.Published(ctx, sources, compiled)
+	return nil
 }
 
 // Global is what applies to every zone: rules and IP access lists with no zoneId.
@@ -121,38 +126,37 @@ func Compile(
 	zone management.Record,
 	tenantID string,
 	global Global,
-) (compiled ruleset.CompiledZone, ok bool, err error) {
+) (compiled ruleset.CompiledZone, sources Sources, ok bool, err error) {
 	ddosPolicies, err := dp.DdosPoliciesFor(ctx, zone.ID)
 	if err != nil {
-		return compiled, false, err
+		return compiled, sources, false, err
 	}
 	rules, err := dp.RulesFor(ctx, zone.ID)
 	if err != nil {
-		return compiled, false, err
+		return compiled, sources, false, err
 	}
 	accessLists, err := dp.IPAccessListsFor(ctx, zone.ID)
 	if err != nil {
-		return compiled, false, err
+		return compiled, sources, false, err
 	}
 	compiled, ok = compile.CompileZone(
 		zone,
 		tenantID,
 		ddosPolicies,
-		append(rules, global.Rules...),
-		append(accessLists, global.AccessLists...),
+		append(append([]management.Record(nil), rules...), global.Rules...),
+		append(append([]management.Record(nil), accessLists...), global.AccessLists...),
 	)
-	return compiled, ok, nil
+	sources = Sources{
+		Zone:                sourceOf(zone),
+		DdosPolicies:        sourcesOf(ddosPolicies),
+		FirewallRules:       sourcesOf(rules),
+		IPAccessLists:       sourcesOf(accessLists),
+		GlobalFirewallRules: sourcesOf(global.Rules),
+		GlobalIPAccessLists: sourcesOf(global.AccessLists),
+	}
+	return compiled, sources, ok, nil
 }
 
-// ZoneIDFromEvent resolves which zone a change event is about. A waf.zones event names the zone
-// directly; a policy/rule/access-list event names its own record, whose zoneId is the zone to
-// recompile. Returns ("", false) for a waf.firewall_rules or waf.ip_access_lists event whose
-// zoneId is JSON null too — a global ("global") create/update/delete has no single zone to
-// resolve to, so the caller falls through to its existing "let the next resync pick it up" path
-// for exactly the same reason it does for a delete event. This is an accepted v1 trade-off, not
-// an oversight: a global change takes effect within one resync interval instead of
-// immediately, rather than building a "fan this event out to every zone in the tenant" path for
-// the incremental route.
 func ZoneIDFromEvent(entity string, payload json.RawMessage) (string, bool) {
 	var envelope struct {
 		RecordID *string                    `json:"recordId"`

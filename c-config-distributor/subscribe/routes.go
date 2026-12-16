@@ -12,6 +12,7 @@ import (
 	"github.com/metap-org/metap/pkg/messaging/eventbus"
 	"github.com/metap-org/metap/pkg/messaging/events"
 	"github.com/metap-org/waap/c-config-distributor/ports"
+	"github.com/metap-org/waap/c-config-distributor/sync"
 	"github.com/metap-org/waap/model"
 )
 
@@ -33,10 +34,12 @@ func Run(
 	amqpURL, queue string,
 	source ports.ConfigSource,
 	sink ports.RuleSink,
+	versions *sync.Recorder,
 ) error {
 	h := handler{
-		source: source,
-		sink:   sink,
+		source:   source,
+		sink:     sink,
+		versions: versions,
 	}
 	return eventbus.RunResilientConsumer(ctx, queue, events.RecordPattern("waf.*", ""), nil,
 		func() (eventbus.EventBus, error) { return eventbus.ConnectRabbitEventBus(amqpURL) },

@@ -1,4 +1,4 @@
-// Layer: APP · routes. Every endpoint of waf.policy_versions.
+// Layer: APP · routes. Every endpoint of waf.policy_versions and waf.config_versions.
 
 package rollback
 
@@ -21,6 +21,8 @@ func Routes(r *web.Router, state *web.State) {
 func Mount(r *web.Router, state *web.State, restore API) {
 	authed := web.Authenticated(r, state)
 	web.RecordRoutes(authed, state, model.PolicyVersions)
+	// What the control plane published to the edge (zones/configversion numbers and keeps them).
+	web.RecordRoutes(authed, state, model.ConfigVersions)
 	// Restore the zone's policy to this version.
 	authed.Group(web.CanRunAction(state, model.PolicyVersions, model.ActionRollback)).
 		Post("/api/waf.policy_versions/{id}/actions/rollback", web.RecordAction(restore.Rollback))

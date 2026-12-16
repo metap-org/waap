@@ -59,6 +59,7 @@ func TestRunEndsWithItsContext(t *testing.T) {
 		"q",
 		portsmock.NewConfigSource(t),
 		portsmock.NewRuleSink(t),
+		nil,
 	)
 
 	assert.NoError(t, err)

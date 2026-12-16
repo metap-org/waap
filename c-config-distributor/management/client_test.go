@@ -164,3 +164,28 @@ func TestAReportBecomesAFalsePositiveRecord(t *testing.T) {
 		a.client(t).RecordFalsePositive(context.Background(), management.FalsePositive{}),
 	)
 }
+
+func TestAPublishedVersionIsSentToManagement(t *testing.T) {
+	var body string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		body = r.URL.Path + " " + string(b)
+		_, _ = w.Write([]byte(`{"data":{"id":"` + ruleID + `","data":{}}}`))
+	}))
+	t.Cleanup(server.Close)
+	c := management.New(server.URL, httpx.NewStaticServiceTokenSource("h.e30.s"))
+	require.NoError(t, c.RecordVersion(context.Background(), management.PublishedVersion{
+		ZoneID:         zoneID,
+		ContentVersion: 42,
+		Sources:        map[string]any{"zone": "z"},
+		Compiled:       map[string]any{"hostname": "a.test"},
+	}))
+	assert.Contains(t, body, "/api/waf.config_versions ")
+	assert.Contains(t, body, `"contentVersion":42`)
+
+	assert.Error(t, c.RecordVersion(context.Background(), management.PublishedVersion{
+		Sources: func() {},
+	}), "a snapshot that is not JSON")
+	a := &api{status: http.StatusForbidden}
+	assert.Error(t, a.client(t).RecordVersion(context.Background(), management.PublishedVersion{}))
+}
