@@ -43,6 +43,11 @@ func RefuseOwnershipClaims(entity string, data action.Object) (action.Object, er
 		string(bytes.TrimSpace(raw)) != "null" {
 		return nil, refuse(map[string][]string{model.FieldUnderAttackUntil: {msgUnderAttack}})
 	}
+	if entity == model.Zones {
+		if err := RefuseOriginKeys(data, true); err != nil {
+			return nil, err
+		}
+	}
 	data = jx.Clone(data)
 	if entity == model.Domains {
 		// The server picks the token: one chosen by the client could name a TXT value that is
@@ -68,6 +73,8 @@ var protectedFields = map[string][]string{
 		model.FieldHostname,
 		model.FieldHasConfig,
 		model.FieldUnderAttackUntil,
+		model.FieldOriginKeyAHint,
+		model.FieldOriginKeyBHint,
 	},
 }
 
@@ -116,6 +123,8 @@ func CheckOwnership(
 			fieldErrors[field] = []string{msgComputed}
 		case model.FieldUnderAttackUntil:
 			fieldErrors[field] = []string{msgUnderAttack}
+		case model.FieldOriginKeyAHint, model.FieldOriginKeyBHint:
+			fieldErrors[field] = []string{msgOriginKey}
 		case model.FieldHostname:
 			// A zone may be renamed, but only to a name its own domain's proof covers.
 			before, _ := jx.AsString(stored[field])

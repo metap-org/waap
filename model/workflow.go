@@ -119,3 +119,14 @@ const (
 	AlertKindEvents         = "events"
 	AlertKindRolloutStalled = "rolloutStalled"
 )
+
+// The origin key slots of a zone (waf.zones.originKeySlot): the edge sends the key in the named
+// slot; no slot, no lock (ADR-0051).
+const (
+	OriginKeySlotA = "a"
+	OriginKeySlotB = "b"
+)
+
+// RoleControlPlane is the user c-config-distributor logs in as. It is the only role that reads a
+// zone's origin keys (ADR-0051).
+const RoleControlPlane = "control_plane"

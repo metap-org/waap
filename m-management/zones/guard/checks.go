@@ -40,7 +40,13 @@ func (c ZoneChecks) CheckChange(
 	data action.Object,
 	who *permission.RequestContext,
 ) error {
+	if err := RefuseOriginKeys(data, false); err != nil {
+		return err
+	}
 	if err := CheckOwnership(ctx, c.Records, model.Zones, id, data, who); err != nil {
+		return err
+	}
+	if err := CheckOriginKeySlot(ctx, c.Records, id, data, who); err != nil {
 		return err
 	}
 	return CheckTrafficSettings(ctx, c.Records, id, data, who)

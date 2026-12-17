@@ -106,6 +106,11 @@ type API interface {
 		who *permission.RequestContext,
 		id uuid.UUID,
 	) (UnderAttackView, error)
+	NewOriginKey(
+		ctx context.Context,
+		who *permission.RequestContext,
+		id uuid.UUID,
+	) (OriginKeyView, error)
 	ExportData(ctx context.Context, who *permission.RequestContext) (policy.ExportDocument, error)
 	ResolveHostname(
 		ctx context.Context,

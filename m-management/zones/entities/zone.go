@@ -87,6 +87,27 @@ func ZoneEntity() metadata.EntityDefinition {
 				"Under Attack Until",
 				metadata.KindDatetime,
 			),
+			// The origin lock (ADR-0051). The keys are read by the control plane only
+			// (guard.HideOriginKeys) and written by newOriginKey only; the slot the edge sends is a
+			// traffic setting, so a change to it goes through change control.
+			metadata.NewField(model.FieldOriginKeyA, "Origin key A", metadata.KindString),
+			metadata.NewField(model.FieldOriginKeyB, "Origin key B", metadata.KindString),
+			metadata.NewField(
+				model.FieldOriginKeyAHint,
+				"Origin key A (last 4)",
+				metadata.KindString,
+			),
+			metadata.NewField(
+				model.FieldOriginKeyBHint,
+				"Origin key B (last 4)",
+				metadata.KindString,
+			),
+			metadata.EnumField(
+				model.FieldOriginKeySlot,
+				"Origin key in use",
+				model.OriginKeySlotA,
+				model.OriginKeySlotB,
+			),
 			metadata.NewField(model.FieldHasConfig, "Has Config", metadata.KindBoolean),
 			metadata.RefField(model.FieldDomainID, "Domain", model.Domains, "apexDomain").
 				Require().
@@ -186,8 +207,21 @@ func ZoneEntity() metadata.EntityDefinition {
 		},
 		// A role held only inside an account reaches the zones of that account.
 		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
-		Audit:  &metadata.EntityAuditConfig{Enabled: true},
+		// The origin keys never enter the audit trail, only their hints.
+		Audit: &metadata.EntityAuditConfig{
+			Enabled:        true,
+			RedactedFields: []string{model.FieldOriginKeyA, model.FieldOriginKeyB},
+		},
 		Actions: []metadata.EntityAction{
+			// Writes a new origin key into the slot the edge does not send, and shows it once.
+			// Nothing reaches the edge until the slot is switched (a traffic setting).
+			{
+				Name:        model.ActionNewOriginKey,
+				Label:       "New origin key",
+				Description: "Makes a new origin lock key in the unused slot and shows it once.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "update",
+			},
 			// Who may draft a change is decided by the operations in it: the handler refuses a caller
 			// who may not make those writes.
 			{

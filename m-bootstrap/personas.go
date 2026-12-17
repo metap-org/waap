@@ -25,7 +25,7 @@ const (
 	RoleScanner = "scanner"
 	// RoleControlPlane is the user c-config-distributor logs in as: it reads what it compiles for the
 	// edge and records the reports blocked visitors send from the block page.
-	RoleControlPlane = "control_plane"
+	RoleControlPlane = model.RoleControlPlane
 )
 
 func init() {

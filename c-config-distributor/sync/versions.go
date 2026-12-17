@@ -4,12 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"maps"
 	stdsync "sync"
 
 	"github.com/metap-org/metap/pkg/kit/standard"
 	"github.com/metap-org/waap/c-config-distributor/management"
 	"github.com/metap-org/waap/c-config-distributor/ports"
 	"github.com/metap-org/waap/c-config-distributor/ruleset"
+	"github.com/metap-org/waap/model"
 )
 
 // Sources is everything a zone's rule-set was compiled from, each record with its id, lock version
@@ -31,10 +33,23 @@ type SourceRecord struct {
 	Data    map[string]json.RawMessage `json:"data"`
 }
 
+// secretFields are kept out of a config version: everyone who may read the zone reads its versions
+// (the origin lock keys, ADR-0051).
+var secretFields = []string{model.FieldOriginKeyA, model.FieldOriginKeyB}
+
 func sourceOf(r management.Record) SourceRecord {
 	data := r.All
 	if data == nil {
 		data = r.Data
+	}
+	for _, field := range secretFields {
+		if _, ok := data[field]; ok {
+			data = maps.Clone(data)
+			for _, f := range secretFields {
+				delete(data, f)
+			}
+			break
+		}
 	}
 	return SourceRecord{
 		ID:      r.ID,
@@ -81,6 +96,8 @@ func (r *Recorder) Published(
 	}
 	version := ruleset.ContentVersion(compiled)
 	compiled.ConfigVersion = version
+	// The key the edge sends is not kept in the version: its hint on the zone says which it was.
+	compiled.OriginAuth = ""
 	r.mu.Lock()
 	seen := r.last[compiled.ZoneID] == version
 	r.mu.Unlock()

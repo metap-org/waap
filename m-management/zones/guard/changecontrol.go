@@ -126,6 +126,8 @@ type changeControlGuard struct{ action.Backend } // reads pass through
 var ZoneTrafficSettings = []string{
 	model.FieldProtectionMode, model.FieldOriginAddress, model.FieldOriginProtocol,
 	model.FieldOriginPort, model.FieldOriginHostHeader,
+	// Which origin key the edge sends (ADR-0051): switching it can lock the edge out of the origin.
+	model.FieldOriginKeySlot,
 }
 
 // changedSettings lists the traffic settings data would set to something else than current has.

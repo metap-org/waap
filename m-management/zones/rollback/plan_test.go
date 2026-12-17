@@ -157,3 +157,20 @@ func TestARecordCreatedAgainStandsForTheOneItRestored(t *testing.T) {
 	assert.Len(t, plan.Operations, 1, "the second one is created")
 	assert.Equal(t, changes.OpCreate, plan.Operations[0].Op)
 }
+
+// The origin key in use is never rolled back: the slot may hold another key by now (ADR-0051).
+func TestARollbackLeavesTheOriginKeyInUse(t *testing.T) {
+	target := rollback.Sources{
+		Zone: &rollback.Source{ID: "z1", Data: obj(map[string]any{
+			model.FieldProtectionMode: "monitor",
+		})},
+	}
+	zone := obj(map[string]any{
+		model.FieldProtectionMode: "monitor",
+		model.FieldOriginKeySlot:  "b",
+	})
+
+	plan := rollback.PlanRollback(target, versions.Snapshot{}, zone, now)
+
+	assert.Empty(t, plan.Operations)
+}

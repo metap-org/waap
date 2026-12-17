@@ -135,6 +135,10 @@ var (
 		model.FieldProtectionMode,
 		model.FieldConfigVersion,
 		model.FieldUnderAttackUntil,
+		// The origin lock (ADR-0051): readable by this process's role only.
+		model.FieldOriginKeySlot,
+		model.FieldOriginKeyA,
+		model.FieldOriginKeyB,
 	}
 	ddosFields = []string{
 		model.FieldEnabled,

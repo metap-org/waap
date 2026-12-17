@@ -559,6 +559,7 @@ func CompileZone(
 
 	return ruleset.CompiledZone{
 		UnderAttackUntil: underAttackUntil(zone, hostname, time.Now()),
+		OriginAuth:       originAuth(zone),
 
 		SchemaVersion:  ruleset.RulesetSchemaVersion,
 		ZoneID:         zone.ID,
@@ -572,6 +573,22 @@ func CompileZone(
 		Rules:          compiled,
 		CompiledAt:     standard.NowRFC3339(),
 	}, true
+}
+
+// originAuth is the origin lock key the zone's slot names (ADR-0051), "" when it names none or the
+// slot is empty (management refuses switching to an empty slot, so that is only a zone without a
+// lock).
+func originAuth(zone management.Record) string {
+	slot, _ := zone.Str(model.FieldOriginKeySlot)
+	field := map[string]string{
+		model.OriginKeySlotA: model.FieldOriginKeyA,
+		model.OriginKeySlotB: model.FieldOriginKeyB,
+	}[slot]
+	if field == "" {
+		return ""
+	}
+	key, _ := zone.Str(field)
+	return key
 }
 
 // underAttackUntil is when the zone's Under Attack mode ends, or nil when it is off or already over.

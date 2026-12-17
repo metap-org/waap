@@ -43,6 +43,7 @@ const (
 	ActionSyncConfigState    = "syncConfigState" // zones
 	ActionEnableUnderAttack  = "enableUnderAttack"
 	ActionDisableUnderAttack = "disableUnderAttack"
+	ActionNewOriginKey       = "newOriginKey"
 	ActionRollback           = "rollback"                  // policy_versions
 	ActionCreateChange       = "createChangeRequest"       // zones: draft a change to the zone's policy
 	ActionCreateGlobalChange = "createGlobalChangeRequest" // change_requests (entity scope): draft a change to the global records

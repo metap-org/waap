@@ -105,3 +105,47 @@ func TestAFailedPublishRecordsNoVersion(t *testing.T) {
 		sync.NewRecorder(versions))
 	assert.ErrorIs(t, err, down)
 }
+
+// The edge gets the zone's origin key; the config version keeps neither the key nor the slots'
+// keys among the zone's sources (ADR-0051).
+func TestAnOriginKeyReachesTheEdgeButNotTheVersion(t *testing.T) {
+	src := portsmock.NewConfigSource(t)
+	z := record("z1", map[string]any{
+		"status":        "active",
+		"hostname":      "a.test",
+		"originKeySlot": "a",
+		"originKeyA":    "secret-a",
+	})
+	z.All = map[string]json.RawMessage{
+		"hostname":      json.RawMessage(`"a.test"`),
+		"originKeyA":    json.RawMessage(`"secret-a"`),
+		"originKeyB":    json.RawMessage(`"secret-b"`),
+		"originKeySlot": json.RawMessage(`"a"`),
+	}
+	src.EXPECT().Zone(mock.Anything, "z1").Return(&z, nil)
+	src.EXPECT().GlobalRulesFor(mock.Anything).Return(nil, nil)
+	src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, nil)
+	src.EXPECT().DdosPoliciesFor(mock.Anything, "z1").Return(nil, nil)
+	src.EXPECT().RulesFor(mock.Anything, "z1").Return(nil, nil)
+	src.EXPECT().IPAccessListsFor(mock.Anything, "z1").Return(nil, nil)
+	sink, versions := portsmock.NewRuleSink(t), portsmock.NewVersionSink(t)
+	var published ruleset.CompiledZone
+	sink.EXPECT().Publish(mock.Anything, mock.Anything).
+		Run(func(_ context.Context, z ruleset.CompiledZone) { published = z }).
+		Return(nil)
+	var got management.PublishedVersion
+	versions.EXPECT().RecordVersion(mock.Anything, mock.Anything).
+		Run(func(_ context.Context, v management.PublishedVersion) { got = v }).
+		Return(nil)
+
+	require.NoError(t, sync.Zone(context.Background(), src, sink, "z1", "t1", nil,
+		sync.NewRecorder(versions)))
+
+	assert.Equal(t, "secret-a", published.OriginAuth)
+	assert.Empty(t, got.Compiled.(ruleset.CompiledZone).OriginAuth)
+	zone := got.Sources.(sync.Sources).Zone.Data
+	assert.NotContains(t, zone, "originKeyA")
+	assert.NotContains(t, zone, "originKeyB")
+	assert.Contains(t, zone, "originKeySlot")
+	assert.Contains(t, z.All, "originKeyA", "the record read is not changed")
+}

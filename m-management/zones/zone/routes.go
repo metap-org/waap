@@ -35,8 +35,9 @@ func Routes(
 			Editors: RuleEditors{Permissions: state.Permissions},
 			Sink:    state.Sink(),
 			Net:     cfg,
+			// The export hands records to whoever may read them: without the origin keys.
 			Reports: policy.Reports{
-				Records: records,
+				Records: guard.HideOriginKeys{Backend: records},
 				Plans:   lookup,
 			},
 			Presets: presets.Applier{
@@ -78,6 +79,9 @@ func Mount(r *web.Router, state *web.State, zones API) {
 	may(
 		model.ActionDisableUnderAttack,
 	).Post("/api/waf.zones/{id}/actions/disableUnderAttack", web.RecordAction(zones.DisableUnderAttack))
+	may(
+		model.ActionNewOriginKey,
+	).Post("/api/waf.zones/{id}/actions/newOriginKey", web.RecordAction(zones.NewOriginKey))
 
 	// Actions on zones as a whole.
 	may(
