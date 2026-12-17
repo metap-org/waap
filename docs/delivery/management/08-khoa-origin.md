@@ -1,4 +1,7 @@
-# Khoá origin: thiết kế để duyệt (2026-12-17)
+# Khoá origin: thiết kế (2026-12-17)
+
+**Trạng thái: đã chốt 2026-12-17** — chủ dự án giao tự chọn; Q1 đến Q5 theo đề xuất, ghi ở
+[ADR-0051](../../architecture/09-adr/0051-origin-lockdown-by-secret-header.md).
 
 Use case: UC-30 (khoá origin), UC-31 (hoàn tất onboarding). Đặc tả: OB11, OB12 trong
 [01-onboarding](../../requirements/03-business-analysis/01-onboarding.md), F2.2.6 (`origin_exposure`), F3.9.2.
@@ -73,7 +76,7 @@ onboarding: DNS không còn trỏ origin + locked/skipped -> hoàn tất
 4. **Portal:** bước "Khoá origin" trong onboarding và tab Tổng quan (hướng dẫn hai cách, cấu hình mẫu, kết quả kiểm), điều kiện
    hoàn tất onboarding (D8).
 
-## 8. Câu hỏi cho chủ dự án
+## 8. Câu hỏi đã chốt (đều theo đề xuất)
 
 - **Q1.** Khoá bằng header bí mật là cách chính, dải IP là cách phụ, để mTLS sau (D1)? **Đề xuất: có.**
 - **Q2.** Bí mật hiện một lần, lưu trên zone và chỉ `control_plane` đọc được, kể cả admin không đọc lại được (D2, D3)? **Đề xuất:

@@ -55,5 +55,6 @@ cân nhắc. Quyết định bị thay thế giữ lại với trạng thái "B�
 | [0048](0048-node-baseline-and-hardening-profiles.md) | Chuẩn node chung: Ubuntu 24.04 LTS, role Ansible `baseline` cộng 7 hồ sơ theo vai trò, hardening CIS kiểm được | **Đề xuất, chờ chọn** |
 | [0049](0049-gitops-and-devsecops-per-plane.md) | GitOps (Argo CD, repo triển khai riêng) và DevSecOps từng plane: quét secret, license, SBOM, quét và ký image, kiểm chính sách; OpenTofu thay Terraform | **Đề xuất, chờ chọn** |
 | [0050](0050-secret-management-and-rotation.md) | OpenBao là secret manager duy nhất, secret động ngắn hạn, bảng xoay theo 12 loại, unseal Shamir ở lab | **Đề xuất, chờ chọn** |
+| [0051](0051-origin-lockdown-by-secret-header.md) | Khoá origin bằng header bí mật theo zone (`X-Waf-Origin-Auth`, chỉ control plane đọc được bí mật), dải IP edge là cách phụ, mTLS để sau; onboarding hoàn tất khi đã khoá hoặc ghi nhận bỏ qua | Chấp nhận |
 
 Quyết định đang chờ: xem [11. Risks and Technical Debt](../11-risks/00-index.md#113-quyết-định-còn-mở).
