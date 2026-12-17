@@ -81,7 +81,48 @@ export type ZoneData = {
   accountId?: string;
   /** Under Attack mode is on until this time; written only by its two actions. */
   underAttackUntil?: string | null;
+  /** Origin lock (ADR-0051). The keys themselves never reach the portal, only their last 4
+   *  characters; the slot is which key the edge sends (a traffic setting, under change control). */
+  originKeySlot?: OriginKeySlot | null;
+  originKeyAHint?: string | null;
+  originKeyBHint?: string | null;
+  originLock?: OriginLockState | null;
+  originLockCheckedAt?: string | null;
+  originLockNote?: string | null;
 };
+
+export type OriginKeySlot = "a" | "b";
+export type OriginLockState = "exposed" | "locked" | "edgeRefused" | "skipped";
+
+/** A new origin key, shown this once. */
+export type OriginKeyView = {
+  key: string;
+  hint: string;
+  slot: OriginKeySlot;
+  active: OriginKeySlot | "";
+};
+
+export type OriginLockView = {
+  state: OriginLockState;
+  withoutKey?: Record<string, unknown>;
+  withKey?: Record<string, unknown>;
+};
+
+export type OriginLockGuide = {
+  header: string;
+  egressAddresses: string[];
+  egressChangedAt?: string;
+};
+
+/** Onboarding is done (UC-31) when the hostname routes through the edge and the origin is locked,
+ *  or a person recorded why it stays open. It never blocks protection. */
+export function onboardingDone(zone: Zone): boolean {
+  const lock = zone.data.originLock;
+  return (
+    zone.data.dnsRoutingStatus === "routed" &&
+    (lock === "locked" || lock === "skipped")
+  );
+}
 
 export type Zone = WafRecord<ZoneData>;
 
@@ -234,6 +275,38 @@ export type OriginTestResult = {
     error?: string;
   };
 };
+
+/** A new origin key in the slot the edge does not send; the answer is the only time it is shown. */
+export function newOriginKey(zoneId: string) {
+  return act<OriginKeyView>(ENTITIES.zones, "newOriginKey", { id: zoneId });
+}
+
+/** Asks the origin, from outside the edge, whether it still answers (UC-30). */
+export function checkOriginLock(zoneId: string) {
+  return act<OriginLockView>(ENTITIES.zones, "checkOriginLock", {
+    id: zoneId,
+  });
+}
+
+/** Records that the origin stays open, and why. */
+export function skipOriginLock(zoneId: string, note: string) {
+  return act<OriginLockView>(ENTITIES.zones, "skipOriginLock", {
+    id: zoneId,
+    input: { note },
+  });
+}
+
+/** The header the edge sends and the addresses it comes from, for the origin's settings. */
+export function useOriginLockGuide() {
+  const { status } = useAuth();
+  return useQuery({
+    queryKey: ["records", "origin-lock-guide"],
+    queryFn: () =>
+      invokeAction<OriginLockGuide>(ENTITIES.zones, "originLockGuide"),
+    enabled: status === "authenticated",
+    staleTime: 5 * 60 * 1000,
+  });
+}
 
 export function testOrigin(zoneId: string) {
   return act<OriginTestResult["data"]>(ENTITIES.zones, "testOrigin", {

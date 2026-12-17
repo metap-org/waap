@@ -318,6 +318,62 @@ export const wafEn = {
           "Global rules apply to every zone but belong to none, so they are not part of a version.",
       },
       overview: {
+        originLock: {
+          title: "Origin lock",
+          description:
+            "Only requests that come through the edge should reach your origin. The edge sends the zone's key in a header; the origin refuses requests without it.",
+          state: {
+            unchecked: "Not checked",
+            exposed: "Origin exposed",
+            locked: "Origin locked",
+            edgeRefused: "Origin refuses the edge too",
+            skipped: "Skipped",
+          },
+          edgeRefusedHelp:
+            "The origin refused the edge's key as well: visitors cannot reach the site. Put the key in use into the origin's settings, or switch the edge to the key the origin expects.",
+          keysTitle: "Keys (sent in {{header}})",
+          slot: "Key {{slot}}",
+          inUse: "in use",
+          switch: "Use this key",
+          switchTitle: "Send key …{{hint}}?",
+          switchConfirm:
+            "From the next publish the edge sends this key in {{header}}. Make sure the origin accepts it first, or the site goes down.",
+          remove: "Remove lock",
+          removeTitle: "Stop sending a key?",
+          removeConfirm:
+            "The edge stops sending the key. An origin that still requires it will refuse every visitor.",
+          newKey: "New key",
+          newKeyConfirm:
+            "A new key goes into the slot the edge does not use; it is shown once. Nothing changes at the edge until you switch to it.",
+          madeTitle: "New origin key",
+          madeOnce:
+            "Copy it now: it is not shown again. The portal keeps only its last 4 characters.",
+          madeNext:
+            'Next: make the origin accept this key (it may accept the old one too for now), then come back and choose "Use this key" on key {{slot}}.',
+          copy: "Copy",
+          copied: "Key copied",
+          done: "Done",
+          samples: "Refuse requests without the key, for example:",
+          check: "Check origin lock",
+          skip: "Skip",
+          skipTitle: "Leave the origin open?",
+          skipReason: "Why (shared hosting, no firewall access, …)",
+          adviceWhen:
+            "Lock the origin only once traffic straight to it has dropped to almost nothing: visitors still following the old DNS would be cut off.",
+          adviceOldAddress:
+            "The origin's old address may be visible in DNS history; consider moving the origin to a new address.",
+          addresses:
+            "Or allow only the edge's addresses (last changed {{date}}):",
+          toastSwitched: "The edge will send this key from the next publish",
+          toastRemoved: "The edge will stop sending a key",
+          toastSkipped: "Recorded: the origin stays open",
+          toastChecked: {
+            exposed: "The origin answers requests that skip the edge",
+            locked: "The origin is locked",
+            edgeRefused: "The origin refuses the edge too",
+            skipped: "Skipped",
+          },
+        },
         underAttack: {
           title: "Under Attack mode",
           description:
@@ -1014,7 +1070,12 @@ export const wafEn = {
           ok: "Traffic already points at the edge",
           todo: "Traffic does not point at the edge yet",
         },
+        originLock: {
+          ok: "Origin locked, or left open on purpose",
+          todo: "Origin not locked yet (set it up on the zone page once traffic goes through the edge)",
+        },
       },
+      finishSetup: "Finish setup",
       optional: "(advice)",
       goFix: "Fix",
       finishLater: "Finish later",
@@ -1461,6 +1522,62 @@ export const wafVi = {
           "Rule toàn cục áp dụng mọi zone nhưng không thuộc zone nào, nên không nằm trong phiên bản.",
       },
       overview: {
+        originLock: {
+          title: "Khoá origin",
+          description:
+            "Chỉ request đi qua edge mới nên tới được origin. Edge gửi khoá của zone trong một header; origin từ chối request không có khoá.",
+          state: {
+            unchecked: "Chưa kiểm",
+            exposed: "Origin còn lộ",
+            locked: "Origin đã khoá",
+            edgeRefused: "Origin từ chối cả edge",
+            skipped: "Bỏ qua",
+          },
+          edgeRefusedHelp:
+            "Origin từ chối cả khoá của edge: người truy cập không vào được website. Thêm khoá đang dùng vào cấu hình origin, hoặc chuyển edge sang khoá mà origin đang nhận.",
+          keysTitle: "Khoá (gửi trong {{header}})",
+          slot: "Khoá {{slot}}",
+          inUse: "đang dùng",
+          switch: "Dùng khoá này",
+          switchTitle: "Gửi khoá …{{hint}}?",
+          switchConfirm:
+            "Từ lần phát hành kế, edge gửi khoá này trong {{header}}. Hãy chắc origin đã nhận khoá này trước, nếu không website sẽ sập.",
+          remove: "Gỡ khoá",
+          removeTitle: "Ngừng gửi khoá?",
+          removeConfirm:
+            "Edge ngừng gửi khoá. Origin vẫn đòi khoá sẽ từ chối mọi người truy cập.",
+          newKey: "Tạo khoá mới",
+          newKeyConfirm:
+            "Khoá mới vào ô edge chưa dùng và chỉ hiện một lần. Edge không đổi gì cho tới khi bạn chuyển sang khoá đó.",
+          madeTitle: "Khoá origin mới",
+          madeOnce:
+            "Sao chép ngay: khoá không hiện lại. Portal chỉ giữ 4 ký tự cuối.",
+          madeNext:
+            'Tiếp theo: cho origin nhận khoá này (tạm thời có thể nhận cả khoá cũ), rồi quay lại chọn "Dùng khoá này" ở khoá {{slot}}.',
+          copy: "Sao chép",
+          copied: "Đã sao chép khoá",
+          done: "Xong",
+          samples: "Từ chối request không có khoá, ví dụ:",
+          check: "Kiểm khoá origin",
+          skip: "Bỏ qua",
+          skipTitle: "Để origin mở?",
+          skipReason: "Lý do (hosting dùng chung, không có quyền firewall, …)",
+          adviceWhen:
+            "Chỉ khoá origin khi traffic đi thẳng vào nó đã gần như hết: người còn theo DNS cũ sẽ bị cắt.",
+          adviceOldAddress:
+            "Địa chỉ cũ của origin có thể đã lộ qua lịch sử DNS; cân nhắc đổi origin sang địa chỉ mới.",
+          addresses:
+            "Hoặc chỉ cho phép địa chỉ của edge (đổi gần nhất {{date}}):",
+          toastSwitched: "Edge sẽ gửi khoá này từ lần phát hành kế",
+          toastRemoved: "Edge sẽ ngừng gửi khoá",
+          toastSkipped: "Đã ghi nhận: origin để mở",
+          toastChecked: {
+            exposed: "Origin trả lời cả request không qua edge",
+            locked: "Origin đã khoá",
+            edgeRefused: "Origin từ chối cả edge",
+            skipped: "Bỏ qua",
+          },
+        },
         underAttack: {
           title: "Chế độ Under Attack",
           description:
@@ -2150,7 +2267,12 @@ export const wafVi = {
           ok: "Traffic đã trỏ về edge",
           todo: "Traffic chưa trỏ về edge",
         },
+        originLock: {
+          ok: "Origin đã khoá, hoặc cố ý để mở",
+          todo: "Origin chưa khoá (làm ở trang zone khi traffic đã đi qua edge)",
+        },
       },
+      finishSetup: "Hoàn tất thiết lập",
       optional: "(lời khuyên)",
       goFix: "Sửa",
       finishLater: "Để sau",

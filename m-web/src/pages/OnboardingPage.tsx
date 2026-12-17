@@ -874,12 +874,23 @@ function ActivateStep({
         required: false,
         fix: 1 as Step,
       },
+      // UC-31: done on the zone page, once traffic goes through the edge (never before
+      // activating, so no step here fixes it).
+      {
+        key: "originLock",
+        ok:
+          zone.data.originLock === "locked" ||
+          zone.data.originLock === "skipped",
+        required: false,
+        fix: null,
+      },
     ],
     [
       verified,
       protectedZone,
       zone.data.originReachable,
       zone.data.dnsRoutingStatus,
+      zone.data.originLock,
     ],
   );
   const ready = checks.filter((c) => c.required).every((c) => c.ok);
@@ -926,8 +937,12 @@ function ActivateStep({
                 </span>
               ) : null}
             </span>
-            {!c.ok ? (
-              <Button size="sm" variant="ghost" onClick={() => onBack(c.fix)}>
+            {!c.ok && c.fix !== null ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => c.fix !== null && onBack(c.fix)}
+              >
                 {t("waf.onboarding.goFix")}
               </Button>
             ) : null}
