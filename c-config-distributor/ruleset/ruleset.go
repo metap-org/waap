@@ -26,7 +26,7 @@ import (
 
 // RulesetSchemaVersion is bumped whenever this file's shape changes incompatibly. The edge
 // refuses anything higher than the version it was built against.
-const RulesetSchemaVersion uint32 = 4
+const RulesetSchemaVersion uint32 = 5
 
 // ZoneKey is the Redis key holding one zone's compiled rule-set, keyed by hostname (what the
 // edge has in hand from the Host header — no lookup table needed on the hot path).
@@ -235,8 +235,11 @@ type CompiledZone struct {
 	ConfigVersion  int64  `json:"configVersion"`
 	// UnderAttackUntil: until this time the edge challenges every request without a clearance,
 	// unless an IP access list entry decides it.
-	UnderAttackUntil *time.Time     `json:"underAttackUntil,omitempty"`
-	Ddos             []CompiledDdos `json:"ddos"`
-	Rules            []CompiledRule `json:"rules"`
-	CompiledAt       string         `json:"compiledAt"`
+	UnderAttackUntil *time.Time `json:"underAttackUntil,omitempty"`
+	// OriginAuth: the zone's origin lock secret (ADR-0051). The edge sends it to the origin as
+	// X-Waf-Origin-Auth; empty means the zone has no lock. Schema 5.
+	OriginAuth string         `json:"originAuth,omitempty"`
+	Ddos       []CompiledDdos `json:"ddos"`
+	Rules      []CompiledRule `json:"rules"`
+	CompiledAt string         `json:"compiledAt"`
 }

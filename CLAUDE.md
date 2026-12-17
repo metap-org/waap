@@ -175,7 +175,7 @@ Zone), Developer (owns ScanFinding remediation only, no DdosPolicy/FirewallRule 
 - **Under Attack mode** (2026-11-29, `docs/delivery/management/04-under-attack.md`): `waf.zones.underAttackUntil`
   is written only by `enableUnderAttack`/`disableUnderAttack` (emergency channel: no change request). The edge gate
   runs after IP access lists and never replaces rule evaluation. A `challenge` hands out a clearance only for a
-  solved proof of work. Rule-set schema is 4: deploy the edge before the control plane.
+  solved proof of work. Rule-set schema is 5 (`originAuth`, ADR-0051): deploy the edge before the control plane.
 - **What a client may not write** (`zones/guard/ownership.go`): `hasConfig` and the ownership proof.
   Apex grouping uses the Public Suffix List (`zones/rules/apexdomain.go`); the HTTP-file proof is
   read from the apex only. `e-edge` believes `CLIENT_IP_HEADER` only from `TRUSTED_PROXIES`.

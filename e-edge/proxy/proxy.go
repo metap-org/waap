@@ -13,7 +13,9 @@
 //   - X-Forwarded-For is SET, not appended to whatever the client sent — a client-supplied
 //     X-Forwarded-For reaching the origin would let anyone forge their own source address for
 //     every downstream system that trusts that header;
-//   - the origin's own hop-by-hop headers are stripped on the way back.
+//   - the origin's own hop-by-hop headers are stripped on the way back;
+//   - X-Waf-Origin-Auth is the zone's origin lock (ADR-0051): set from the rule-set when the zone
+//     has one, and a client's own copy is always dropped, so a client cannot claim to be the edge.
 package proxy
 
 import (
@@ -28,6 +30,10 @@ import (
 
 	"github.com/metap-org/waap/e-edge/scannerpass"
 )
+
+// OriginAuthHeader carries a zone's origin lock secret to its origin (ADR-0051). The name is the
+// same for every zone.
+const OriginAuthHeader = "X-Waf-Origin-Auth"
 
 // hopByHop lists headers that describe one hop of a connection and must never be forwarded
 // across it.
@@ -113,7 +119,7 @@ func Forward(
 	client *http.Client,
 	w http.ResponseWriter,
 	r *http.Request,
-	originAddress, clientIP, host string,
+	originAddress, clientIP, host, originAuth string,
 	maxBody int64,
 ) error {
 	pathAndQuery := r.URL.Path
@@ -163,6 +169,12 @@ func Forward(
 	// The scanner's pass (package scannerpass) is for this hop only: an origin that saw it could
 	// replay it past the WAF until it expires.
 	upstreamReq.Header.Del(scannerpass.Header)
+	// Only the edge says it is the edge: whatever the client sent is dropped, then the zone's
+	// own secret is set when it has one.
+	upstreamReq.Header.Del(OriginAuthHeader)
+	if originAuth != "" {
+		upstreamReq.Header.Set(OriginAuthHeader, originAuth)
+	}
 	upstreamReq.ContentLength = int64(len(body))
 
 	resp, err := client.Do(upstreamReq)

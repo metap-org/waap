@@ -22,7 +22,7 @@ import (
 )
 
 // SchemaVersion is the highest rule-set schema this binary can read.
-const SchemaVersion uint32 = 4
+const SchemaVersion uint32 = 5
 
 const ZoneIndexKey = "waf:zones"
 const EpochKey = "waf:ruleset-epoch"
@@ -286,9 +286,12 @@ type CompiledZone struct {
 	// UnderAttackUntil: until this time every request without a clearance is challenged, unless an
 	// IP access list entry decides it. The edge compares the clock itself, so it ends on time even
 	// when no newer rule-set arrives.
-	UnderAttackUntil *time.Time     `json:"underAttackUntil,omitempty"`
-	Ddos             []CompiledDdos `json:"ddos"`
-	Rules            []CompiledRule `json:"rules"`
+	UnderAttackUntil *time.Time `json:"underAttackUntil,omitempty"`
+	// OriginAuth: the zone's origin lock secret (ADR-0051), sent to the origin as
+	// X-Waf-Origin-Auth (package proxy). Empty: the zone has no lock. Schema 5.
+	OriginAuth string         `json:"originAuth,omitempty"`
+	Ddos       []CompiledDdos `json:"ddos"`
+	Rules      []CompiledRule `json:"rules"`
 	// CompiledAt: when the control-plane compiled this zone. Not read today; kept for the same
 	// reason as TenantID above.
 	CompiledAt string `json:"compiledAt"`

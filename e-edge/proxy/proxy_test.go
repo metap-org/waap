@@ -24,7 +24,7 @@ func TestForwardBuffersABodyWithinTheLimit(t *testing.T) {
 	req := httptest.NewRequest("POST", "/x", strings.NewReader("hello"))
 	require.NoError(
 		t,
-		Forward(BuildClient(), rec, req, origin.URL, "203.0.113.1", "example.com", 5),
+		Forward(BuildClient(), rec, req, origin.URL, "203.0.113.1", "example.com", "", 5),
 	)
 	assert.Equal(t, "hello", got)
 }
@@ -38,7 +38,7 @@ func TestForwardRefusesABodyOverTheLimitWithoutReachingTheOrigin(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest("POST", "/x", strings.NewReader("hello!"))
-	err := Forward(BuildClient(), rec, req, origin.URL, "203.0.113.1", "example.com", 5)
+	err := Forward(BuildClient(), rec, req, origin.URL, "203.0.113.1", "example.com", "", 5)
 
 	var perr *Error
 	require.True(t, errors.As(err, &perr))
@@ -59,8 +59,30 @@ func TestForwardDropsTheScannerPass(t *testing.T) {
 	rec := httptest.NewRecorder()
 	require.NoError(
 		t,
-		Forward(BuildClient(), rec, req, origin.URL, "203.0.113.1", "example.com", 5),
+		Forward(BuildClient(), rec, req, origin.URL, "203.0.113.1", "example.com", "", 5),
 	)
 	assert.Empty(t, pass)
 	assert.Equal(t, "1", edge)
+}
+
+// The origin lock (ADR-0051): the zone's secret is sent, a client's own copy never is.
+func TestForwardSendsOnlyTheZonesOriginSecret(t *testing.T) {
+	var got []string
+	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.Header.Values(OriginAuthHeader)
+	}))
+	defer origin.Close()
+
+	forward := func(secret string) []string {
+		req := httptest.NewRequest("GET", "/", nil)
+		req.Header.Set(OriginAuthHeader, "forged")
+		rec := httptest.NewRecorder()
+		require.NoError(
+			t,
+			Forward(BuildClient(), rec, req, origin.URL, "203.0.113.1", "example.com", secret, 5),
+		)
+		return got
+	}
+	assert.Equal(t, []string{"zone-secret"}, forward("zone-secret"))
+	assert.Empty(t, forward(""), "no lock: the client's header is dropped and none is sent")
 }
