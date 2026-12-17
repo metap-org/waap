@@ -1178,6 +1178,78 @@ func (_c *API_ExportData_Call) RunAndReturn(run func(ctx context.Context, who *p
 	return _c
 }
 
+// NewOriginKey provides a mock function for the type API
+func (_mock *API) NewOriginKey(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (zone.OriginKeyView, error) {
+	ret := _mock.Called(ctx, who, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for NewOriginKey")
+	}
+
+	var r0 zone.OriginKeyView
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID) (zone.OriginKeyView, error)); ok {
+		return returnFunc(ctx, who, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID) zone.OriginKeyView); ok {
+		r0 = returnFunc(ctx, who, id)
+	} else {
+		r0 = ret.Get(0).(zone.OriginKeyView)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *permission.RequestContext, uuid.UUID) error); ok {
+		r1 = returnFunc(ctx, who, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// API_NewOriginKey_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'NewOriginKey'
+type API_NewOriginKey_Call struct {
+	*mock.Call
+}
+
+// NewOriginKey is a helper method to define mock.On call
+//   - ctx context.Context
+//   - who *permission.RequestContext
+//   - id uuid.UUID
+func (_e *API_Expecter) NewOriginKey(ctx any, who any, id any) *API_NewOriginKey_Call {
+	return &API_NewOriginKey_Call{Call: _e.mock.On("NewOriginKey", ctx, who, id)}
+}
+
+func (_c *API_NewOriginKey_Call) Run(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID)) *API_NewOriginKey_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *permission.RequestContext
+		if args[1] != nil {
+			arg1 = args[1].(*permission.RequestContext)
+		}
+		var arg2 uuid.UUID
+		if args[2] != nil {
+			arg2 = args[2].(uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *API_NewOriginKey_Call) Return(originKeyView zone.OriginKeyView, err error) *API_NewOriginKey_Call {
+	_c.Call.Return(originKeyView, err)
+	return _c
+}
+
+func (_c *API_NewOriginKey_Call) RunAndReturn(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (zone.OriginKeyView, error)) *API_NewOriginKey_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // PlanUsage provides a mock function for the type API
 func (_mock *API) PlanUsage(ctx context.Context, who *permission.RequestContext, in policy.UsageIn) (policy.UsageView, error) {
 	ret := _mock.Called(ctx, who, in)

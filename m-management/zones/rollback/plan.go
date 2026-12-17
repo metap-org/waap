@@ -68,7 +68,8 @@ func (s Sources) zoneEntities() map[string][]Source {
 //     same version changes nothing the second time;
 //   - a temporary record of target that has expired by now is neither created nor changed;
 //   - records for every zone are never touched (they apply to other zones too), only listed;
-//   - Under Attack is not a traffic setting a rollback restores (the emergency channel's).
+//   - Under Attack is not a traffic setting a rollback restores (the emergency channel's), and
+//     neither is the origin key in use (ADR-0051).
 //
 // Deletes come first, so a restored record never collides with one that is going.
 func PlanRollback(
@@ -219,6 +220,11 @@ func changedSettings(target Sources, zone action.Object) action.Object {
 	}
 	out := action.Object{}
 	for _, field := range guard.ZoneTrafficSettings {
+		// The origin key in use is not restored: the slot may hold another key by now, and going
+		// back to no key, or to a key the origin no longer accepts, cuts the edge off (ADR-0051).
+		if field == model.FieldOriginKeySlot {
+			continue
+		}
 		want, ok := target.Zone.Data[field]
 		if !ok {
 			want = json.RawMessage("null")

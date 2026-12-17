@@ -55,6 +55,8 @@ func TestEveryActionCallsItsMethod(t *testing.T) {
 	post(one+"enableUnderAttack", webtest.Input("hours", 3))
 	api.EXPECT().DisableUnderAttack(any1, any1, id).Return(zone.UnderAttackView{}, nil)
 	post(one+"disableUnderAttack", nil)
+	api.EXPECT().NewOriginKey(any1, any1, id).Return(zone.OriginKeyView{}, nil)
+	post(one+"newOriginKey", nil)
 	api.EXPECT().ExportData(any1, any1).Return(policy.ExportDocument{}, nil)
 	post(all+"exportData", nil)
 	api.EXPECT().

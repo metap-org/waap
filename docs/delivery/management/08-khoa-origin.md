@@ -37,16 +37,19 @@ DNS trỏ về edge.
 
 ## 4. Dữ liệu
 
-`waf.zones` thêm (một migration):
+`waf.zones` thêm (migration `0007`; cập nhật 2026-12-17 khi làm PR 2: hai ô khoá thay cho `originSecret`/`originSecretNext`):
 
-- `originSecret`, `originSecretNext`: text. Đọc: chỉ `control_plane`. Ghi: chỉ các action ở D2, D4 (guard như `hasConfig`, client
-  không ghi thẳng được).
-- `originSecretHint`: 4 ký tự cuối của khoá đang dùng, đọc như mọi trường khác.
-- `originLock`: `exposed` | `locked` | `skipped`, trống là chưa kiểm. `originLockCheckedAt`: datetime. `originLockNote`: lý do bỏ qua.
+- `originKeyA`, `originKeyB`: hai ô khoá. Chỉ vai trò `control_plane` đọc được (`guard.HideOriginKeys` bọc ngoài cùng chuỗi guard,
+  nên List, Get, GetMany, `?expand=`, kết quả ghi và export đều không có khoá). Client không ghi được; chỉ action `newOriginKey` ghi.
+  Audit che hai trường này (`RedactedFields`).
+- `originKeyAHint`, `originKeyBHint`: 4 ký tự cuối của từng khoá, đọc như mọi trường khác, client không đổi được.
+- `originKeySlot`: `a` | `b` | trống, ô mà edge gửi. Là một **cài đặt traffic** (`guard.ZoneTrafficSettings`), nên account bật
+  `review`/`fourEyes` thì đổi nó phải qua change request; change request chỉ chứa chữ `a`/`b`, không bao giờ chứa khoá. Không chọn
+  được ô trống. Rollback về phiên bản cấu hình không khôi phục trường này (ô đó có thể đã giữ khoá khác).
+- PR 3 thêm: `originLock` (`exposed` | `locked` | `skipped`, trống là chưa kiểm), `originLockCheckedAt`, `originLockNote`.
 
-Đổi bí mật là đổi cấu hình bảo vệ, nên đi qua kiểm soát thay đổi như cài đặt traffic của zone (account bật `review`/`fourEyes` thì
-thành change request). Bí mật không bao giờ nằm trong change request hay audit: change request chỉ ghi "đổi khoá origin", bí mật được
-sinh lúc phát hành.
+Đổi khoá (D4) theo hai ô: `newOriginKey` ghi khoá mới vào ô edge **không** gửi và trả khoá đúng một lần; khách cho origin nhận khoá
+mới; rồi đổi `originKeySlot` sang ô đó. Lần đổi sau, khoá mới lại vào ô còn lại. Gỡ khoá là xoá `originKeySlot`.
 
 ## 5. Luồng
 
@@ -82,7 +85,12 @@ onboarding: DNS không còn trỏ origin + locked/skipped -> hoàn tất
   Edge (`e-edge/proxy`) luôn xoá `X-Waf-Origin-Auth` client gửi tới và gắn bí mật của zone khi có. Control chưa điền trường này
   (PR 2), nên chưa zone nào có khoá. **Thứ tự triển khai:** edge trước; control mới ghi schema 5, edge cũ giữ cấu hình cũ cho tới
   khi được nâng cấp.
-- PR 2 đến 4: chưa làm.
+- **PR 2, xong:** trường và migration `0007` (mục 4), `guard.HideOriginKeys`, chặn ghi khoá, kiểm ô được chọn có khoá, action
+  `newOriginKey` (Requires `update`), `originKeySlot` là cài đặt traffic dưới kiểm soát thay đổi, rollback bỏ qua nó, export đọc
+  qua lớp ẩn khoá. Control đọc khoá của ô đang chọn vào `originAuth`; phiên bản cấu hình không giữ khoá (bị xoá khỏi bản chụp nguồn
+  và khỏi bản biên dịch được lưu). Còn lộ qua: payload sự kiện bản ghi trong outbox và RabbitMQ (mạng nội bộ, cùng mức tin với
+  Redis).
+- PR 3 đến 4: chưa làm.
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 

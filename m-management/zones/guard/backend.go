@@ -44,7 +44,8 @@ func (b *Backend) WithEntity(entity string, own action.Backend) *Backend {
 func (b *Backend) chain() action.Backend {
 	var c action.Backend = b.base
 	c = &changeControlGuard{c}
-	return action.RouteBackends(c, b.owned)
+	// Outermost: whatever served the call, a zone goes out without its origin keys.
+	return HideOriginKeys{action.RouteBackends(c, b.owned)}
 }
 
 var _ action.Backend = (*Backend)(nil)

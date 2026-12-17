@@ -168,3 +168,21 @@ func TestUnderAttackEndsWithItsTime(t *testing.T) {
 	require.NotNil(t, got)
 	assert.Equal(t, time.Date(2026, 12, 1, 13, 0, 0, 0, time.UTC), *got)
 }
+
+func TestTheOriginKeyIsTheOneTheSlotNames(t *testing.T) {
+	zone := func(fields map[string]any) management.Record { return record("z", nil, fields) }
+	keys := map[string]any{"originKeyA": "ka", "originKeyB": "kb"}
+	with := func(slot any) map[string]any {
+		out := map[string]any{"originKeySlot": slot}
+		for k, v := range keys {
+			out[k] = v
+		}
+		return out
+	}
+
+	assert.Equal(t, "ka", originAuth(zone(with("a"))))
+	assert.Equal(t, "kb", originAuth(zone(with("b"))))
+	assert.Empty(t, originAuth(zone(with(nil))), "no slot, no lock")
+	assert.Empty(t, originAuth(zone(with("c"))))
+	assert.Empty(t, originAuth(zone(map[string]any{"originKeySlot": "a"})), "an empty slot")
+}

@@ -45,6 +45,7 @@ waf.zones createChangeRequest read
 waf.zones disableUnderAttack read
 waf.zones enableUnderAttack read
 waf.zones exportData read
+waf.zones newOriginKey update
 waf.zones planUsage read
 waf.zones probeOrigin create
 waf.zones resolveHostname create
@@ -70,4 +71,11 @@ func describe(actions []metadata.EntityAction) []string {
 		out = append(out, a.Name+" "+who)
 	}
 	return out
+}
+
+// The origin lock keys never reach the audit trail (ADR-0051).
+func TestTheOriginKeysAreRedactedFromTheAuditTrail(t *testing.T) {
+	assert.ElementsMatch(t,
+		[]string{model.FieldOriginKeyA, model.FieldOriginKeyB},
+		ZoneEntity().Audit.RedactedFields)
 }
