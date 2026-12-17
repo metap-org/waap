@@ -68,6 +68,7 @@ const (
 	FieldVerificationStatus   = "verificationStatus"
 	FieldVerificationToken    = "verificationToken"
 	FieldWindowMinutes        = "windowMinutes"
+	FieldAlertKind            = "kind"
 	FieldSource               = "source"
 	FieldMaxZones             = "maxZones"
 	FieldMaxRulesPerZone      = "maxRulesPerZone"

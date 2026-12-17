@@ -111,3 +111,11 @@ const (
 	DNSRouted    = "routed"
 	DNSNotRouted = "notRouted"
 )
+
+// What an alert policy watches (waf.alert_policies.kind). Events is the default: thresholdCount
+// events on one zone within windowMinutes. RolloutStalled: a zone's newest config version that no
+// edge node set has run everywhere windowMinutes after it was published (UC-47).
+const (
+	AlertKindEvents         = "events"
+	AlertKindRolloutStalled = "rolloutStalled"
+)

@@ -187,6 +187,10 @@ PR 1 đến 3 làm theo thứ tự. PR 4 làm độc lập, nhưng phải triể
     `rolledOutAt`. Phiên bản chưa được ghi ở management (edge nhận trước khi control kịp ghi) thì lần kiểm sau thử lại.
   - **Giới hạn:** phiên bản bị thay trước khi tới đủ mọi node thì không bao giờ có `rolledOutAt`. Không có node nào báo thì không
     phiên bản nào được đánh dấu.
+  - **Cảnh báo (2026-12-17):** alert policy có trường `kind`; loại `rolloutStalled` báo khi phiên bản mới nhất của một zone chưa có
+    `rolledOutAt` sau `windowMinutes` phút (mặc định 10) kể từ `publishedAt`. Mỗi phiên bản báo một lần, qua cùng kênh và nhật ký
+    notification. Đọc tối đa 500 phiên bản mới nhất; không phiên bản nào trong số đó có `rolledOutAt` thì coi như edge không báo
+    trạng thái và không cảnh báo gì (migration `0006`).
   - **Portal:** cột Edge của tab Phiên bản đã đọc `rolledOutAt` và `nodes` từ PR 2, không cần đổi.
 - PR 5: chưa làm.
 

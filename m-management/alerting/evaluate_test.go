@@ -89,6 +89,7 @@ func TestAlertFailures(t *testing.T) {
 	}
 
 	f := newFixture(t)
+	f.policy(1)
 	f.events.EXPECT().Recent(any1, any1, any1, any1).Return(nil, actiontest.ErrDown)
 	_, err := f.Evaluate(t.Context(), f.who)
 	assert.ErrorIs(t, err, actiontest.ErrDown)

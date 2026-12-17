@@ -31,9 +31,34 @@ func (s Service) Evaluate(
 	if err != nil {
 		return nil, err
 	}
+	var eventPolicies, rolloutPolicies []action.Record
+	for _, policy := range policies {
+		if strField(policy, model.FieldAlertKind) == model.AlertKindRolloutStalled {
+			rolloutPolicies = append(rolloutPolicies, policy)
+		} else {
+			eventPolicies = append(eventPolicies, policy)
+		}
+	}
+	fired := make([]map[string]any, 0)
+	suppressed := 0
+	if len(rolloutPolicies) > 0 {
+		f, n, err := s.evaluateRollouts(ctx, rc, rolloutPolicies, time.Now().UTC())
+		if err != nil {
+			return nil, err
+		}
+		fired, suppressed = append(fired, f...), suppressed+n
+	}
+	if len(eventPolicies) == 0 {
+		return map[string]any{
+			"policiesEvaluated": len(policies),
+			"fired":             fired,
+			"suppressed":        suppressed,
+		}, nil
+	}
+
 	// One read covering the widest policy window; each policy then counts only its own window.
 	widest := int64(defaultWindowMinutes)
-	for _, policy := range policies {
+	for _, policy := range eventPolicies {
 		if m, ok := jsonAsInt(policy.Data[model.FieldWindowMinutes]); ok && m > widest {
 			widest = m
 		}
@@ -48,9 +73,7 @@ func (s Service) Evaluate(
 		return nil, err
 	}
 
-	fired := make([]map[string]any, 0)
-	suppressed := 0
-	for _, policy := range policies {
+	for _, policy := range eventPolicies {
 		threshold, _ := jsonAsInt(policy.Data[model.FieldThresholdCount])
 		windowMinutes, ok := jsonAsInt(policy.Data[model.FieldWindowMinutes])
 		if !ok {
