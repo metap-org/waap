@@ -31,6 +31,7 @@ import {
 } from "../../api/waf";
 import { ApiErrorMessage, shortDate, useAsyncAction } from "@metap/platform-ui";
 import { StatusBadge } from "../../components/primitives";
+import { RequestValue } from "../../components/RequestValue";
 
 type EventData = {
   zoneId?: string;
@@ -170,10 +171,10 @@ export function ZoneEventsTab({ zoneId }: { zoneId: string }) {
                     <StatusBadge value={event.data.action} />
                   </TableCell>
                   <TableCell className="font-mono text-xs">
-                    {event.data.sourceIp}
+                    <RequestValue data={event.data} field="sourceIp" />
                   </TableCell>
                   <TableCell className="max-w-[280px] truncate font-mono text-xs">
-                    {event.data.requestPath}
+                    <RequestValue data={event.data} field="requestPath" />
                   </TableCell>
                   <TableCell>
                     {event.data.triggeredByName ??
