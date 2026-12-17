@@ -21,6 +21,7 @@ import {
   Input,
   Label,
   PageHeader,
+  Select,
   SectionCard,
   Table,
   TableBody,
@@ -45,8 +46,12 @@ import {
 import { ApiErrorMessage, shortDate, useAsyncAction } from "@metap/platform-ui";
 import { StatusBadge } from "../components/primitives";
 
+type PolicyKind = "events" | "rolloutStalled";
+
 type PolicyData = {
   name?: string;
+  /** What the policy watches; absent is events. */
+  kind?: PolicyKind;
   thresholdCount?: number;
   windowMinutes?: number;
   channels?: Record<string, unknown>;
@@ -222,10 +227,14 @@ export function AlertingPage() {
                       {policy.data.name}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {t("waf.alerting.ruleHint", {
-                        threshold: policy.data.thresholdCount,
-                        window: policy.data.windowMinutes,
-                      })}
+                      {policy.data.kind === "rolloutStalled"
+                        ? t("waf.alerting.rolloutHint", {
+                            window: policy.data.windowMinutes,
+                          })
+                        : t("waf.alerting.ruleHint", {
+                            threshold: policy.data.thresholdCount,
+                            window: policy.data.windowMinutes,
+                          })}
                     </TableCell>
                     <TableCell className="font-mono text-xs">
                       {Object.keys(policy.data.channels ?? {}).join(", ") ||
@@ -331,26 +340,57 @@ export function AlertingPage() {
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               />
             </div>
+            <label className="grid gap-1 text-sm">
+              {t("waf.alerting.kind")}
+              <Select
+                value={draft.kind ?? "events"}
+                onValueChange={(value) => {
+                  const kind = value as PolicyKind;
+                  // A rollout policy has no event count; its window is the wait it allows.
+                  setDraft(
+                    kind === "rolloutStalled"
+                      ? { ...draft, kind, thresholdCount: 1, windowMinutes: 10 }
+                      : { ...draft, kind },
+                  );
+                }}
+                options={[
+                  { value: "events", label: t("waf.alerting.kindEvents") },
+                  {
+                    value: "rolloutStalled",
+                    label: t("waf.alerting.kindRolloutStalled"),
+                  },
+                ]}
+              />
+              {draft.kind === "rolloutStalled" ? (
+                <span className="text-xs text-muted-foreground">
+                  {t("waf.alerting.kindRolloutHelp")}
+                </span>
+              ) : null}
+            </label>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="policy-threshold">
-                  {t("waf.alerting.threshold")}
-                </Label>
-                <Input
-                  id="policy-threshold"
-                  type="number"
-                  value={draft.thresholdCount ?? 0}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      thresholdCount: Number(e.target.value),
-                    })
-                  }
-                />
-              </div>
+              {draft.kind === "rolloutStalled" ? null : (
+                <div>
+                  <Label htmlFor="policy-threshold">
+                    {t("waf.alerting.threshold")}
+                  </Label>
+                  <Input
+                    id="policy-threshold"
+                    type="number"
+                    value={draft.thresholdCount ?? 0}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        thresholdCount: Number(e.target.value),
+                      })
+                    }
+                  />
+                </div>
+              )}
               <div>
                 <Label htmlFor="policy-window">
-                  {t("waf.alerting.window")}
+                  {draft.kind === "rolloutStalled"
+                    ? t("waf.alerting.rolloutWait")
+                    : t("waf.alerting.window")}
                 </Label>
                 <Input
                   id="policy-window"

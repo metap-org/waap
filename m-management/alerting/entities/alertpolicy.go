@@ -18,6 +18,13 @@ func AlertPolicyEntity() metadata.EntityDefinition {
 		TableName: reconciler.TableNameFor(model.AlertPolicies),
 		Fields: []metadata.EntityField{
 			metadata.NewField(model.FieldName, "Name", metadata.KindString).Require().Sort(),
+			// What the policy watches; absent is events (model.AlertKind*).
+			metadata.EnumField(
+				model.FieldAlertKind,
+				"Kind",
+				model.AlertKindEvents,
+				model.AlertKindRolloutStalled,
+			),
 			metadata.NewField(model.FieldThresholdCount, "Threshold Count", metadata.KindNumber).
 				Require(),
 			metadata.NewField(model.FieldWindowMinutes, "Window (minutes)", metadata.KindNumber).
@@ -30,7 +37,7 @@ func AlertPolicyEntity() metadata.EntityDefinition {
 		ListViews: []metadata.EntityListView{{
 			Name:        "default",
 			Label:       "Default",
-			Fields:      []string{"name", "thresholdCount", "windowMinutes", "enabled"},
+			Fields:      []string{"name", "kind", "thresholdCount", "windowMinutes", "enabled"},
 			Filters:     []string{"enabled"},
 			DefaultSort: metadata.Ptr("-createdAt"),
 			MaxLimit:    model.DefaultMaxListLimit,

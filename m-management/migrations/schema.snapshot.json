@@ -349,6 +349,14 @@
             "Backfilled": false
           }
         },
+        "kind": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
         "name": {
           "SQLType": "text",
           "Nullable": true,
