@@ -289,6 +289,50 @@ func (_c *Network_CheckRouting_Call) RunAndReturn(run func(hostname string) (boo
 	return _c
 }
 
+// LockGuide provides a mock function for the type Network
+func (_mock *Network) LockGuide() netcheck.LockGuide {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for LockGuide")
+	}
+
+	var r0 netcheck.LockGuide
+	if returnFunc, ok := ret.Get(0).(func() netcheck.LockGuide); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(netcheck.LockGuide)
+	}
+	return r0
+}
+
+// Network_LockGuide_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'LockGuide'
+type Network_LockGuide_Call struct {
+	*mock.Call
+}
+
+// LockGuide is a helper method to define mock.On call
+func (_e *Network_Expecter) LockGuide() *Network_LockGuide_Call {
+	return &Network_LockGuide_Call{Call: _e.mock.On("LockGuide")}
+}
+
+func (_c *Network_LockGuide_Call) Run(run func()) *Network_LockGuide_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *Network_LockGuide_Call) Return(lockGuide netcheck.LockGuide) *Network_LockGuide_Call {
+	_c.Call.Return(lockGuide)
+	return _c
+}
+
+func (_c *Network_LockGuide_Call) RunAndReturn(run func() netcheck.LockGuide) *Network_LockGuide_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ProbeOrigin provides a mock function for the type Network
 func (_mock *Network) ProbeOrigin(ctx context.Context, spec netcheck.OriginSpec) map[string]any {
 	ret := _mock.Called(ctx, spec)
@@ -962,6 +1006,78 @@ func (_c *API_ApplyPreset_Call) RunAndReturn(run func(ctx context.Context, who *
 	return _c
 }
 
+// CheckOriginLock provides a mock function for the type API
+func (_mock *API) CheckOriginLock(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (zone.OriginLockView, error) {
+	ret := _mock.Called(ctx, who, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CheckOriginLock")
+	}
+
+	var r0 zone.OriginLockView
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID) (zone.OriginLockView, error)); ok {
+		return returnFunc(ctx, who, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID) zone.OriginLockView); ok {
+		r0 = returnFunc(ctx, who, id)
+	} else {
+		r0 = ret.Get(0).(zone.OriginLockView)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *permission.RequestContext, uuid.UUID) error); ok {
+		r1 = returnFunc(ctx, who, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// API_CheckOriginLock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CheckOriginLock'
+type API_CheckOriginLock_Call struct {
+	*mock.Call
+}
+
+// CheckOriginLock is a helper method to define mock.On call
+//   - ctx context.Context
+//   - who *permission.RequestContext
+//   - id uuid.UUID
+func (_e *API_Expecter) CheckOriginLock(ctx any, who any, id any) *API_CheckOriginLock_Call {
+	return &API_CheckOriginLock_Call{Call: _e.mock.On("CheckOriginLock", ctx, who, id)}
+}
+
+func (_c *API_CheckOriginLock_Call) Run(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID)) *API_CheckOriginLock_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *permission.RequestContext
+		if args[1] != nil {
+			arg1 = args[1].(*permission.RequestContext)
+		}
+		var arg2 uuid.UUID
+		if args[2] != nil {
+			arg2 = args[2].(uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *API_CheckOriginLock_Call) Return(originLockView zone.OriginLockView, err error) *API_CheckOriginLock_Call {
+	_c.Call.Return(originLockView, err)
+	return _c
+}
+
+func (_c *API_CheckOriginLock_Call) RunAndReturn(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (zone.OriginLockView, error)) *API_CheckOriginLock_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // DisableUnderAttack provides a mock function for the type API
 func (_mock *API) DisableUnderAttack(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (zone.UnderAttackView, error) {
 	ret := _mock.Called(ctx, who, id)
@@ -1250,6 +1366,72 @@ func (_c *API_NewOriginKey_Call) RunAndReturn(run func(ctx context.Context, who 
 	return _c
 }
 
+// OriginLockGuide provides a mock function for the type API
+func (_mock *API) OriginLockGuide(ctx context.Context, who *permission.RequestContext) (netcheck.LockGuide, error) {
+	ret := _mock.Called(ctx, who)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OriginLockGuide")
+	}
+
+	var r0 netcheck.LockGuide
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext) (netcheck.LockGuide, error)); ok {
+		return returnFunc(ctx, who)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext) netcheck.LockGuide); ok {
+		r0 = returnFunc(ctx, who)
+	} else {
+		r0 = ret.Get(0).(netcheck.LockGuide)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *permission.RequestContext) error); ok {
+		r1 = returnFunc(ctx, who)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// API_OriginLockGuide_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OriginLockGuide'
+type API_OriginLockGuide_Call struct {
+	*mock.Call
+}
+
+// OriginLockGuide is a helper method to define mock.On call
+//   - ctx context.Context
+//   - who *permission.RequestContext
+func (_e *API_Expecter) OriginLockGuide(ctx any, who any) *API_OriginLockGuide_Call {
+	return &API_OriginLockGuide_Call{Call: _e.mock.On("OriginLockGuide", ctx, who)}
+}
+
+func (_c *API_OriginLockGuide_Call) Run(run func(ctx context.Context, who *permission.RequestContext)) *API_OriginLockGuide_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *permission.RequestContext
+		if args[1] != nil {
+			arg1 = args[1].(*permission.RequestContext)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *API_OriginLockGuide_Call) Return(lockGuide netcheck.LockGuide, err error) *API_OriginLockGuide_Call {
+	_c.Call.Return(lockGuide, err)
+	return _c
+}
+
+func (_c *API_OriginLockGuide_Call) RunAndReturn(run func(ctx context.Context, who *permission.RequestContext) (netcheck.LockGuide, error)) *API_OriginLockGuide_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // PlanUsage provides a mock function for the type API
 func (_mock *API) PlanUsage(ctx context.Context, who *permission.RequestContext, in policy.UsageIn) (policy.UsageView, error) {
 	ret := _mock.Called(ctx, who, in)
@@ -1464,6 +1646,84 @@ func (_c *API_ResolveHostname_Call) Return(hostnameView netcheck.HostnameView, e
 }
 
 func (_c *API_ResolveHostname_Call) RunAndReturn(run func(ctx context.Context, who *permission.RequestContext, in zone.HostnameInput) (netcheck.HostnameView, error)) *API_ResolveHostname_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SkipOriginLock provides a mock function for the type API
+func (_mock *API) SkipOriginLock(ctx context.Context, who *permission.RequestContext, id uuid.UUID, in zone.SkipOriginLockInput) (zone.OriginLockView, error) {
+	ret := _mock.Called(ctx, who, id, in)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SkipOriginLock")
+	}
+
+	var r0 zone.OriginLockView
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID, zone.SkipOriginLockInput) (zone.OriginLockView, error)); ok {
+		return returnFunc(ctx, who, id, in)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID, zone.SkipOriginLockInput) zone.OriginLockView); ok {
+		r0 = returnFunc(ctx, who, id, in)
+	} else {
+		r0 = ret.Get(0).(zone.OriginLockView)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *permission.RequestContext, uuid.UUID, zone.SkipOriginLockInput) error); ok {
+		r1 = returnFunc(ctx, who, id, in)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// API_SkipOriginLock_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SkipOriginLock'
+type API_SkipOriginLock_Call struct {
+	*mock.Call
+}
+
+// SkipOriginLock is a helper method to define mock.On call
+//   - ctx context.Context
+//   - who *permission.RequestContext
+//   - id uuid.UUID
+//   - in zone.SkipOriginLockInput
+func (_e *API_Expecter) SkipOriginLock(ctx any, who any, id any, in any) *API_SkipOriginLock_Call {
+	return &API_SkipOriginLock_Call{Call: _e.mock.On("SkipOriginLock", ctx, who, id, in)}
+}
+
+func (_c *API_SkipOriginLock_Call) Run(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID, in zone.SkipOriginLockInput)) *API_SkipOriginLock_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *permission.RequestContext
+		if args[1] != nil {
+			arg1 = args[1].(*permission.RequestContext)
+		}
+		var arg2 uuid.UUID
+		if args[2] != nil {
+			arg2 = args[2].(uuid.UUID)
+		}
+		var arg3 zone.SkipOriginLockInput
+		if args[3] != nil {
+			arg3 = args[3].(zone.SkipOriginLockInput)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *API_SkipOriginLock_Call) Return(originLockView zone.OriginLockView, err error) *API_SkipOriginLock_Call {
+	_c.Call.Return(originLockView, err)
+	return _c
+}
+
+func (_c *API_SkipOriginLock_Call) RunAndReturn(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID, in zone.SkipOriginLockInput) (zone.OriginLockView, error)) *API_SkipOriginLock_Call {
 	_c.Call.Return(run)
 	return _c
 }

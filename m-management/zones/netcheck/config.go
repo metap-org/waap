@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/metap-org/metap/pkg/kit/httpx"
+	"github.com/metap-org/waap/model"
 )
 
 // Config is everything the outbound checks read from the environment. It is read once, in cmd/,
@@ -18,6 +19,30 @@ type Config struct {
 	EdgeCNAMETarget string
 	// AllowPrivateTargets lets origin probes reach private addresses (dev only, see outbound.go).
 	AllowPrivateTargets bool
+	// EdgeEgressAddresses are the addresses the edge reaches origins from (EDGE_EGRESS_ADDRESSES),
+	// for an origin locked to them; EdgeEgressChangedAt is when that list last changed.
+	EdgeEgressAddresses []string
+	EdgeEgressChangedAt string
+}
+
+// LockGuide is what a person needs to lock an origin (ADR-0051).
+type LockGuide struct {
+	Header          string   `json:"header"`
+	EgressAddresses []string `json:"egressAddresses"`
+	EgressChangedAt string   `json:"egressChangedAt,omitempty"`
+}
+
+// LockGuide answers the header the edge sends and the addresses it comes from.
+func (c Config) LockGuide() LockGuide {
+	addresses := c.EdgeEgressAddresses
+	if addresses == nil {
+		addresses = []string{}
+	}
+	return LockGuide{
+		Header:          model.HeaderOriginAuth,
+		EgressAddresses: addresses,
+		EgressChangedAt: c.EdgeEgressChangedAt,
+	}
 }
 
 // httpClient is the client for calls this service makes on its own behalf (DoH lookups).

@@ -41,14 +41,17 @@ waf.change_requests submit read
 waf.config_versions rollback read
 waf.domains verifyDns update
 waf.zones applyPreset read
+waf.zones checkOriginLock update
 waf.zones createChangeRequest read
 waf.zones disableUnderAttack read
 waf.zones enableUnderAttack read
 waf.zones exportData read
 waf.zones newOriginKey update
+waf.zones originLockGuide read
 waf.zones planUsage read
 waf.zones probeOrigin create
 waf.zones resolveHostname create
+waf.zones skipOriginLock update
 waf.zones syncConfigState read
 waf.zones testOrigin update
 waf.zones validatePolicy read

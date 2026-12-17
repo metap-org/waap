@@ -15,7 +15,9 @@ import (
 func TestLoadConfig(t *testing.T) {
 	t.Setenv("EDGE_CNAME_TARGET", "edge.test")
 	t.Setenv("ALLOW_PRIVATE_TARGETS", "true")
+	t.Setenv("EDGE_EGRESS_ADDRESSES", "198.51.100.0/24,203.0.113.9")
 	cfg := zones.LoadConfig()
+	assert.Equal(t, []string{"198.51.100.0/24", "203.0.113.9"}, cfg.EdgeEgressAddresses)
 	assert.Equal(t, "edge.test", cfg.EdgeCNAMETarget)
 	assert.True(t, cfg.AllowPrivateTargets)
 }

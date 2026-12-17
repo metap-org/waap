@@ -27,3 +27,9 @@ public_app_url: http://localhost:8081
 
 # Plan limits (zones per account, rules per zone) apply only when PLANS_ENFORCED=true (set in .env).
 # The operator is the system-wide admin; customers are accounts (waf.accounts).
+
+# Origin lock (ADR-0051): the addresses the edge reaches origins from, for customers who lock their
+# origin to them, and when that list last changed. Empty: the portal offers the header method only.
+# edge:
+#   egress_addresses: [198.51.100.0/24]
+#   egress_changed_at: "2026-12-17"

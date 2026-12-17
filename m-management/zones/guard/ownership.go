@@ -26,6 +26,7 @@ const (
 	msgComputed         = "is worked out from the zone's rules (syncConfigState)"
 	msgOtherDomain      = "must stay under the zone's domain"
 	msgUnderAttack      = "is set by the Under Attack mode actions only"
+	msgOriginLock       = "is set by checkOriginLock and skipOriginLock only"
 )
 
 // RefuseOwnershipClaims judges a new domain or zone: it starts unproved. It returns the data to
@@ -75,6 +76,9 @@ var protectedFields = map[string][]string{
 		model.FieldUnderAttackUntil,
 		model.FieldOriginKeyAHint,
 		model.FieldOriginKeyBHint,
+		model.FieldOriginLock,
+		model.FieldOriginLockCheckedAt,
+		model.FieldOriginLockNote,
 	},
 }
 
@@ -125,6 +129,8 @@ func CheckOwnership(
 			fieldErrors[field] = []string{msgUnderAttack}
 		case model.FieldOriginKeyAHint, model.FieldOriginKeyBHint:
 			fieldErrors[field] = []string{msgOriginKey}
+		case model.FieldOriginLock, model.FieldOriginLockCheckedAt, model.FieldOriginLockNote:
+			fieldErrors[field] = []string{msgOriginLock}
 		case model.FieldHostname:
 			// A zone may be renamed, but only to a name its own domain's proof covers.
 			before, _ := jx.AsString(stored[field])

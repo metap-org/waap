@@ -35,6 +35,7 @@ type Network interface {
 	CheckRouting(hostname string) (routed bool, checked map[string]any)
 	ProbeOrigin(ctx context.Context, spec netcheck.OriginSpec) map[string]any
 	ResolveHostname(ctx context.Context, typed string) (netcheck.HostnameView, error)
+	LockGuide() netcheck.LockGuide
 }
 
 // Reports reads a zone's policy (policy.Reports).
@@ -111,6 +112,21 @@ type API interface {
 		who *permission.RequestContext,
 		id uuid.UUID,
 	) (OriginKeyView, error)
+	CheckOriginLock(
+		ctx context.Context,
+		who *permission.RequestContext,
+		id uuid.UUID,
+	) (OriginLockView, error)
+	SkipOriginLock(
+		ctx context.Context,
+		who *permission.RequestContext,
+		id uuid.UUID,
+		in SkipOriginLockInput,
+	) (OriginLockView, error)
+	OriginLockGuide(
+		ctx context.Context,
+		who *permission.RequestContext,
+	) (netcheck.LockGuide, error)
 	ExportData(ctx context.Context, who *permission.RequestContext) (policy.ExportDocument, error)
 	ResolveHostname(
 		ctx context.Context,

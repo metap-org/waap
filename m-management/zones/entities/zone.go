@@ -108,6 +108,21 @@ func ZoneEntity() metadata.EntityDefinition {
 				model.OriginKeySlotA,
 				model.OriginKeySlotB,
 			),
+			// The last origin lock check (checkOriginLock) or a person's skip (skipOriginLock).
+			metadata.EnumField(
+				model.FieldOriginLock,
+				"Origin lock",
+				model.OriginLockExposed,
+				model.OriginLockLocked,
+				model.OriginLockEdgeRefused,
+				model.OriginLockSkipped,
+			),
+			metadata.NewField(
+				model.FieldOriginLockCheckedAt,
+				"Origin lock checked at",
+				metadata.KindDatetime,
+			),
+			metadata.NewField(model.FieldOriginLockNote, "Origin lock note", metadata.KindString),
 			metadata.NewField(model.FieldHasConfig, "Has Config", metadata.KindBoolean),
 			metadata.RefField(model.FieldDomainID, "Domain", model.Domains, "apexDomain").
 				Require().
@@ -215,6 +230,29 @@ func ZoneEntity() metadata.EntityDefinition {
 		Actions: []metadata.EntityAction{
 			// Writes a new origin key into the slot the edge does not send, and shows it once.
 			// Nothing reaches the edge until the slot is switched (a traffic setting).
+			// Both reach the customer's origin from here or change the zone by themselves, so they
+			// need the right to change the zone.
+			{
+				Name:        model.ActionCheckOriginLock,
+				Label:       "Check origin lock",
+				Description: "Asks the origin, from outside the edge, whether it still answers.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "update",
+			},
+			{
+				Name:        model.ActionSkipOriginLock,
+				Label:       "Skip origin lock",
+				Description: "Records that the origin stays open, and why.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "update",
+			},
+			{
+				Name:        model.ActionOriginLockGuide,
+				Label:       "Origin lock guide",
+				Description: "The header name and the edge's outbound addresses, for the origin's settings.",
+				Scope:       metadata.ActionScopeEntity,
+				Requires:    "read",
+			},
 			{
 				Name:        model.ActionNewOriginKey,
 				Label:       "New origin key",

@@ -179,6 +179,7 @@ func RefuseOriginKeys(data action.Object, creating bool) error {
 		fields = []string{
 			model.FieldOriginKeyA, model.FieldOriginKeyB,
 			model.FieldOriginKeyAHint, model.FieldOriginKeyBHint,
+			model.FieldOriginLock, model.FieldOriginLockCheckedAt, model.FieldOriginLockNote,
 		}
 	}
 	for _, field := range fields {

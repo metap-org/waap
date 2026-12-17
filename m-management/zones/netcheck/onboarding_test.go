@@ -160,3 +160,36 @@ func TestResolveHostnameRejectsInvalidAndNormalises(t *testing.T) {
 	assert.Equal(t, []string{"unresolved"}, view.Warnings)
 	assert.Equal(t, "edge.waf.local", view.EdgeTarget)
 }
+
+// With a key, the probe sends it as the edge does; without, it sends no such header.
+func TestProbeOriginSendsTheKeyItIsGiven(t *testing.T) {
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.Header.Get("X-Waf-Origin-Auth"))
+	}))
+	t.Cleanup(srv.Close)
+	spec := OriginSpec{
+		Address:  strings.TrimPrefix(srv.URL, "http://"),
+		Protocol: "http",
+	}
+	c := Config{AllowPrivateTargets: true}
+
+	c.ProbeOrigin(context.Background(), spec)
+	spec.AuthKey = "k"
+	c.ProbeOrigin(context.Background(), spec)
+
+	assert.Equal(t, []string{"", "k"}, got)
+}
+
+func TestTheLockGuideNamesTheHeaderAndTheEdgesAddresses(t *testing.T) {
+	assert.Equal(t, LockGuide{
+		Header:          "X-Waf-Origin-Auth",
+		EgressAddresses: []string{},
+	}, Config{}.LockGuide())
+	guide := Config{
+		EdgeEgressAddresses: []string{"198.51.100.0/24"},
+		EdgeEgressChangedAt: "2026-12-01",
+	}.LockGuide()
+	assert.Equal(t, []string{"198.51.100.0/24"}, guide.EgressAddresses)
+	assert.Equal(t, "2026-12-01", guide.EgressChangedAt)
+}

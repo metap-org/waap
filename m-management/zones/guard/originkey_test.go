@@ -98,6 +98,7 @@ func TestOriginKeysAreNotAClientsToWrite(t *testing.T) {
 		{model.FieldOriginKeyAHint: "zzzz"},
 		{model.FieldOriginKeySlot: "b"}, // slot B holds no key
 		{model.FieldOriginKeySlot: "c"},
+		{model.FieldOriginLock: model.OriginLockLocked},
 	} {
 		err := checks.CheckChange(ctx, f.zone, obj(data), f.who)
 		assert.Equal(t, 422, actiontest.Status(err), data)
@@ -113,6 +114,7 @@ func TestOriginKeysAreNotAClientsToWrite(t *testing.T) {
 
 	for _, field := range []string{
 		model.FieldOriginKeyA, model.FieldOriginKeyBHint, model.FieldOriginKeySlot,
+		model.FieldOriginLock, model.FieldOriginLockNote,
 	} {
 		_, err := guard.RefuseOwnershipClaims(model.Zones, obj(map[string]any{field: "x"}))
 		assert.Error(t, err, field)

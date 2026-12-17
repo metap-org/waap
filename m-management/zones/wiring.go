@@ -28,6 +28,8 @@ func LoadConfig() Config {
 		DoHURL:              env.String("DOH_RESOLVER_URL", "https://dns.google/resolve"),
 		EdgeCNAMETarget:     env.String("EDGE_CNAME_TARGET", "edge.waf.local"),
 		AllowPrivateTargets: env.String("ALLOW_PRIVATE_TARGETS", "") == "true",
+		EdgeEgressAddresses: env.List("EDGE_EGRESS_ADDRESSES"),
+		EdgeEgressChangedAt: env.String("EDGE_EGRESS_CHANGED_AT", ""),
 	}
 }
 

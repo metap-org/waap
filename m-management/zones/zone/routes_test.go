@@ -57,6 +57,14 @@ func TestEveryActionCallsItsMethod(t *testing.T) {
 	post(one+"disableUnderAttack", nil)
 	api.EXPECT().NewOriginKey(any1, any1, id).Return(zone.OriginKeyView{}, nil)
 	post(one+"newOriginKey", nil)
+	api.EXPECT().CheckOriginLock(any1, any1, id).Return(zone.OriginLockView{}, nil)
+	post(one+"checkOriginLock", nil)
+	api.EXPECT().
+		SkipOriginLock(any1, any1, id, zone.SkipOriginLockInput{Note: "shared host"}).
+		Return(zone.OriginLockView{}, nil)
+	post(one+"skipOriginLock", webtest.Input("note", "shared host"))
+	api.EXPECT().OriginLockGuide(any1, any1).Return(netcheck.LockGuide{}, nil)
+	post(all+"originLockGuide", nil)
 	api.EXPECT().ExportData(any1, any1).Return(policy.ExportDocument{}, nil)
 	post(all+"exportData", nil)
 	api.EXPECT().
