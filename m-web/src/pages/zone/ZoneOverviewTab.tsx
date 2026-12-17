@@ -14,6 +14,7 @@ import { ApiErrorMessage, dayLabel, shortDate } from "@metap/platform-ui";
 import { StatusBadge } from "../../components/primitives";
 import { ZoneTags } from "../../components/ZoneTags";
 import { ZoneUnderAttack } from "../../components/ZoneUnderAttack";
+import { ZoneOriginLock } from "../../components/ZoneOriginLock";
 
 export function ZoneOverviewTab({ zone }: { zone: Zone }) {
   const { t } = useTranslation();
@@ -65,6 +66,7 @@ export function ZoneOverviewTab({ zone }: { zone: Zone }) {
       {queryError ? <ApiErrorMessage error={queryError} /> : null}
 
       <ZoneUnderAttack zone={zone} />
+      <ZoneOriginLock zone={zone} />
 
       <ZoneTags zone={zone} />
 

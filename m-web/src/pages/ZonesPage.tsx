@@ -9,7 +9,7 @@ import { Link } from "react-router-dom";
 import { Badge, Button } from "@metap/ui";
 import { GeneratedList } from "@metap/platform-ui";
 import { useTranslation } from "react-i18next";
-import { ENTITIES } from "../api/waf";
+import { ENTITIES, onboardingDone } from "../api/waf";
 
 export function ZonesPage() {
   const { t } = useTranslation();
@@ -42,6 +42,14 @@ export function ZonesPage() {
                 onClick={(e) => e.stopPropagation()}
               >
                 {t("waf.onboarding.resume")}
+              </Link>
+            ) : zone.data.status === "active" && !onboardingDone(zone) ? (
+              <Link
+                className="ml-2 text-xs font-normal text-primary hover:underline"
+                to={`/zones/${zone.id}`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {t("waf.onboarding.finishSetup")}
               </Link>
             ) : null}
             {zone.data.originAddress ? (

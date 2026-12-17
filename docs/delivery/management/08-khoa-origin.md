@@ -102,7 +102,13 @@ onboarding: DNS không còn trỏ origin + locked/skipped -> hoàn tất
     (`EDGE_EGRESS_ADDRESSES`, `EDGE_EGRESS_CHANGED_AT`) để hướng dẫn cách (b).
   - Giới hạn: kiểm chỉ đúng khi management không nằm trong dải địa chỉ origin cho phép (ở môi trường dev chạy chung máy thì kết quả
     có thể là `exposed` dù origin đã khoá theo IP).
-- PR 4: chưa làm.
+- **PR 4, xong:** thẻ "Khoá origin" ở tab Tổng quan của zone (`m-web/src/components/ZoneOriginLock.tsx`): trạng thái và lần kiểm
+  gần nhất, hai ô khoá (4 ký tự cuối, ô đang dùng), "Tạo khoá mới" (hiện khoá một lần kèm cấu hình mẫu nginx và Apache), "Dùng khoá
+  này" / "Gỡ khoá" (đổi `originKeySlot`, thành change request khi account bật kiểm soát), "Kiểm khoá origin", "Bỏ qua" kèm lý do, lời
+  khuyên KB1-L9 và đổi địa chỉ origin, và dải IP edge khi vận hành có khai. Bước Kích hoạt của onboarding thêm mục "Origin đã khoá"
+  (lời khuyên, không chặn kích hoạt). Danh sách zone hiện "Hoàn tất thiết lập" cho zone đang chạy mà chưa xong UC-31: chưa trỏ DNS
+  về edge (`dnsRoutingStatus` khác `routed`, gần đúng với "không còn bản ghi A/AAAA trỏ origin"), hoặc origin chưa `locked`/`skipped`.
+  Chưa kiểm trên trình duyệt.
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 
