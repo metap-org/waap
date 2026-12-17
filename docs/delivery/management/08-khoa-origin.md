@@ -69,14 +69,22 @@ onboarding: DNS không còn trỏ origin + locked/skipped -> hoàn tất
 
 ## 7. Kế hoạch PR
 
-1. **Edge trước:** xoá header `X-Waf-Origin-Auth` của client, đọc schema 5 và gắn header khi có. Edge mới đọc được schema 4, nên
-   triển khai edge trước control.
+1. **Edge trước:** xoá header `X-Waf-Origin-Auth` của client, đọc schema 5 và gắn header khi có. Edge mới đọc được cả schema 4,
+   còn edge cũ từ chối schema 5, nên triển khai edge trước control.
 2. **Management và control:** trường, migration, quyền đọc, action tạo, đổi, kích hoạt khoá; control biên dịch `originAuth`.
 3. **Kiểm lộ và bỏ qua:** `checkOriginLock`, "bỏ qua" kèm lý do, cấu hình `edge.egress_addresses`.
 4. **Portal:** bước "Khoá origin" trong onboarding và tab Tổng quan (hướng dẫn hai cách, cấu hình mẫu, kết quả kiểm), điều kiện
    hoàn tất onboarding (D8).
 
-## 8. Câu hỏi đã chốt (đều theo đề xuất)
+## 8. Tiến độ
+
+- **PR 1, xong:** rule-set schema 5 ở cả control và edge (trường `originAuth`, golden trong `contracts/ruleset/` đã cập nhật).
+  Edge (`e-edge/proxy`) luôn xoá `X-Waf-Origin-Auth` client gửi tới và gắn bí mật của zone khi có. Control chưa điền trường này
+  (PR 2), nên chưa zone nào có khoá. **Thứ tự triển khai:** edge trước; control mới ghi schema 5, edge cũ giữ cấu hình cũ cho tới
+  khi được nâng cấp.
+- PR 2 đến 4: chưa làm.
+
+## 9. Câu hỏi đã chốt (đều theo đề xuất)
 
 - **Q1.** Khoá bằng header bí mật là cách chính, dải IP là cách phụ, để mTLS sau (D1)? **Đề xuất: có.**
 - **Q2.** Bí mật hiện một lần, lưu trên zone và chỉ `control_plane` đọc được, kể cả admin không đọc lại được (D2, D3)? **Đề xuất:

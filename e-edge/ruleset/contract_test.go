@@ -35,6 +35,7 @@ func TestContractZoneGoldenDecodesStrictly(t *testing.T) {
 
 	assert.Equal(t, SchemaVersion, z.SchemaVersion)
 	assert.True(t, z.UnderAttack(time.Now()))
+	assert.Equal(t, "c2VjcmV0LW9mLXRoZS16b25l", z.OriginAuth)
 	assert.Equal(t, "shop.example.com", z.Hostname)
 	assert.True(t, z.Enforcing())
 

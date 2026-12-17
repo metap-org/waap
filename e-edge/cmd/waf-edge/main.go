@@ -444,6 +444,7 @@ func (e *edge) passThrough(
 		zone.OriginAddress,
 		clientIP,
 		host,
+		zone.OriginAuth,
 		e.config.MaxRequestBodyBytes,
 	); err != nil {
 		var perr *proxy.Error
