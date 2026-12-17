@@ -107,7 +107,7 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 | 27 Kích hoạt zone | Có | cổng: domain đã xác minh và zone có cấu hình bảo vệ | mã |
 | 28 Tiến độ onboarding | Một phần | tiến độ đọc từ chính zone (đã xác minh, có bảo vệ, origin kiểm lần cuối, định tuyến), mở lại từ danh sách zone ("Tiếp tục thiết lập") ở bước chưa xong; chưa có nhắc ngày 1, 3, 7 và huỷ claim sau 14 ngày | mã |
 | 29 Bật chặn theo bậc | Một phần | chỉ `monitor` đến `enforce` cho cả zone, chưa theo nhóm rule | mã |
-| 30, 31 Khoá origin, hoàn tất onboarding | Chưa | | mã |
+| 30, 31 Khoá origin, hoàn tất onboarding | Chưa | thiết kế chờ duyệt: [08-khoa-origin](08-khoa-origin.md) (header bí mật hoặc dải IP edge, kiểm lộ origin, điều kiện hoàn tất) | mã |
 | 32 Tạm dừng, mở lại | Có | workflow `active`, `paused` | mã |
 | 33 Gỡ zone | Một phần | xoá có chặn khi còn scan job hay incident; chưa có trạng thái `removed` giải phóng domain | mã |
 | 34 Tag, nhóm zone | Một phần | tag tự do trên zone (hiện ở danh sách, sửa ở trang tổng quan); chưa có nhóm zone để phân quyền | mã |
