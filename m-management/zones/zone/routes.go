@@ -82,8 +82,17 @@ func Mount(r *web.Router, state *web.State, zones API) {
 	may(
 		model.ActionNewOriginKey,
 	).Post("/api/waf.zones/{id}/actions/newOriginKey", web.RecordAction(zones.NewOriginKey))
+	may(
+		model.ActionCheckOriginLock,
+	).Post("/api/waf.zones/{id}/actions/checkOriginLock", web.RecordAction(zones.CheckOriginLock))
+	may(
+		model.ActionSkipOriginLock,
+	).Post("/api/waf.zones/{id}/actions/skipOriginLock", web.RecordActionWith(zones.SkipOriginLock))
 
 	// Actions on zones as a whole.
+	may(
+		model.ActionOriginLockGuide,
+	).Post("/api/waf.zones/actions/originLockGuide", web.CollectionAction(zones.OriginLockGuide))
 	may(
 		model.ActionExportData,
 	).Post("/api/waf.zones/actions/exportData", web.CollectionAction(zones.ExportData))

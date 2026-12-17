@@ -90,7 +90,19 @@ onboarding: DNS không còn trỏ origin + locked/skipped -> hoàn tất
   qua lớp ẩn khoá. Control đọc khoá của ô đang chọn vào `originAuth`; phiên bản cấu hình không giữ khoá (bị xoá khỏi bản chụp nguồn
   và khỏi bản biên dịch được lưu). Còn lộ qua: payload sự kiện bản ghi trong outbox và RabbitMQ (mạng nội bộ, cùng mức tin với
   Redis).
-- PR 3 đến 4: chưa làm.
+- **PR 3, xong:** trường `originLock` (`exposed` | `locked` | `edgeRefused` | `skipped`), `originLockCheckedAt`, `originLockNote`
+  (migration `0008`; client không ghi được). Thêm giá trị `edgeRefused` so với D6: origin từ chối cả khoá của edge, tức website đã
+  sập sau edge.
+  - `checkOriginLock` (`Requires: update`): từ management gửi một request không khoá; được trả lời (kể cả 404, chỉ 401/403 hay
+    không trả lời mới tính là từ chối) thì `exposed`. Bị từ chối và zone có khoá đang dùng thì gửi thêm một request kèm khoá: được
+    trả lời thì `locked`, không thì `edgeRefused`. Zone chưa có khoá (khoá theo dải IP) mà bị từ chối thì `locked`. Kết quả trả về
+    kèm hai câu trả lời của origin.
+  - `skipOriginLock` (`Requires: update`, `{note}` bắt buộc, tối đa 500 ký tự): `skipped` kèm lý do; lần kiểm sau ghi đè.
+  - `originLockGuide` (entity, `Requires: read`): tên header và `edge.egress_addresses`/`edge.egress_changed_at`
+    (`EDGE_EGRESS_ADDRESSES`, `EDGE_EGRESS_CHANGED_AT`) để hướng dẫn cách (b).
+  - Giới hạn: kiểm chỉ đúng khi management không nằm trong dải địa chỉ origin cho phép (ở môi trường dev chạy chung máy thì kết quả
+    có thể là `exposed` dù origin đã khoá theo IP).
+- PR 4: chưa làm.
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 

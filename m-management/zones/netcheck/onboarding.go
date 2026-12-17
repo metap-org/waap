@@ -27,6 +27,8 @@ type OriginSpec struct {
 	Protocol   string // "http" or "https"; empty means https
 	Port       int    // 0 means the protocol's own
 	HostHeader string // empty means the address
+	// AuthKey, when set, is sent as the origin lock header, as the edge would.
+	AuthKey string
 }
 
 // OriginSpecOf reads the origin settings off a zone's fields.
@@ -111,6 +113,9 @@ func (c Config) ProbeOrigin(ctx context.Context, spec OriginSpec) map[string]any
 	}
 	req.Host = hostHeader
 	req.Header.Set("User-Agent", "waf-origin-check/1")
+	if spec.AuthKey != "" {
+		req.Header.Set(model.HeaderOriginAuth, spec.AuthKey)
+	}
 	started := time.Now()
 	resp, err := c.outboundClient(probeTimeout, hostHeader).Do(req)
 	elapsed := time.Since(started).Milliseconds()

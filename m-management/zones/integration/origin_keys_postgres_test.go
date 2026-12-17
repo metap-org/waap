@@ -3,12 +3,18 @@
 package integration_test
 
 import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
+	"github.com/metap-org/waap/m-management/zones/guard"
+	"github.com/metap-org/waap/m-management/zones/netcheck"
+	"github.com/metap-org/waap/m-management/zones/zone"
 	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -76,4 +82,65 @@ func TestOriginKeysAreTheControlPlanesAlone(t *testing.T) {
 	require.NoError(t, err)
 	assert.JSONEq(t, `"a"`, string(updated.Data[model.FieldOriginKeySlot]))
 	assert.NotContains(t, updated.Data, model.FieldOriginKeyA)
+}
+
+// End to end on a real database and a real origin that wants the zone's key: a new key, then
+// "exposed" while the origin still answers anyone, "locked" once it checks the key, and a skip
+// with its reason.
+func TestCheckingTheOriginLock(t *testing.T) {
+	f := newChangeFixture(t)
+	var want string
+	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if want != "" && r.Header.Get(model.HeaderOriginAuth) != want {
+			w.WriteHeader(http.StatusForbidden)
+		}
+	}))
+	t.Cleanup(origin.Close)
+	service := zone.NewService(zone.Deps{
+		Records: f.state.Crud,
+		Guards:  guard.ZoneChecks{Records: f.state.Crud},
+		Net:     netcheck.Config{AllowPrivateTargets: true},
+	})
+	got, err := f.state.Crud.Get(f.ctx, model.Zones, f.zone.ID, f.admin)
+	require.NoError(t, err)
+	_, err = f.state.Crud.Update(f.ctx, model.Zones, f.zone.ID, got.Record.Version, action.Object{
+		model.FieldOriginAddress:  jsonMarshal(t, strings.TrimPrefix(origin.URL, "http://")),
+		model.FieldOriginProtocol: jsonMarshal(t, "http"),
+	}, f.admin, nil)
+	require.NoError(t, err)
+
+	key, err := service.NewOriginKey(f.ctx, f.admin, f.zone.ID)
+	require.NoError(t, err)
+	zoneNow, err := f.backend.Get(f.ctx, model.Zones, f.zone.ID, f.admin)
+	require.NoError(t, err)
+	_, err = f.backend.Update(f.ctx, model.Zones, f.zone.ID, zoneNow.Record.Version,
+		action.Object{model.FieldOriginKeySlot: jsonMarshal(t, key.Slot)}, f.admin, nil)
+	require.NoError(t, err)
+
+	view, err := service.CheckOriginLock(f.ctx, f.admin, f.zone.ID)
+	require.NoError(t, err)
+	assert.Equal(t, model.OriginLockExposed, view.State)
+
+	want = key.Key
+	view, err = service.CheckOriginLock(f.ctx, f.admin, f.zone.ID)
+	require.NoError(t, err)
+	assert.Equal(t, model.OriginLockLocked, view.State)
+	assert.EqualValues(t, http.StatusOK, view.WithKey["status"])
+	stored, err := f.backend.Get(f.ctx, model.Zones, f.zone.ID, f.admin)
+	require.NoError(t, err)
+	assert.JSONEq(t, `"locked"`, string(stored.Record.Data[model.FieldOriginLock]))
+	assert.Contains(t, stored.Record.Data, model.FieldOriginLockCheckedAt)
+
+	want = "another key"
+	view, err = service.CheckOriginLock(f.ctx, f.admin, f.zone.ID)
+	require.NoError(t, err)
+	assert.Equal(t, model.OriginLockEdgeRefused, view.State)
+
+	_, err = service.SkipOriginLock(f.ctx, f.admin, f.zone.ID,
+		zone.SkipOriginLockInput{Note: "shared hosting"})
+	require.NoError(t, err)
+	stored, err = f.backend.Get(f.ctx, model.Zones, f.zone.ID, f.admin)
+	require.NoError(t, err)
+	assert.JSONEq(t, `"skipped"`, string(stored.Record.Data[model.FieldOriginLock]))
+	assert.JSONEq(t, `"shared hosting"`, string(stored.Record.Data[model.FieldOriginLockNote]))
 }

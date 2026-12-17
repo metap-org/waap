@@ -44,6 +44,9 @@ const (
 	ActionEnableUnderAttack  = "enableUnderAttack"
 	ActionDisableUnderAttack = "disableUnderAttack"
 	ActionNewOriginKey       = "newOriginKey"
+	ActionCheckOriginLock    = "checkOriginLock"
+	ActionSkipOriginLock     = "skipOriginLock"
+	ActionOriginLockGuide    = "originLockGuide"
 	ActionRollback           = "rollback"                  // policy_versions
 	ActionCreateChange       = "createChangeRequest"       // zones: draft a change to the zone's policy
 	ActionCreateGlobalChange = "createGlobalChangeRequest" // change_requests (entity scope): draft a change to the global records

@@ -130,3 +130,18 @@ const (
 // RoleControlPlane is the user c-config-distributor logs in as. It is the only role that reads a
 // zone's origin keys (ADR-0051).
 const RoleControlPlane = "control_plane"
+
+// What checkOriginLock found (waf.zones.originLock, ADR-0051), or that a person skipped the lock.
+const (
+	// OriginLockExposed: the origin answered a request that did not come through the edge.
+	OriginLockExposed = "exposed"
+	// OriginLockLocked: it refused that request, and accepts the edge's key when the zone has one.
+	OriginLockLocked = "locked"
+	// OriginLockEdgeRefused: it refused the edge's key too, so the site is down behind the edge.
+	OriginLockEdgeRefused = "edgeRefused"
+	// OriginLockSkipped: a person chose not to lock the origin, with a reason.
+	OriginLockSkipped = "skipped"
+)
+
+// HeaderOriginAuth carries a zone's origin key to its origin (the edge's e-edge/proxy has its copy).
+const HeaderOriginAuth = "X-Waf-Origin-Auth"
