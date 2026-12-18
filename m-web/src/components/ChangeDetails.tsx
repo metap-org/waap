@@ -1,6 +1,6 @@
 /** The parts of a change request as people read them: its operations, its diff and its check. */
 import { useTranslation } from "react-i18next";
-import { Badge } from "@metap/ui";
+import { Badge, Button } from "@metap/ui";
 import { ENTITIES } from "../api/waf";
 import {
   subjectOf,
@@ -78,14 +78,15 @@ export function OperationList({
             subject={subjectOf(operation.data, operation.id)}
           />
           {onRemove ? (
-            <button
-              type="button"
-              className="text-xs underline disabled:opacity-50"
+            <Button
+              variant="link"
+              size="inline"
+              className="underline"
               disabled={busy}
               onClick={() => onRemove(index)}
             >
               {t("waf.changes.removeOperation")}
-            </button>
+            </Button>
           ) : null}
         </li>
       ))}

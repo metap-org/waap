@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Input, SectionCard } from "@metap/ui";
+import { Button, Chip, Input, SectionCard } from "@metap/ui";
 import { useAsyncAction } from "@metap/platform-ui";
 import {
   ENTITIES,
@@ -42,18 +42,15 @@ export function ZoneTags({ zone }: { zone: Zone }) {
     >
       <div className="flex flex-wrap items-center gap-2">
         {tags.map((tag) => (
-          <Badge key={tag} variant="secondary" className="gap-1">
-            {tag}
-            <button
-              type="button"
-              aria-label={t("waf.zoneTabs.overview.tagRemove", { tag })}
-              className="ml-1 text-muted-foreground hover:text-foreground"
-              disabled={busy}
-              onClick={() => void save(tags.filter((x) => x !== tag))}
-            >
-              ×
-            </button>
-          </Badge>
+          <Chip
+            key={tag}
+            variant="secondary"
+            label={tag}
+            closeLabel={t("waf.zoneTabs.overview.tagRemove", { tag })}
+            onClose={
+              busy ? undefined : () => void save(tags.filter((x) => x !== tag))
+            }
+          />
         ))}
         <form
           className="flex gap-2"
