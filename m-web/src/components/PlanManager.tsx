@@ -11,6 +11,7 @@ import {
   Alert,
   AlertDescription,
   Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogFooter,
@@ -416,22 +417,16 @@ function PlanDialog({
           <p className="text-xs text-muted-foreground">
             {t("waf.plan.manage.zeroHint")}
           </p>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={isDefault}
-              onChange={(e) => setIsDefault(e.target.checked)}
-            />
-            {t("waf.plan.manage.defaultHint")}
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={enabled}
-              onChange={(e) => setEnabled(e.target.checked)}
-            />
-            {t("waf.plan.manage.enabled")}
-          </label>
+          <Checkbox
+            checked={isDefault}
+            onCheckedChange={setIsDefault}
+            label={t("waf.plan.manage.defaultHint")}
+          />
+          <Checkbox
+            checked={enabled}
+            onCheckedChange={setEnabled}
+            label={t("waf.plan.manage.enabled")}
+          />
         </div>
         {error ? (
           <Alert variant="destructive">

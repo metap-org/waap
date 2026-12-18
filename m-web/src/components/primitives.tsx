@@ -1,9 +1,7 @@
 /**
  * WAF-specific presentational pieces. `PageHeader`/`EmptyState`/`SectionCard`/`StatTile`/
  * `TimeSeries` and the `shortDate`/`dayLabel` utilities that used to live here moved out
- * (2026-09-05, `docs/features/26-waf-primitives-to-design-system.md`, driven by
- * `platform-ui/docs/audits/03-waf-demo-component-placement-audit.md`) — they were domain-free and
- * are now `@metap/ui`'s `PageHeader`/`EmptyState`/`SectionCard`/`StatTile`/`TimeSeries` and
+ * (2026-09-05) — they were domain-free and are now `@metap/ui`'s `PageHeader`/`EmptyState`/`SectionCard`/`StatTile`/`TimeSeries` and
  * `@metap/platform-ui`'s `shortDate`/`dayLabel`. `StatusBadge`/`TONES` stay here on purpose: the
  * tone-per-value mapping is WAF's own enum vocabulary (zone status, event action, finding
  * severity), exactly the coupling `@metap/ui` — a generic design system — must not take on.
