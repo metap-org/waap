@@ -52,7 +52,9 @@ const HOURS = ["1", "6", "24", "168"] as const;
 /** The incident title names its source ("12 events from 203.0.113.7 in 15m"); the incident has no
  *  field of its own for it. Returns "" when the title carries none. */
 export function sourceIpFromTitle(title: string | undefined): string {
-  return /\bfrom\s+(\S+)\s+in\b/.exec(title ?? "")?.[1] ?? "";
+  const ip = /\bfrom\s+(\S+)\s+in\b/.exec(title ?? "")?.[1] ?? "";
+  // "…": the server hid the address from a caller without the right to see request data.
+  return ip === "…" ? "" : ip;
 }
 
 export function IncidentMitigation({

@@ -32,6 +32,7 @@ import (
 	"github.com/metap-org/waap/m-management/analytics"
 	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/migrations"
+	"github.com/metap-org/waap/m-management/requestdata"
 	"github.com/metap-org/waap/m-management/scanning"
 	"github.com/metap-org/waap/m-management/sweep"
 	"github.com/metap-org/waap/m-management/zoneaccount"
@@ -84,7 +85,18 @@ func options() app.Options {
 					approvers.From(state),
 				).
 					WithEntity(model.ScanJobs, zoneaccount.New(state.BaseRecords(), model.ScanJobs)).
-					WithEntity(model.Incidents, zoneaccount.New(state.BaseRecords(), model.Incidents)).
+
+					// What a visitor's request carried is hidden from callers without the right (UC-09).
+					WithEntity(model.Incidents, requestdata.New(
+						zoneaccount.New(state.BaseRecords(), model.Incidents),
+						state.BaseRecords(),
+						state.Permissions,
+					)).
+					WithEntity(model.FalsePositives, requestdata.New(
+						state.BaseRecords(),
+						state.BaseRecords(),
+						state.Permissions,
+					)).
 					WithEntity(model.ConfigVersions, configversion.New(
 						state.BaseRecords(),
 						state.Locks(),
@@ -149,11 +161,15 @@ func options() app.Options {
 		ExternalEntities: []app.ExternalEntity{{
 			Definition: analytics.SecurityEventEntity(),
 			Backend: func(state *web.State) (action.Backend, error) {
-				return analytics.NewBackend(
+				events, err := analytics.NewBackend(
 					analytics.NewClient(alertingCfg.AnalyticsURL),
 					state.TokenSigner,
 					state.Permissions,
 				)
+				if err != nil {
+					return nil, err
+				}
+				return requestdata.New(events, state.BaseRecords(), state.Permissions), nil
 			},
 		}},
 	}

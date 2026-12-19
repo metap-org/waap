@@ -217,6 +217,11 @@ export const wafEn = {
       toastSuspend: "Zone suspended",
       tabChanges: "Changes",
     },
+    requestData: {
+      masked: "hidden",
+      cannotGroup:
+        "Grouping by address needs the right to see request data. Pick a zone you have it on, or ask an administrator to grant it.",
+    },
     zoneTabs: {
       configVersions: {
         title: "Config versions",
@@ -1421,6 +1426,11 @@ export const wafVi = {
       toastResume: "Đã tiếp tục zone",
       toastSuspend: "Đã đình chỉ zone",
       tabChanges: "Thay đổi",
+    },
+    requestData: {
+      masked: "đã che",
+      cannotGroup:
+        "Xếp theo địa chỉ cần quyền xem dữ liệu request. Chọn một zone mà bạn có quyền đó, hoặc nhờ quản trị cấp quyền.",
     },
     zoneTabs: {
       configVersions: {
