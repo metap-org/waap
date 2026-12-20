@@ -44,6 +44,7 @@ import {
   type WafRecord,
 } from "../api/waf";
 import { StatusBadge } from "../components/primitives";
+import { RequestValue, useRequestText } from "../components/RequestValue";
 import { isSharedAddress } from "./sharedAddress";
 
 type ReportData = {
@@ -138,7 +139,7 @@ export function FalsePositivesPage() {
                   </Link>
                 </TableCell>
                 <TableCell className="font-mono text-xs">
-                  {report.data.sourceIp ?? "—"}
+                  <RequestValue data={report.data} field="sourceIp" />
                   {report.data.requestId ? (
                     <div>
                       <Link
@@ -323,6 +324,7 @@ function HandleDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const requestText = useRequestText();
   const invalidate = useInvalidateWaf();
   const { busy, run } = useAsyncAction();
   const proposal = useChangeProposal(report.data.zoneId);
@@ -382,12 +384,12 @@ function HandleDialog({
           />
           <Row
             label={t("waf.falsePositives.path")}
-            value={report.data.requestPath ?? "—"}
+            value={requestText(report.data, "requestPath")}
             mono
           />
           <Row
             label={t("waf.falsePositives.contact")}
-            value={report.data.reporterContact ?? "—"}
+            value={requestText(report.data, "reporterContact")}
           />
           <Row
             label={t("waf.falsePositives.whatHappened")}

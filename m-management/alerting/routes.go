@@ -9,7 +9,7 @@ import (
 
 // Routes mounts the endpoints. The records need nothing beyond the record service's own rules
 // (web.RecordRoutes); four actions are written here. Not listed, and still metap's: a record's
-// audit events, workflow events and attachments.
+// audit events (requestdata serves incidents and false positives), workflow events and attachments.
 func Routes(cfg Config) web.Mount {
 	return func(r *web.Router, state *web.State) { Mount(r, state, NewService(state, cfg)) }
 }

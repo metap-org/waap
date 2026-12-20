@@ -27,6 +27,7 @@ import {
 } from "@metap/ui";
 import { ENTITIES, daysAgo, useAggregate, useRecords } from "../api/waf";
 import { ApiErrorMessage, dayLabel, shortDate } from "@metap/platform-ui";
+import { requestDataForbidden } from "../components/RequestValue";
 
 // `DEFAULT_WINDOW` named separately (rather than `WINDOWS[1]`) so the fallback below has a type
 // TypeScript can see is never `undefined` — `noUncheckedIndexedAccess` makes any indexed access
@@ -116,7 +117,8 @@ export function AnalyticsPage() {
     overTime.error ??
     byAction.error ??
     byTrigger.error ??
-    topSources.error ??
+    // Grouping by address needs the right to see request data (UC-09): its card says so.
+    (requestDataForbidden(topSources.error) ? null : topSources.error) ??
     incidentsBySeverity.error;
 
   return (
@@ -241,7 +243,11 @@ export function AnalyticsPage() {
             window: t(selected.labelKey).toLowerCase(),
           })}
         >
-          {(topSources.data ?? []).length === 0 ? (
+          {requestDataForbidden(topSources.error) ? (
+            <p className="text-sm text-muted-foreground">
+              {t("waf.requestData.cannotGroup")}
+            </p>
+          ) : (topSources.data ?? []).length === 0 ? (
             <EmptyState title={t("waf.analytics.noTraffic")} />
           ) : (
             <Table>

@@ -32,6 +32,7 @@ import (
 	"github.com/metap-org/waap/m-management/analytics"
 	"github.com/metap-org/waap/m-management/billing"
 	"github.com/metap-org/waap/m-management/migrations"
+	"github.com/metap-org/waap/m-management/requestdata"
 	"github.com/metap-org/waap/m-management/scanning"
 	"github.com/metap-org/waap/m-management/sweep"
 	"github.com/metap-org/waap/m-management/zoneaccount"
@@ -84,7 +85,18 @@ func options() app.Options {
 					approvers.From(state),
 				).
 					WithEntity(model.ScanJobs, zoneaccount.New(state.BaseRecords(), model.ScanJobs)).
-					WithEntity(model.Incidents, zoneaccount.New(state.BaseRecords(), model.Incidents)).
+
+					// What a visitor's request carried is hidden from callers without the right (UC-09).
+					WithEntity(model.Incidents, requestdata.New(
+						zoneaccount.New(state.BaseRecords(), model.Incidents),
+						state.BaseRecords(),
+						state.Permissions,
+					)).
+					WithEntity(model.FalsePositives, requestdata.New(
+						state.BaseRecords(),
+						state.BaseRecords(),
+						state.Permissions,
+					)).
 					WithEntity(model.ConfigVersions, configversion.New(
 						state.BaseRecords(),
 						state.Locks(),
@@ -94,7 +106,7 @@ func options() app.Options {
 		},
 		// Every entity's records are routed here, domain by domain (each package's routes.go), and the scanner's
 		// callback, and every declared action. What metap still serves from its generic /api/{entity} routes:
-		// a record's audit events, workflow events and attachments.
+		// a record's audit events (except where requestdata hides them), workflow events and attachments.
 		Routes: func(r *web.Router, state *web.State) {
 			plans := func(s *web.State) model.PlanLookup {
 				return billingCfg.PlanSource(s.BaseRecords())
@@ -109,6 +121,13 @@ func options() app.Options {
 			scanning.Routes(scanningCfg)(r, state)
 			alerting.Routes(alertingCfg)(r, state)
 			billing.Routes(billingCfg)(r, state)
+			// The history of records with request data, hidden like the records themselves.
+			requestdata.AuditRoutes(
+				func(s *web.State) action.Backend { return s.BaseRecords() },
+			)(
+				r,
+				state,
+			)
 		},
 		// The passes the system makes on its own: incidents from recent events, alerts, scheduled
 		// scans. SWEEP_INTERVAL_SECONDS (default 60, 0 = off) sets how often.
@@ -149,11 +168,15 @@ func options() app.Options {
 		ExternalEntities: []app.ExternalEntity{{
 			Definition: analytics.SecurityEventEntity(),
 			Backend: func(state *web.State) (action.Backend, error) {
-				return analytics.NewBackend(
+				events, err := analytics.NewBackend(
 					analytics.NewClient(alertingCfg.AnalyticsURL),
 					state.TokenSigner,
 					state.Permissions,
 				)
+				if err != nil {
+					return nil, err
+				}
+				return requestdata.New(events, state.BaseRecords(), state.Permissions), nil
 			},
 		}},
 	}

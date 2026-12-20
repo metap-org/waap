@@ -47,6 +47,7 @@ import { IncidentMitigation } from "../components/IncidentMitigation";
 import { UserName } from "../components/UserName";
 import { ZoneUnderAttack } from "../components/ZoneUnderAttack";
 import { NEXT_ACTION, type IncidentData } from "./IncidentsPage";
+import { RequestValue } from "../components/RequestValue";
 
 const INCIDENT_ACTION_TOAST_KEY: Record<string, string> = {
   acknowledge: "waf.incidentDetail.toastAcknowledge",
@@ -255,10 +256,10 @@ export function IncidentDetailPage() {
                     <StatusBadge value={event.data.action} />
                   </TableCell>
                   <TableCell className="font-mono text-xs">
-                    {event.data.sourceIp}
+                    <RequestValue data={event.data} field="sourceIp" />
                   </TableCell>
                   <TableCell className="max-w-[320px] truncate font-mono text-xs">
-                    {event.data.requestPath}
+                    <RequestValue data={event.data} field="requestPath" />
                   </TableCell>
                 </TableRow>
               ))}
