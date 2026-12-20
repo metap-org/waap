@@ -109,6 +109,9 @@ func (s Service) Evaluate(
 				"eventCount":      count,
 				"windowMinutes":   windowMinutes,
 			}
+			if hostname := s.hostname(ctx, rc, zoneID); hostname != "" {
+				payload["zone"] = hostname
+			}
 			sent, err := s.send(ctx, rc, policy, zoneID, payload)
 			if err != nil {
 				return nil, err
@@ -159,6 +162,23 @@ func (s Service) Test(
 		"delivered":      sent.delivered,
 		"detail":         sent.detail,
 	}, nil
+}
+
+// hostname names a zone in an alert; empty when the zone cannot be read, which must not stop it.
+func (s Service) hostname(
+	ctx context.Context,
+	rc *permission.RequestContext,
+	zoneID string,
+) string {
+	id, err := uuid.Parse(zoneID)
+	if err != nil {
+		return ""
+	}
+	zone, err := s.Records.Get(ctx, model.Zones, id, rc)
+	if err != nil {
+		return ""
+	}
+	return strField(zone.Record, model.FieldHostname)
 }
 
 type delivery struct {

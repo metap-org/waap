@@ -15,9 +15,9 @@ Chỉ đọc mã, chưa thử trên trình duyệt.
 | 1. DDoS L7 | Gần đủ | Edge chưa báo ngược đã áp cấu hình nào (UC-47) |
 | 2. WAF / firewall rule | Gần đủ | Xem event theo rule (P1); phiên bản cấu hình và rollback cần làm lại (đã ghi 2026-12-09) |
 | 3. Quét lỗ hổng | Chạy được (từ 2026-12-15) | Image máy quét chưa dựng thử; phạm vi theo từng zone (chờ scope zone) |
-| 4. Analytics, alert, incident | Xem được, **không tự cảnh báo** | Đánh giá alert và gom incident chỉ chạy khi bấm nút; kênh email chỉ ghi log |
+| 4. Analytics, alert, incident | Chạy được (đánh giá tự chạy; email từ 2026-12-20) | Nhật ký notification chưa lưu lý do gửi lỗi |
 
-Trụ cột 3 và 4 là chỗ sản phẩm hứa mà chưa giữ được: một khách bật alert sẽ không bao giờ nhận cảnh báo nếu không ai bấm "Đánh giá ngay", và một scan job
+Lúc rà (2026-12-15), trụ cột 3 và 4 là chỗ sản phẩm hứa mà chưa giữ được: một khách bật alert sẽ không bao giờ nhận cảnh báo nếu không ai bấm "Đánh giá ngay", và một scan job
 không bao giờ chạy.
 
 ## 1. DDoS L7
@@ -69,10 +69,10 @@ gửi thử, nhật ký notification; incident theo workflow, gom từ event (`c
 nhầm (báo và xử lý).
 
 **Thiếu.**
-- **Đánh giá alert và gom incident không tự chạy.** `waf.alert_policies.evaluate` và `correlate` chỉ là action gọi tay (nút "Đánh giá ngay"); không có vòng lặp
+- ~~Đánh giá alert và gom incident không tự chạy~~ (đã có lượt định kỳ trong `management-service`, `SWEEP_INTERVAL_SECONDS`). Ghi chép lúc rà: `waf.alert_policies.evaluate` và `correlate` chỉ là action gọi tay (nút "Đánh giá ngay"); không có vòng lặp
   hay job định kỳ nào trong `management-service`. Đặc tả thuật toán ghi chu kỳ `10s` hoặc `1m`
   ([10-alerting-rules-and-algorithms](../../architecture/05-building-blocks/08-components/10-alerting-rules-and-algorithms.md)).
-- **Kênh email chỉ ghi log** (`alerting/notify.go`: "there is no mail transport in this product yet"). metap đã có `mail.Mailer` (SMTP) mà service đang dựng.
+- ~~Kênh email chỉ ghi log~~: xong 2026-12-20, gửi qua `mail.Mailer` của metap (cần `SMTP_HOST`, `SMTP_FROM`; thiếu thì notification ghi `failed`).
 - ~~Báo chặn nhầm từ trang chặn của edge~~: xong 2026-12-16 (00-plan, UC-61).
 - ~~"Nhận việc" nhanh trên incident (P1), bật Under Attack từ incident~~: xong 2026-12-16.
 - ~~Incident chưa theo account~~: xong 2026-12-16 (migration 0004); role giữ trong một account thấy incident của các zone trong account đó.

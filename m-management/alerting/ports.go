@@ -22,6 +22,12 @@ type Events interface {
 	) ([]action.Record, error)
 }
 
+// Mailer sends one plain-text email; mail.Mailer is the implementation.
+type Mailer interface {
+	Configured() bool
+	Send(ctx context.Context, to, subject, body string) error
+}
+
 // Sender delivers one alert to a policy's channels and says what happened (Config).
 type Sender interface {
 	Deliver(

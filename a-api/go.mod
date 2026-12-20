@@ -9,7 +9,7 @@ require (
 	github.com/ClickHouse/clickhouse-go/v2 v2.50.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/uuid v1.6.0
-	github.com/metap-org/metap v1.1.0
+	github.com/metap-org/metap v1.2.0
 	github.com/stretchr/testify v1.12.1
 )
 
