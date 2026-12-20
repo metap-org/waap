@@ -42,6 +42,7 @@ type Service struct {
 
 // NewService is the service as the process runs it.
 func NewService(state *web.State, cfg Config) Service {
+	cfg.Mail = state.Mailer
 	return Service{
 		// Incidents the correlation opens take their zone's account, as one created over REST does.
 		Records:     zoneaccount.New(state.BaseRecords(), model.Incidents),

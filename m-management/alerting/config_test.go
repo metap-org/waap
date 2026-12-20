@@ -26,7 +26,7 @@ func TestChannels(t *testing.T) {
 		delivered bool
 	}{
 		`{"webhook":"https://a.test"}`: {name: "webhook"},
-		`{"email":"a@b.test"}`:         {name: "email", delivered: true},
+		`{"email":"a@b.test"}`:         {name: "email"}, // no mailer
 		`{}`:                           {name: "none"},
 		`{"webhook":7}`:                {name: "webhook"},
 		`{"email":7}`:                  {name: "email"},

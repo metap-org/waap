@@ -8,11 +8,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
+	"maps"
 	"net/http"
 	neturl "net/url"
+	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
+	"github.com/metap-org/metap/pkg/auth/mail"
 	"github.com/metap-org/metap/pkg/kit/safehttp"
 	"github.com/metap-org/metap/pkg/kit/standard"
 	"github.com/metap-org/metap/pkg/permission"
@@ -26,9 +31,7 @@ func channelsObject(raw json.RawMessage) map[string]json.RawMessage {
 }
 
 // Deliver actually delivers a notification. channels on an AlertPolicy is free-form JSON, so this
-// reads it defensively: {"webhook": "https://..."} posts, {"email": "..."} logs (there is no
-// mail transport in this product yet — saying so in a log line is more honest than a
-// deliveryStatus: "sent" nobody can verify).
+// reads it defensively: {"webhook": "https://..."} posts, {"email": "..."} mails one address.
 //
 // The webhook URL is the tenant's to choose, so it is also theirs to point at our own network: it
 // goes through safehttp (public addresses only, no redirect, unless Config.AllowPrivateTargets) and
@@ -68,10 +71,39 @@ func (c Config) Deliver(ctx context.Context, channels json.RawMessage, payload a
 	}
 	if raw, ok := obj["email"]; ok {
 		if address, ok := jsonAsString(raw); ok {
-			return true, fmt.Sprintf("email logged to %s", address)
+			return c.mail(ctx, address, payload)
 		}
 	}
 	return false, "no deliverable channel configured"
+}
+
+// mail sends the alert to one address. As for a webhook, detail never carries the transport error:
+// that goes to the log.
+func (c Config) mail(ctx context.Context, to string, payload any) (bool, string) {
+	if c.Mail == nil || !c.Mail.Configured() {
+		return false, "email is not configured on this server"
+	}
+	subject, body := alertMail(payload)
+	err := c.Mail.Send(ctx, to, subject, body)
+	switch {
+	case errors.Is(err, mail.ErrBadRecipient):
+		return false, "email refused: not a single email address"
+	case err != nil:
+		slog.WarnContext(ctx, "alert email not sent", standard.LogError, err)
+		return false, "email could not be sent"
+	}
+	return true, "email sent to " + to
+}
+
+// alertMail is the message for an alert's payload: what the webhook gets, one value a line.
+func alertMail(payload any) (subject, body string) {
+	fields, _ := payload.(map[string]any)
+	subject = fmt.Sprintf("WAAP alert: %v", fields["policy"])
+	var b strings.Builder
+	for _, key := range slices.Sorted(maps.Keys(fields)) {
+		fmt.Fprintf(&b, "%s: %v\n", key, fields[key])
+	}
+	return subject, b.String()
 }
 
 // checkWebhookURL accepts an https URL with a host (http too, when private targets are allowed:

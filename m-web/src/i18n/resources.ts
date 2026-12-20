@@ -960,7 +960,7 @@ export const wafEn = {
       window: "Window (minutes)",
       channels: "Channels",
       channelsHint:
-        '{"webhook": "https://…"} posts the alert. {"email": "…"} is logged only — there is no mail transport in this product yet.',
+        '{"webhook": "https://…"} posts the alert. {"email": "…"} emails one address (the server needs SMTP configured).',
       enabled: "Enabled",
       toastInvalidJson: "Channels is not valid JSON",
       toastSaved: "Alert policy saved",
@@ -2163,7 +2163,7 @@ export const wafVi = {
       window: "Cửa sổ (phút)",
       channels: "Kênh",
       channelsHint:
-        '{"webhook": "https://…"} sẽ gửi cảnh báo. {"email": "…"} chỉ được ghi log — sản phẩm này chưa có mail transport.',
+        '{"webhook": "https://…"} sẽ gửi cảnh báo. {"email": "…"} gửi email tới một địa chỉ (máy chủ cần cấu hình SMTP).',
       enabled: "Bật",
       toastInvalidJson: "Channels không phải JSON hợp lệ",
       toastSaved: "Đã lưu chính sách cảnh báo",

@@ -38,6 +38,8 @@ type Config struct {
 	AnalyticsURL string
 	// AllowPrivateTargets lets a webhook reach private addresses and use http (dev only, see notify.go).
 	AllowPrivateTargets bool
+	// Mail sends the email channel: the service's own mailer (SMTP_*), set by NewService.
+	Mail Mailer
 }
 
 // LoadConfig reads the settings: the environment, then the config file (CONFIG_FILE), then the default.
