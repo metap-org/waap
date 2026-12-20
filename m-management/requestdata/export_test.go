@@ -1,4 +1,7 @@
 package requestdata
 
-// HideHistory lets the database test judge a history page as the route does.
-var HideHistory = Backend.hideHistory
+// HideHistory and HistoryRoute let tests judge a history page as the route does.
+var (
+	HideHistory  = Backend.hideHistory
+	HistoryRoute = Backend.history
+)
