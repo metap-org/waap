@@ -16,6 +16,8 @@ import (
 	"encoding/json"
 	"maps"
 	"regexp"
+	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
@@ -49,6 +51,19 @@ var masked = map[string][]string{
 	model.FalsePositives: {model.FieldSourceIP, model.FieldRequestPath, model.FieldReporterContact},
 	model.Incidents:      {},
 }
+
+// guarded are the fields a caller without the right may not filter, sort, group or search by: the
+// hidden ones, and an incident's title, which names an address (sorting by it would also put that
+// title in the page cursor).
+func guarded(entity string) []string {
+	if entity == model.Incidents {
+		return []string{model.FieldTitle}
+	}
+	return masked[entity]
+}
+
+// hiddenAddress is what a hidden title says where the address was.
+const hiddenAddress = " from … in "
 
 // titleAddress is the address correlate writes into an incident's title (" from <ip> in ").
 var titleAddress = regexp.MustCompile(` from \S+ in `)
@@ -198,7 +213,7 @@ func hidden(entity string, fields []string, r action.Record) action.Record {
 	if entity == model.Incidents {
 		if title := text(r.Data[model.FieldTitle]); title != "" {
 			r.Data[model.FieldTitle], _ = json.Marshal(
-				titleAddress.ReplaceAllString(title, " from … in "),
+				titleAddress.ReplaceAllString(title, hiddenAddress),
 			)
 		}
 	}
@@ -206,7 +221,22 @@ func hidden(entity string, fields []string, r action.Record) action.Record {
 	return r
 }
 
-// checkAsked refuses a filter or a grouping on request data unless the caller sees it on every zone,
+// names reports whether any of the asked expressions (a field, a filter key, a metric, a JQL
+// query) mentions a guarded field. Deliberately coarse: a value that happens to contain a field
+// name is refused too, which costs a 403, never a leak.
+func names(asked, fields []string) bool {
+	for _, a := range asked {
+		a = strings.ToLower(a)
+		for _, f := range fields {
+			if strings.Contains(a, strings.ToLower(f)) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// checkAsked refuses a read that asks about request data unless the caller sees it on every zone,
 // or on the one zone the read is limited to.
 func (b Backend) checkAsked(
 	ctx context.Context,
@@ -215,14 +245,7 @@ func (b Backend) checkAsked(
 	asked []string,
 	zoneFilter string,
 ) error {
-	fields := masked[entity]
-	touches := false
-	for _, f := range asked {
-		for _, m := range fields {
-			touches = touches || f == m
-		}
-	}
-	if !touches {
+	if !names(asked, guarded(entity)) {
 		return nil
 	}
 	s, err := b.sight(ctx, rc)
@@ -237,7 +260,9 @@ func (b Backend) checkAsked(
 			return nil
 		}
 	}
-	return action.Forbidden("Filtering or grouping by a request's data needs the right to see it.")
+	return action.Forbidden(
+		"Filtering, sorting or grouping by a request's data needs the right to see it.",
+	)
 }
 
 func (b Backend) List(
@@ -253,6 +278,15 @@ func (b Backend) List(
 		if f[0] == model.FieldZoneID {
 			zone = f[1]
 		}
+	}
+	for _, q := range []*string{input.JQL, input.Sort, input.Search} {
+		if q != nil {
+			asked = append(asked, *q)
+		}
+	}
+	// A search has no field name in it: it reads every searchable field, so it counts as asking.
+	if input.Search != nil && strings.TrimSpace(*input.Search) != "" {
+		asked = append(asked, guarded(entity)...)
 	}
 	if err := b.checkAsked(ctx, entity, rc, asked, zone); err != nil {
 		return action.ListResult{}, err
@@ -271,7 +305,7 @@ func (b Backend) Aggregate(
 	spec query.AggregateSpec,
 	rc *permission.RequestContext,
 ) ([]json.RawMessage, error) {
-	var asked []string
+	asked := slices.Clone(spec.Metrics)
 	if spec.GroupBy != nil {
 		asked = append(asked, *spec.GroupBy)
 	}
@@ -346,6 +380,10 @@ func (b Backend) Update(
 	rc *permission.RequestContext,
 	reason *string,
 ) (action.Record, error) {
+	data, err := b.writable(ctx, entity, id, data, rc)
+	if err != nil {
+		return action.Record{}, err
+	}
 	return b.written(ctx, entity, rc)(b.Backend.Update(ctx, entity, id, version, data, rc, reason))
 }
 
@@ -358,6 +396,10 @@ func (b Backend) Transition(
 	rc *permission.RequestContext,
 	reason *string,
 ) (action.Record, error) {
+	data, err := b.writable(ctx, entity, id, data, rc)
+	if err != nil {
+		return action.Record{}, err
+	}
 	return b.written(ctx, entity, rc)(b.Backend.Transition(ctx, entity, id, move, data, rc, reason))
 }
 
@@ -370,6 +412,70 @@ func (b Backend) Delete(
 	reason *string,
 ) (action.Record, error) {
 	return b.written(ctx, entity, rc)(b.Backend.Delete(ctx, entity, id, version, rc, reason))
+}
+
+// writable is data as a caller may write it over record id: one who does not see the record's
+// request data changes none of it. An empty value, or the hidden title sent back as it was read,
+// is left out so the stored one stays; anything else aimed at a hidden value is refused.
+func (b Backend) writable(
+	ctx context.Context,
+	entity string,
+	id uuid.UUID,
+	data action.Object,
+	rc *permission.RequestContext,
+) (action.Object, error) {
+	if _, ok := masked[entity]; !ok {
+		return data, nil
+	}
+	touches := slices.ContainsFunc(
+		append([]string{model.FieldZoneID}, guarded(entity)...),
+		func(f string) bool {
+			_, ok := data[f]
+			return ok
+		},
+	)
+	if !touches {
+		return data, nil
+	}
+	current, err := b.Backend.Get(ctx, entity, id, rc)
+	if err != nil {
+		return nil, err
+	}
+	s, err := b.sight(ctx, rc)
+	if err != nil || s.all {
+		return data, err
+	}
+	zone := text(current.Record.Data[model.FieldZoneID])
+	if err := b.learn(ctx, rc, s, []string{zone}); err != nil {
+		return nil, err
+	}
+	if s.sees(zone) {
+		return data, nil
+	}
+	// Moving the record to a zone the caller does see would show them what it holds.
+	if to, ok := data[model.FieldZoneID]; ok && text(to) != zone {
+		return nil, action.Forbidden("Moving this record needs the right to see its request data.")
+	}
+	out := maps.Clone(data)
+	for _, f := range masked[entity] {
+		if v, ok := out[f]; ok {
+			if text(v) != "" {
+				return nil, action.Forbidden("Changing a request's data needs the right to see it.")
+			}
+			delete(out, f)
+		}
+	}
+	if entity == model.Incidents {
+		title := text(out[model.FieldTitle])
+		stored := text(current.Record.Data[model.FieldTitle])
+		switch {
+		case title == titleAddress.ReplaceAllString(stored, hiddenAddress):
+			delete(out, model.FieldTitle)
+		case strings.Contains(title, hiddenAddress):
+			return nil, action.Invalid(model.FieldTitle, "must not carry a hidden address")
+		}
+	}
+	return out, nil
 }
 
 // written hides request data in the record a write answers with.

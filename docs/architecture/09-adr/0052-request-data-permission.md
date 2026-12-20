@@ -23,6 +23,11 @@ trong báo cáo chặn nhầm, và địa chỉ nằm trong tiêu đề incident
 5. **Không lọc hay gộp theo trường bị che** khi không có quyền (403): đếm theo một địa chỉ cũng trả lời được câu hỏi "địa chỉ này có
    mặt không". Được phép khi có quyền ở mọi zone, hoặc khi bộ lọc giới hạn ở một zone mà người gọi có quyền.
 6. **Ghi:** kết quả trả về sau khi ghi cũng bị che; nếu không xác định được quyền thì trả bản đã che (việc ghi đã xong).
+   Người bị che không đổi được dữ liệu bị che: tiêu đề đã che gửi lại nguyên văn thì giữ bản đang lưu, giá trị khác hay chuyển
+   zone thì 403/400.
+7. **Hỏi cũng là xem:** JQL, sort, search và metric nhắc tới trường bị che (kể cả tiêu đề incident) bị từ chối như filter.
+8. **Lịch sử bản ghi:** `audit-events` của incident và báo cáo chặn nhầm do `requestdata` phục vụ thay route chung của metap, vì
+   metap chỉ che diff theo field policy.
 
 ## Phương án đã cân nhắc
 

@@ -106,7 +106,7 @@ func options() app.Options {
 		},
 		// Every entity's records are routed here, domain by domain (each package's routes.go), and the scanner's
 		// callback, and every declared action. What metap still serves from its generic /api/{entity} routes:
-		// a record's audit events, workflow events and attachments.
+		// a record's audit events (except where requestdata hides them), workflow events and attachments.
 		Routes: func(r *web.Router, state *web.State) {
 			plans := func(s *web.State) model.PlanLookup {
 				return billingCfg.PlanSource(s.BaseRecords())
@@ -121,6 +121,13 @@ func options() app.Options {
 			scanning.Routes(scanningCfg)(r, state)
 			alerting.Routes(alertingCfg)(r, state)
 			billing.Routes(billingCfg)(r, state)
+			// The history of records with request data, hidden like the records themselves.
+			requestdata.AuditRoutes(
+				func(s *web.State) action.Backend { return s.BaseRecords() },
+			)(
+				r,
+				state,
+			)
 		},
 		// The passes the system makes on its own: incidents from recent events, alerts, scheduled
 		// scans. SWEEP_INTERVAL_SECONDS (default 60, 0 = off) sets how often.
