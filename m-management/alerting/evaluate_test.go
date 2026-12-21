@@ -1,6 +1,7 @@
 package alerting_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -51,6 +52,15 @@ func TestAFailedDeliveryIsStillRecorded(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, false, out["delivered"])
 	assert.Equal(t, "failed", f.records.Written(model.AlertNotifications)["deliveryStatus"])
+	assert.Equal(t, "detail", f.records.Written(model.AlertNotifications)["detail"])
+}
+
+func TestALongDetailIsCut(t *testing.T) {
+	f := newFixture(t)
+	f.sender.EXPECT().Deliver(any1, any1, any1).Return(false, strings.Repeat("é", 500))
+	_, err := f.Test(t.Context(), f.who, f.policy(1))
+	require.NoError(t, err)
+	assert.Len(t, []rune(f.records.Written(model.AlertNotifications)["detail"].(string)), 200)
 }
 
 // Who cannot record a delivery cannot make one: the sender mock expects no call.

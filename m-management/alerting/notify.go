@@ -142,6 +142,9 @@ func channelName(channels json.RawMessage) string {
 	return "none"
 }
 
+// maxDetail is how many characters of a delivery's detail the log keeps.
+const maxDetail = 200
+
 // recordNotification writes the delivery-log row every firing produces, sent or failed alike —
 // an alert that failed to deliver is exactly the one an operator needs to find later.
 func recordNotification(
@@ -152,6 +155,7 @@ func recordNotification(
 	channel string,
 	zoneID string,
 	delivered bool,
+	detail string,
 ) (uuid.UUID, error) {
 	status := "failed"
 	if delivered {
@@ -165,6 +169,11 @@ func recordNotification(
 	}
 	if zoneID != "" {
 		data[model.FieldZoneID] = jsonStr(zoneID)
+	}
+	if detail != "" {
+		data[model.FieldDetail] = jsonStr(
+			string([]rune(detail)[:min(len([]rune(detail)), maxDetail)]),
+		)
 	}
 	result, err := records.Create(ctx, model.AlertNotifications, data, rc, nil)
 	if err != nil {

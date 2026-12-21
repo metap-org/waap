@@ -62,6 +62,7 @@ type NotificationData = {
   alertPolicyId?: string;
   channel?: string;
   deliveryStatus?: string;
+  detail?: string;
   triggeredAt?: string;
 };
 
@@ -297,6 +298,7 @@ export function AlertingPage() {
                   <TableHead>{t("waf.alerting.colPolicy")}</TableHead>
                   <TableHead>{t("waf.alerting.colChannel")}</TableHead>
                   <TableHead>{t("waf.alerting.colStatus")}</TableHead>
+                  <TableHead>{t("waf.alerting.colDetail")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -313,6 +315,9 @@ export function AlertingPage() {
                     <TableCell>{notification.data.channel}</TableCell>
                     <TableCell>
                       <StatusBadge value={notification.data.deliveryStatus} />
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {notification.data.detail}
                     </TableCell>
                   </TableRow>
                 ))}
