@@ -14,7 +14,7 @@ Chỉ đọc mã, chưa thử trên trình duyệt.
 |---|---|---|
 | 1. DDoS L7 | Gần đủ | Edge chưa báo ngược đã áp cấu hình nào (UC-47) |
 | 2. WAF / firewall rule | Gần đủ | Xem event theo rule (P1); phiên bản cấu hình và rollback cần làm lại (đã ghi 2026-12-09) |
-| 3. Quét lỗ hổng | Chạy được (từ 2026-12-15) | Image máy quét chưa dựng thử; phạm vi theo từng zone (chờ scope zone) |
+| 3. Quét lỗ hổng | Chạy được (từ 2026-12-15) | Image máy quét đã dựng và chạy thử 2026-12-21; phạm vi theo từng zone (chờ scope zone) |
 | 4. Analytics, alert, incident | Chạy được (đánh giá tự chạy; email từ 2026-12-20) | — |
 
 Lúc rà (2026-12-15), trụ cột 3 và 4 là chỗ sản phẩm hứa mà chưa giữ được: một khách bật alert sẽ không bao giờ nhận cảnh báo nếu không ai bấm "Đánh giá ngay", và một scan job
@@ -49,7 +49,7 @@ rule và danh sách toàn cục, change request và duyệt theo account (mặc 
 **Cập nhật 2026-12-15: ba mục dưới đây đã xong.** Máy quét là `c-scanner` (nuclei), lịch chạy trong lượt định kỳ của
 `management-service`, tab Scans có bộ chọn lịch ([06-may-quet-thiet-ke](06-may-quet-thiet-ke.md) mục 8). Còn lại:
 - ~~"Finding của tôi" cho Developer (P1)~~: xong 2026-12-16 (theo account và theo người được giao, xem 00-plan).
-- Image `c-scanner/Dockerfile` chưa dựng thử (môi trường làm việc không có Docker); các bước của nó đã chạy riêng.
+- ~~Image `c-scanner/Dockerfile` chưa dựng thử~~: dựng được ngày 2026-12-21 (khoảng 7 phút, context là thư mục gốc `metap-org`); `nuclei` v3.11.1 với 14.633 template, chạy bằng user `scanner`, `waf-scanner` từ chối khởi động khi thiếu `SCANNER_TOKEN`. Chưa chạy một lượt quét đầu–cuối qua `management-service`.
 - Kiểm địa chỉ công khai không chặn được DNS rebinding: máy quét cần chạy trong mạng chỉ ra được internet.
 
 Ghi chép lúc rà (trước khi làm):
@@ -72,7 +72,7 @@ nhầm (báo và xử lý).
 - ~~Đánh giá alert và gom incident không tự chạy~~ (đã có lượt định kỳ trong `management-service`, `SWEEP_INTERVAL_SECONDS`). Ghi chép lúc rà: `waf.alert_policies.evaluate` và `correlate` chỉ là action gọi tay (nút "Đánh giá ngay"); không có vòng lặp
   hay job định kỳ nào trong `management-service`. Đặc tả thuật toán ghi chu kỳ `10s` hoặc `1m`
   ([10-alerting-rules-and-algorithms](../../architecture/05-building-blocks/08-components/10-alerting-rules-and-algorithms.md)).
-- ~~Kênh email chỉ ghi log~~: xong 2026-12-20, gửi qua `mail.Mailer` của metap (cần `SMTP_HOST`, `SMTP_FROM`; thiếu thì notification ghi `failed`).
+- ~~Kênh email chỉ ghi log~~: xong 2026-12-20, gửi qua `mail.Mailer` của metap (cần `SMTP_HOST`, `SMTP_FROM`; thiếu thì notification ghi `failed`; `ALERT_EMAIL_DOMAINS` giới hạn miền nhận, bắt buộc đặt khi chạy thật vì người soạn policy tự chọn địa chỉ; gửi thử tối đa 5 lần mỗi giờ mỗi policy).
 - ~~Báo chặn nhầm từ trang chặn của edge~~: xong 2026-12-16 (00-plan, UC-61).
 - ~~"Nhận việc" nhanh trên incident (P1), bật Under Attack từ incident~~: xong 2026-12-16.
 - ~~Incident chưa theo account~~: xong 2026-12-16 (migration 0004); role giữ trong một account thấy incident của các zone trong account đó.

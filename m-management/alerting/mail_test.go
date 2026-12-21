@@ -59,3 +59,23 @@ func TestAnAlertNamesItsZoneWhenItCanBeRead(t *testing.T) {
 	assert.Empty(t, s.hostname(context.Background(), who, uuid.NewString()))
 	assert.Empty(t, s.hostname(context.Background(), who, ""))
 }
+
+func TestAnEmailGoesOnlyToTheAllowedDomains(t *testing.T) {
+	assert.Equal(t, []string{"a.test", "b.test"}, domains(" A.test, ,b.test "))
+	assert.Empty(t, domains(""))
+
+	sent := 0
+	mailer := mail.New(mail.Config{Host: "smtp.test", From: "waap@example.test"}).WithSender(
+		func(context.Context, mail.Config, string, []byte) error { sent++; return nil })
+	cfg := Config{Mail: mailer, EmailDomains: []string{"example.test"}}
+	for to, want := range map[string]bool{
+		"soc@example.test":   true,
+		"SOC@Example.TEST":   true,
+		"x@evil.test":        false,
+		"x@sub.example.test": false,
+		"example.test":       false,
+	} {
+		ok, detail := cfg.mail(context.Background(), to, map[string]any{})
+		assert.Equal(t, want, ok, to+": "+detail)
+	}
+}

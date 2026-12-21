@@ -83,6 +83,9 @@ func (c Config) mail(ctx context.Context, to string, payload any) (bool, string)
 	if c.Mail == nil || !c.Mail.Configured() {
 		return false, "email is not configured on this server"
 	}
+	if !c.mayMail(to) {
+		return false, "email refused: the address is not on an allowed domain"
+	}
 	subject, body := alertMail(payload)
 	err := c.Mail.Send(ctx, to, subject, body)
 	switch {
@@ -93,6 +96,15 @@ func (c Config) mail(ctx context.Context, to string, payload any) (bool, string)
 		return false, "email could not be sent"
 	}
 	return true, "email sent to " + to
+}
+
+// mayMail is whether to is on one of EmailDomains (any address when none are set).
+func (c Config) mayMail(to string) bool {
+	if len(c.EmailDomains) == 0 {
+		return true
+	}
+	at := strings.LastIndex(to, "@")
+	return at >= 0 && slices.Contains(c.EmailDomains, strings.ToLower(to[at+1:]))
 }
 
 // alertMail is the message for an alert's payload: what the webhook gets, one value a line.
