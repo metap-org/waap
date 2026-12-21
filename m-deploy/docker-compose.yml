@@ -45,6 +45,8 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
+      # Domains an alert email may go to, comma separated; empty = any address (dev only).
+      ALERT_EMAIL_DOMAINS: ${ALERT_EMAIL_DOMAINS:-}
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-}
       # The vulnerability scanner (profile "scanner", below): SCANNER_URL=http://scanner:4200 and the
       # same SCANNER_TOKEN on both sides. Unset, a scan job is queued and nothing runs it.
