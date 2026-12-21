@@ -5,6 +5,7 @@ package alerting
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"time"
 
 	"github.com/google/uuid"
@@ -148,6 +149,9 @@ func (s Service) Test(
 		return nil, err
 	}
 	policy := getResult.Record
+	if err := s.checkTestRate(ctx, rc, policy.ID); err != nil {
+		return nil, err
+	}
 
 	sent, err := s.send(ctx, rc, policy, "", map[string]any{
 		"test":    true,
@@ -162,6 +166,40 @@ func (s Service) Test(
 		"delivered":      sent.delivered,
 		"detail":         sent.detail,
 	}, nil
+}
+
+// checkTestRate refuses a test alert once the policy has sent testAlertsPerHour in the last hour
+// (a test is a notification with no zone).
+func (s Service) checkTestRate(
+	ctx context.Context,
+	rc *permission.RequestContext,
+	policy uuid.UUID,
+) error {
+	newest := "-" + model.FieldTriggeredAt
+	result, err := s.Records.List(ctx, model.AlertNotifications, query.ListInput{
+		Limit:   recordScanLimit,
+		Sort:    &newest,
+		Filters: [][2]string{{model.FieldAlertPolicyID, policy.String()}},
+	}, rc)
+	if err != nil {
+		return fmt.Errorf("%s: %w", model.AlertNotifications, err)
+	}
+	since := time.Now().UTC().Add(-time.Hour)
+	tests := 0
+	for _, n := range result.Data {
+		at, err := time.Parse(time.RFC3339, strField(n, model.FieldTriggeredAt))
+		if strField(n, model.FieldZoneID) == "" && err == nil && !at.Before(since) {
+			tests++
+		}
+	}
+	if tests >= testAlertsPerHour {
+		return action.NewError(
+			http.StatusTooManyRequests,
+			"rate_limited",
+			fmt.Sprintf("A policy may send %d test alerts an hour.", testAlertsPerHour),
+		)
+	}
+	return nil
 }
 
 // hostname names a zone in an alert; empty when the zone cannot be read, which must not stop it.

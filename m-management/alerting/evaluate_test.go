@@ -129,3 +129,15 @@ func TestAnUnreadableLastAlertDoesNotSuppress(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, out["fired"], 1)
 }
+
+func TestATestAlertIsLimitedPerHour(t *testing.T) {
+	f := newFixture(t)
+	id := f.policy(1)
+	f.sender.EXPECT().Deliver(any1, any1, any1).Return(true, "").Times(5)
+	for range 5 {
+		_, err := f.Test(t.Context(), f.who, id)
+		require.NoError(t, err)
+	}
+	_, err := f.Test(t.Context(), f.who, id)
+	assert.Equal(t, 429, actiontest.Status(err))
+}
