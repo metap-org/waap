@@ -28,6 +28,9 @@ func AlertNotificationEntity() metadata.EntityDefinition {
 			metadata.EnumField(model.FieldDeliveryStatus, "Delivery Status", "sent", "failed").
 				Require().
 				Index(),
+			// What happened in a short code ("webhook 500", "email could not be sent"), never the
+			// transport's own error: a failed alert is the one an operator must be able to explain.
+			metadata.NewField(model.FieldDetail, "Detail", metadata.KindString),
 			// The zone the alert fired for (empty for a test alert): an alert for a zone is sent at
 			// most once per policy window, which needs to know when that zone was last alerted.
 			metadata.NewField(model.FieldZoneID, "Zone", metadata.KindString).Index(),
@@ -41,6 +44,7 @@ func AlertNotificationEntity() metadata.EntityDefinition {
 				"triggeredAt",
 				"channel",
 				"deliveryStatus",
+				model.FieldDetail,
 			},
 			Filters:     []string{"alertPolicyId", model.FieldZoneID, "deliveryStatus"},
 			DefaultSort: metadata.Ptr("-triggeredAt"),

@@ -15,7 +15,7 @@ Chỉ đọc mã, chưa thử trên trình duyệt.
 | 1. DDoS L7 | Gần đủ | Edge chưa báo ngược đã áp cấu hình nào (UC-47) |
 | 2. WAF / firewall rule | Gần đủ | Xem event theo rule (P1); phiên bản cấu hình và rollback cần làm lại (đã ghi 2026-12-09) |
 | 3. Quét lỗ hổng | Chạy được (từ 2026-12-15) | Image máy quét chưa dựng thử; phạm vi theo từng zone (chờ scope zone) |
-| 4. Analytics, alert, incident | Chạy được (đánh giá tự chạy; email từ 2026-12-20) | Nhật ký notification chưa lưu lý do gửi lỗi |
+| 4. Analytics, alert, incident | Chạy được (đánh giá tự chạy; email từ 2026-12-20) | — |
 
 Lúc rà (2026-12-15), trụ cột 3 và 4 là chỗ sản phẩm hứa mà chưa giữ được: một khách bật alert sẽ không bao giờ nhận cảnh báo nếu không ai bấm "Đánh giá ngay", và một scan job
 không bao giờ chạy.

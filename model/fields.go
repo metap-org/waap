@@ -17,6 +17,7 @@ const (
 	FieldConfigVersion        = "configVersion"
 	FieldDNSRoutingStatus     = "dnsRoutingStatus"
 	FieldDeliveryStatus       = "deliveryStatus"
+	FieldDetail               = "detail"
 	FieldDescription          = "description"
 	FieldEnabled              = "enabled"
 	FieldEndpoint             = "endpoint"

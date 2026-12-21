@@ -215,6 +215,7 @@ func (s Service) send(
 		channelName(channels),
 		zoneID,
 		out.delivered,
+		out.detail,
 	)
 	return out, err
 }
