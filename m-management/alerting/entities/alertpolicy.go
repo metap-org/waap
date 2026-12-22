@@ -24,6 +24,7 @@ func AlertPolicyEntity() metadata.EntityDefinition {
 				"Kind",
 				model.AlertKindEvents,
 				model.AlertKindRolloutStalled,
+				model.AlertKindEnforcementPending,
 			),
 			metadata.NewField(model.FieldThresholdCount, "Threshold Count", metadata.KindNumber).
 				Require(),

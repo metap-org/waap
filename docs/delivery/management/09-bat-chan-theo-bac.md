@@ -121,7 +121,11 @@ chặn nhầm: rule -> logOnly (tuning), hoặc zone -> monitor (dừng tất c�
   bằng read token chỉ cho zone đó, `analytics.ZoneTraffic`) và `minRequests` (10.000); `enoughData` đòi thêm đủ request khi biết số.
   Không đọc được số (a-api chưa migrate, không kết nối) thì để trống và cảnh báo chỉ xét số ngày; báo cáo không lỗi. Portal hiện số
   request cạnh báo cáo.
-- **D10:** chưa làm.
+- **PR 6 (D10), xong:** alert policy loại mới `enforcementPending` ("Còn chỉ ghi log"). Lượt quét đánh giá alert (sweep, 60 giây) tìm
+  zone đang `active` đã giám sát quá 7 ngày (`monitorSince`; zone giám sát từ trước khi có ngày này thì tính từ lúc tạo zone) hoặc có
+  rule `logOnly` quá 7 ngày (`logOnlySince`), và gửi qua kênh của policy mỗi zone một lần mỗi 7 ngày (nội dung: zone, đang giám sát
+  hay không, số rule chỉ ghi log, từ ngày nào). Đọc đủ mọi trang zone và rule. Ngưỡng và cửa sổ của policy không dùng cho loại này.
+  Không cần migration (cột `kind` là text). Portal: chọn loại ở trang Alerting.
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 

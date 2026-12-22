@@ -32,11 +32,14 @@ func (s Service) Evaluate(
 	if err != nil {
 		return nil, err
 	}
-	var eventPolicies, rolloutPolicies []action.Record
+	var eventPolicies, rolloutPolicies, enforcementPolicies []action.Record
 	for _, policy := range policies {
-		if strField(policy, model.FieldAlertKind) == model.AlertKindRolloutStalled {
+		switch strField(policy, model.FieldAlertKind) {
+		case model.AlertKindRolloutStalled:
 			rolloutPolicies = append(rolloutPolicies, policy)
-		} else {
+		case model.AlertKindEnforcementPending:
+			enforcementPolicies = append(enforcementPolicies, policy)
+		default:
 			eventPolicies = append(eventPolicies, policy)
 		}
 	}
@@ -44,6 +47,13 @@ func (s Service) Evaluate(
 	suppressed := 0
 	if len(rolloutPolicies) > 0 {
 		f, n, err := s.evaluateRollouts(ctx, rc, rolloutPolicies, time.Now().UTC())
+		if err != nil {
+			return nil, err
+		}
+		fired, suppressed = append(fired, f...), suppressed+n
+	}
+	if len(enforcementPolicies) > 0 {
+		f, n, err := s.evaluateEnforcement(ctx, rc, enforcementPolicies, time.Now().UTC())
 		if err != nil {
 			return nil, err
 		}
