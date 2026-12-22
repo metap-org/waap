@@ -62,6 +62,8 @@ export type ZoneData = {
   originAddress?: string;
   status?: string;
   protectionMode?: string;
+  /** When the zone went to monitor (ADR-0053); written by the server, empty while it enforces. */
+  monitorSince?: string | null;
   configVersion?: number;
   hasConfig?: boolean;
   /** Set automatically by `routes::zone_domain_guard` from the hostname's apex — never chosen by
@@ -403,6 +405,81 @@ export type PolicyReport = {
   rules: number;
   entries: number;
 };
+
+/** One firewall rule in the staged enforcement report (ADR-0053). The numbers are filled in for
+ *  held-back rules only: the zone monitors, or the rule is log only. */
+export type RuleReadiness = {
+  id: string;
+  name: string;
+  action: string;
+  mode: RuleMode;
+  enabled: boolean;
+  logOnlySince?: string;
+  heldBack: boolean;
+  heldBackDays?: number;
+  enoughData: boolean;
+  /** Requests it would have blocked or challenged in the window. */
+  wouldAct: number;
+  addresses?: number;
+  addressesCapped?: boolean;
+  topPath?: string;
+  topPathShare?: number;
+  openReports: number;
+  suspect: boolean;
+  reasons: ("openReports" | "onePath")[];
+};
+
+export type Readiness = {
+  protectionMode: string;
+  monitorSince?: string;
+  windowDays: number;
+  /** Every held-back rule has been held back for the window. A warning, never a gate. */
+  enoughData: boolean;
+  rules: RuleReadiness[];
+  requestDataHidden?: boolean;
+  reportsHidden?: boolean;
+};
+
+export type EnableEnforcementResult = {
+  applied: boolean;
+  changeRequestId?: string;
+  operations: number;
+};
+
+export type RuleMode = "enforce" | "logOnly";
+
+/** The filter for events whose action the edge did not apply (monitor mode or a log-only rule).
+ *  "Blocked" counts subtract these; an event from an edge older than this field counts as applied. */
+export const HELD_BACK_FILTER = { enforced: "false" } as const;
+
+/** A group's count in an aggregate, 0 when absent. */
+export function groupCount(
+  rows: AggregateRow[] | undefined,
+  group: string,
+): number {
+  return rows?.find((row) => row.group === group)?.count ?? 0;
+}
+
+/** What each held-back rule of the zone would have done in the last 7 days. Changes nothing. */
+export function useEnforcementReadiness(zoneId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["records", "enforcement-readiness", zoneId],
+    queryFn: () =>
+      invokeAction<Readiness>(ENTITIES.zones, "enforcementReadiness", {
+        id: zoneId,
+      }),
+    enabled,
+  });
+}
+
+/** One change: the zone enforces, the rules in `enforce` block, every other rule of the zone is
+ *  log only. Under change control it becomes a change request to submit. */
+export function enableEnforcement(zoneId: string, enforce: string[]) {
+  return act<EnableEnforcementResult>(ENTITIES.zones, "enableEnforcement", {
+    id: zoneId,
+    input: { enforce },
+  });
+}
 
 /** Checks a zone's rules, DDoS policies and IP lists for mistakes. Changes nothing. */
 export function validatePolicy(zoneId: string) {

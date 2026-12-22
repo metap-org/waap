@@ -22,6 +22,7 @@ import {
 } from "@metap/ui";
 import {
   ENTITIES,
+  HELD_BACK_FILTER,
   daysAgo,
   useAggregate,
   useRecords,
@@ -64,6 +65,13 @@ export function DashboardPage() {
     timeField: "occurredAt",
     since: since24h,
   });
+  // What monitor mode or a log-only rule only logged (ADR-0053): not counted as blocked.
+  const heldBackByAction = useAggregate(ENTITIES.securityEvents, {
+    groupBy: "action",
+    timeField: "occurredAt",
+    since: since24h,
+    filters: HELD_BACK_FILTER,
+  });
   const eventsPerDay = useAggregate(ENTITIES.securityEvents, {
     bucket: "day",
     timeField: "occurredAt",
@@ -92,7 +100,8 @@ export function DashboardPage() {
     "—";
 
   const openIncidents = countFor(incidentsByStatus.data, "open");
-  const blocked24h = countFor(eventsByAction.data, "blocked");
+  const wouldBlock24h = countFor(heldBackByAction.data, "blocked");
+  const blocked24h = countFor(eventsByAction.data, "blocked") - wouldBlock24h;
 
   // One combined banner rather than gating each panel individually — see AnalyticsPage.tsx's own
   // version of this for the reasoning (several independent aggregates that almost always fail
@@ -100,6 +109,7 @@ export function DashboardPage() {
   const queryError =
     zonesByStatus.error ??
     eventsByAction.error ??
+    heldBackByAction.error ??
     eventsPerDay.error ??
     eventsByZone.error ??
     incidentsByStatus.error ??
@@ -143,6 +153,11 @@ export function DashboardPage() {
           label={t("waf.dashboard.statBlocked24h")}
           value={blocked24h}
           tone={blocked24h > 0 ? "danger" : "default"}
+          hint={
+            wouldBlock24h > 0
+              ? t("waf.common.wouldBlockHint", { count: wouldBlock24h })
+              : undefined
+          }
           loading={eventsByAction.isLoading}
         />
         <StatTile

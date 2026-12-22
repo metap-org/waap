@@ -28,6 +28,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
+  Badge,
   Button,
   EmptyState,
   SectionCard,
@@ -270,6 +271,34 @@ export function FirewallRulesPanel({ zoneId }: { zoneId?: string }) {
     });
   }
 
+  /** Moves a rule between blocking and log only (ADR-0053): a rule change, so under change control
+   *  it is proposed. Log only holds the rule back even when the zone enforces. */
+  async function setMode(
+    rule: WafRecord<RuleData>,
+    mode: "enforce" | "logOnly",
+  ) {
+    await run(async () => {
+      const data = { mode };
+      const written = await proposal.write(
+        () => updateRecord(ENTITIES.firewallRules, rule.id, rule.version, data),
+        [
+          {
+            op: "update",
+            entity: ENTITIES.firewallRules,
+            id: rule.id,
+            data,
+          },
+        ],
+      );
+      if (!written) return;
+      if (zoneId) {
+        await syncConfigState(zoneId);
+      }
+      invalidate();
+      toast(t(`waf.zoneTabs.rules.toastMode.${mode}`), { variant: "default" });
+    });
+  }
+
   /** Swaps this rule's priority with its neighbour's — see the file header for why swap, not
    *  renumber. */
   async function move(rule: WafRecord<RuleData>, direction: -1 | 1) {
@@ -337,6 +366,7 @@ export function FirewallRulesPanel({ zoneId }: { zoneId?: string }) {
                 <TableHead>{t("waf.zoneTabs.rules.colType")}</TableHead>
                 <TableHead>{t("waf.zoneTabs.rules.colAction")}</TableHead>
                 <TableHead>{t("waf.zoneTabs.rules.colEnabled")}</TableHead>
+                <TableHead>{t("waf.zoneTabs.rules.colMode")}</TableHead>
                 <TableHead>{t("waf.zoneTabs.rules.colExpires")}</TableHead>
                 <TableHead className="text-right">
                   {t("waf.zoneTabs.rules.colActions")}
@@ -382,6 +412,42 @@ export function FirewallRulesPanel({ zoneId }: { zoneId?: string }) {
                     {rule.data.enabled
                       ? t("waf.common.yes")
                       : t("waf.common.no")}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {rule.data.mode === "logOnly" ? (
+                      <Badge
+                        variant="secondary"
+                        title={
+                          rule.data.logOnlySince
+                            ? formatDateTime(
+                                rule.data.logOnlySince,
+                                i18n.language,
+                              )
+                            : undefined
+                        }
+                      >
+                        {t("waf.zoneTabs.rules.mode.logOnly")}
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline">
+                        {t("waf.zoneTabs.rules.mode.enforce")}
+                      </Badge>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() =>
+                        setMode(
+                          rule,
+                          rule.data.mode === "logOnly" ? "enforce" : "logOnly",
+                        )
+                      }
+                    >
+                      {rule.data.mode === "logOnly"
+                        ? t("waf.zoneTabs.rules.toEnforce")
+                        : t("waf.zoneTabs.rules.toLogOnly")}
+                    </Button>
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                     {rule.data.expiresAt
