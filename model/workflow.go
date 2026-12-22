@@ -118,6 +118,9 @@ const (
 const (
 	AlertKindEvents         = "events"
 	AlertKindRolloutStalled = "rolloutStalled"
+	// AlertKindEnforcementPending reminds weekly about a zone that has only logged for over a week
+	// (ADR-0053, D10).
+	AlertKindEnforcementPending = "enforcementPending"
 )
 
 // The origin key slots of a zone (waf.zones.originKeySlot): the edge sends the key in the named

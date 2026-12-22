@@ -1008,6 +1008,10 @@ export const wafEn = {
       kind: "Watches",
       kindEvents: "Events on a zone",
       kindRolloutStalled: "Edge rollout",
+      kindEnforcementPending: "Still only logging",
+      kindEnforcementHelp:
+        "Reminds once a week about each active zone that has monitored, or kept rules in log only, for more than 7 days.",
+      enforcementHint: "Weekly, zones logging over 7 days",
       kindRolloutHelp:
         "Alerts once per version when a zone's newest config version has not reached every edge node in time. Needs edge nodes reporting their status; with none reporting, nothing is alerted.",
       rolloutWait: "Allowed wait (minutes)",
@@ -2276,6 +2280,10 @@ export const wafVi = {
       kind: "Theo dõi",
       kindEvents: "Sự kiện trên một zone",
       kindRolloutStalled: "Lan truyền xuống edge",
+      kindEnforcementPending: "Còn chỉ ghi log",
+      kindEnforcementHelp:
+        "Nhắc mỗi tuần một lần cho từng zone đang hoạt động đã giám sát, hoặc còn rule chỉ ghi log, quá 7 ngày.",
+      enforcementHint: "Hằng tuần, zone chỉ ghi log quá 7 ngày",
       kindRolloutHelp:
         "Báo một lần cho mỗi phiên bản khi phiên bản cấu hình mới nhất của một zone chưa tới được mọi node edge đúng hạn. Cần node edge báo trạng thái; không node nào báo thì không cảnh báo gì.",
       rolloutWait: "Thời gian chờ cho phép (phút)",

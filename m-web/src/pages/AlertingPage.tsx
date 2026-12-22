@@ -46,7 +46,7 @@ import {
 import { ApiErrorMessage, shortDate, useAsyncAction } from "@metap/platform-ui";
 import { StatusBadge } from "../components/primitives";
 
-type PolicyKind = "events" | "rolloutStalled";
+type PolicyKind = "events" | "rolloutStalled" | "enforcementPending";
 
 type PolicyData = {
   name?: string;
@@ -228,14 +228,16 @@ export function AlertingPage() {
                       {policy.data.name}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {policy.data.kind === "rolloutStalled"
-                        ? t("waf.alerting.rolloutHint", {
-                            window: policy.data.windowMinutes,
-                          })
-                        : t("waf.alerting.ruleHint", {
-                            threshold: policy.data.thresholdCount,
-                            window: policy.data.windowMinutes,
-                          })}
+                      {policy.data.kind === "enforcementPending"
+                        ? t("waf.alerting.enforcementHint")
+                        : policy.data.kind === "rolloutStalled"
+                          ? t("waf.alerting.rolloutHint", {
+                              window: policy.data.windowMinutes,
+                            })
+                          : t("waf.alerting.ruleHint", {
+                              threshold: policy.data.thresholdCount,
+                              window: policy.data.windowMinutes,
+                            })}
                     </TableCell>
                     <TableCell className="font-mono text-xs">
                       {Object.keys(policy.data.channels ?? {}).join(", ") ||
@@ -352,10 +354,18 @@ export function AlertingPage() {
                 onValueChange={(value) => {
                   const kind = value as PolicyKind;
                   // A rollout policy has no event count; its window is the wait it allows.
+                  // A reminder has neither: it fires once a week per zone.
                   setDraft(
                     kind === "rolloutStalled"
                       ? { ...draft, kind, thresholdCount: 1, windowMinutes: 10 }
-                      : { ...draft, kind },
+                      : kind === "enforcementPending"
+                        ? {
+                            ...draft,
+                            kind,
+                            thresholdCount: 1,
+                            windowMinutes: 10080,
+                          }
+                        : { ...draft, kind },
                   );
                 }}
                 options={[
@@ -364,6 +374,10 @@ export function AlertingPage() {
                     value: "rolloutStalled",
                     label: t("waf.alerting.kindRolloutStalled"),
                   },
+                  {
+                    value: "enforcementPending",
+                    label: t("waf.alerting.kindEnforcementPending"),
+                  },
                 ]}
               />
               {draft.kind === "rolloutStalled" ? (
@@ -371,45 +385,52 @@ export function AlertingPage() {
                   {t("waf.alerting.kindRolloutHelp")}
                 </span>
               ) : null}
+              {draft.kind === "enforcementPending" ? (
+                <span className="text-xs text-muted-foreground">
+                  {t("waf.alerting.kindEnforcementHelp")}
+                </span>
+              ) : null}
             </label>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {draft.kind === "rolloutStalled" ? null : (
+            {draft.kind === "enforcementPending" ? null : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {draft.kind === "rolloutStalled" ? null : (
+                  <div>
+                    <Label htmlFor="policy-threshold">
+                      {t("waf.alerting.threshold")}
+                    </Label>
+                    <Input
+                      id="policy-threshold"
+                      type="number"
+                      value={draft.thresholdCount ?? 0}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          thresholdCount: Number(e.target.value),
+                        })
+                      }
+                    />
+                  </div>
+                )}
                 <div>
-                  <Label htmlFor="policy-threshold">
-                    {t("waf.alerting.threshold")}
+                  <Label htmlFor="policy-window">
+                    {draft.kind === "rolloutStalled"
+                      ? t("waf.alerting.rolloutWait")
+                      : t("waf.alerting.window")}
                   </Label>
                   <Input
-                    id="policy-threshold"
+                    id="policy-window"
                     type="number"
-                    value={draft.thresholdCount ?? 0}
+                    value={draft.windowMinutes ?? 0}
                     onChange={(e) =>
                       setDraft({
                         ...draft,
-                        thresholdCount: Number(e.target.value),
+                        windowMinutes: Number(e.target.value),
                       })
                     }
                   />
                 </div>
-              )}
-              <div>
-                <Label htmlFor="policy-window">
-                  {draft.kind === "rolloutStalled"
-                    ? t("waf.alerting.rolloutWait")
-                    : t("waf.alerting.window")}
-                </Label>
-                <Input
-                  id="policy-window"
-                  type="number"
-                  value={draft.windowMinutes ?? 0}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      windowMinutes: Number(e.target.value),
-                    })
-                  }
-                />
               </div>
-            </div>
+            )}
             <div>
               <Label htmlFor="policy-channels">
                 {t("waf.alerting.channels")}
