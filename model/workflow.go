@@ -152,3 +152,10 @@ const (
 	RuleModeEnforce = "enforce"
 	RuleModeLogOnly = "logOnly"
 )
+
+// A zone's protection mode (waf.zones.protectionMode): monitor holds back every firewall rule of the
+// customer; enforce lets each rule's own mode decide. DDoS policies and IP lists act in both.
+const (
+	ProtectionMonitor = "monitor"
+	ProtectionEnforce = "enforce"
+)

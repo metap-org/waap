@@ -199,6 +199,11 @@ func restorable(data action.Object) action.Object {
 	out := jx.Clone(data)
 	delete(out, model.FieldZoneID)
 	delete(out, model.FieldAccountID)
+	// The server dates a move to log only; a rule from before modes existed is enforce.
+	delete(out, model.FieldLogOnlySince)
+	if mode, _ := jx.AsString(out[model.FieldRuleMode]); mode == model.RuleModeEnforce {
+		delete(out, model.FieldRuleMode)
+	}
 	return out
 }
 

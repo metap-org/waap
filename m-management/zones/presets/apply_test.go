@@ -52,6 +52,20 @@ func TestApplyAddsWhatIsMissingOnce(t *testing.T) {
 	assert.Empty(t, got.Added)
 }
 
+// A zone that already enforces gets the preset's rules in log only (ADR-0053).
+func TestAnEnforcingZoneGetsThePresetsRulesInLogOnly(t *testing.T) {
+	f := newFixture()
+	f.records.Store(model.Zones, f.zone, map[string]any{"protectionMode": "enforce"})
+	_, err := f.apply(t, PresetEssential)
+	require.NoError(t, err)
+	assert.Equal(t, "logOnly", f.records.Written(model.FirewallRules)["mode"])
+
+	f = newFixture()
+	_, err = f.apply(t, PresetEssential)
+	require.NoError(t, err)
+	assert.NotContains(t, f.records.Written(model.FirewallRules), "mode")
+}
+
 func TestApplyFailures(t *testing.T) {
 	_, err := newFixture().apply(t, "nope")
 	assert.Equal(t, 422, actiontest.Status(err))

@@ -75,10 +75,17 @@ func ZoneEntity() metadata.EntityDefinition {
 			metadata.NewField(model.FieldTags, "Tags", metadata.KindJSON),
 			metadata.EnumField(model.FieldStatus, "Status", "pending", "active", "paused", "suspended").
 				Index(),
-			metadata.EnumField(model.FieldProtectionMode, "Protection Mode", "monitor", "enforce").
+			metadata.EnumField(
+				model.FieldProtectionMode,
+				"Protection Mode",
+				model.ProtectionMonitor,
+				model.ProtectionEnforce,
+			).
 				Require().
 				Index().
 				WithWidget(metadata.WidgetRadio),
+			// When the zone went to monitor (ADR-0053); written by the server, empty while it enforces.
+			metadata.NewField(model.FieldMonitorSince, "Monitor since", metadata.KindDatetime),
 			metadata.NewField(model.FieldConfigVersion, "Config Version", metadata.KindNumber).
 				Sort(),
 			// Under Attack mode is on until this time (UC-50). Written only by its two actions.

@@ -1487,8 +1487,24 @@
             "Backfilled": false
           }
         },
+        "logOnlySince": {
+          "SQLType": "timestamptz",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
         "matchCondition": {
           "SQLType": "jsonb",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "mode": {
+          "SQLType": "text",
           "Nullable": true,
           "Origin": {
             "Kind": 1,
@@ -1593,6 +1609,13 @@
         },
         "idx_waf_firewall_rules_expiresAt": {
           "Expression": "\"expiresAt\"",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
+        "idx_waf_firewall_rules_mode": {
+          "Expression": "\"mode\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -3112,6 +3135,14 @@
           }
         },
         "lastDnsCheckAt": {
+          "SQLType": "timestamptz",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "monitorSince": {
           "SQLType": "timestamptz",
           "Nullable": true,
           "Origin": {
