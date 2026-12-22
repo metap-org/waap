@@ -117,7 +117,11 @@ chặn nhầm: rule -> logOnly (tuning), hoặc zone -> monitor (dừng tất c�
   thì control trả 503 và edge gửi lại, giữ node trước nên không cộng hai lần. a-api: bảng `zone_requests` (SummingMergeTree theo
   `(zone_id, day)`, migration `0004`, TTL như event), đọc `GET /v1/zone-requests?zoneId=&since=YYYY-MM-DD` bằng read token trong
   phạm vi zone của nó. **Thứ tự triển khai:** a-api (`migrate up`) trước control; edge bất kỳ lúc nào.
-- **PR 5b (D8, management và portal):** chưa làm. **D10:** chưa làm.
+- **PR 5b (D8, management và portal), xong:** `enforcementReadiness` có `requests` (số request zone phục vụ trong 7 ngày, đọc từ a-api
+  bằng read token chỉ cho zone đó, `analytics.ZoneTraffic`) và `minRequests` (10.000); `enoughData` đòi thêm đủ request khi biết số.
+  Không đọc được số (a-api chưa migrate, không kết nối) thì để trống và cảnh báo chỉ xét số ngày; báo cáo không lỗi. Portal hiện số
+  request cạnh báo cáo.
+- **D10:** chưa làm.
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 

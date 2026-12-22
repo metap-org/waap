@@ -336,7 +336,12 @@ export const wafEn = {
           monitorDays_other: "for {{count}} days",
           alwaysOn: "DDoS policies and IP lists act in every mode.",
           notEnoughData:
-            "Less than {{days}} days of log-only data for some rules. You can still turn blocking on; waiting gives a better picture.",
+            "Less than {{days}} days of log-only data for some rules, or fewer than {{min}} requests. You can still turn blocking on; waiting gives a better picture.",
+          requests_one:
+            "{{count}} request in the last {{days}} days (aim: {{min}}).",
+          requests_other:
+            "{{count}} requests in the last {{days}} days (aim: {{min}}).",
+          requestsUnknown: "The zone's request count is not available yet.",
           requestDataHidden:
             "Addresses and paths are hidden: you may not see request data.",
           reportsHidden:
@@ -1605,7 +1610,12 @@ export const wafVi = {
           monitorDays_other: "được {{count}} ngày",
           alwaysOn: "DDoS policy và IP list luôn hoạt động ở mọi chế độ.",
           notEnoughData:
-            "Một số rule có ít hơn {{days}} ngày số liệu chỉ ghi log. Vẫn có thể bật chặn; chờ thêm sẽ có bức tranh rõ hơn.",
+            "Một số rule có ít hơn {{days}} ngày số liệu chỉ ghi log, hoặc zone chưa đủ {{min}} request. Vẫn có thể bật chặn; chờ thêm sẽ có bức tranh rõ hơn.",
+          requests_one:
+            "{{count}} request trong {{days}} ngày qua (nên có: {{min}}).",
+          requests_other:
+            "{{count}} request trong {{days}} ngày qua (nên có: {{min}}).",
+          requestsUnknown: "Chưa có số request của zone.",
           requestDataHidden:
             "Địa chỉ và path bị ẩn: bạn không có quyền xem dữ liệu request.",
           reportsHidden:

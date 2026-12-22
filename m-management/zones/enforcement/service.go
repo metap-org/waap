@@ -11,11 +11,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
+	"github.com/metap-org/metap/pkg/kit/standard"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/query"
 	"github.com/metap-org/waap/m-management/zones/changes"
@@ -32,6 +34,9 @@ const (
 	maxGroups = 500
 	// maxReports bounds the open false positive reports looked at.
 	maxReports = 100
+	// MinRequests is the real traffic a zone should have served in the window before it blocks
+	// (OG3, OQ-17). Like WindowDays, a warning only.
+	MinRequests = 10_000
 	// A rule is suspect when more than half of what it would have acted on hit one path, once it
 	// would have acted at least this often (fewer is too little to say).
 	minOnePathEvents = 10
@@ -60,12 +65,20 @@ type Changes interface {
 	) (changes.Outcome, error)
 }
 
+// Traffic says how many requests a zone served (counted by the edge, D8).
+type Traffic interface {
+	RequestsSince(ctx context.Context, zoneID uuid.UUID, since time.Time) (int64, error)
+}
+
 // Service serves the two actions.
 type Service struct {
 	// Records is the record backend REST serves: it holds waf.security_events too, with request
 	// data hidden from a caller who may not see it.
 	Records action.Backend
 	Changes Changes
+	// Traffic is optional: without it, or when it fails, the report has no request count and the
+	// warning goes by days only.
+	Traffic Traffic
 	// Now is the clock; nil is time.Now.
 	Now func() time.Time
 }
@@ -75,9 +88,13 @@ type Readiness struct {
 	ProtectionMode string  `json:"protectionMode"`
 	MonitorSince   *string `json:"monitorSince,omitempty"`
 	WindowDays     int     `json:"windowDays"`
-	// EnoughData: every held-back rule has been held back for WindowDays. A warning only.
-	EnoughData bool            `json:"enoughData"`
-	Rules      []RuleReadiness `json:"rules"`
+	// EnoughData: every held-back rule has been held back for WindowDays, and the zone served
+	// MinRequests in the window when that count is known. A warning only.
+	EnoughData bool `json:"enoughData"`
+	// Requests the zone served in the window (D8); nil when unknown.
+	Requests    *int64          `json:"requests,omitempty"`
+	MinRequests int             `json:"minRequests"`
+	Rules       []RuleReadiness `json:"rules"`
 	// RequestDataHidden: the caller may not see request data, so addresses and paths are left out.
 	RequestDataHidden bool `json:"requestDataHidden,omitempty"`
 	// ReportsHidden: the caller may not read false positive reports, so none are counted.
@@ -158,6 +175,7 @@ func (s Service) Readiness(
 		MonitorSince:   monitorSince,
 		WindowDays:     WindowDays,
 		EnoughData:     true,
+		MinRequests:    MinRequests,
 		Rules:          []RuleReadiness{},
 		ReportsHidden:  reportsHidden,
 	}
@@ -204,7 +222,25 @@ func (s Service) Readiness(
 		rr.Suspect = len(rr.Reasons) > 0
 		out.Rules = append(out.Rules, rr)
 	}
+	if out.Requests = s.requests(ctx, id, since); out.Requests != nil {
+		out.EnoughData = out.EnoughData && *out.Requests >= MinRequests
+	}
 	return out, nil
+}
+
+// requests is what the zone served since since, or nil when that cannot be said: the count is a
+// warning's input, so its absence (no Traffic, Analytics down, not migrated yet) never fails the
+// report.
+func (s Service) requests(ctx context.Context, zoneID uuid.UUID, since time.Time) *int64 {
+	if s.Traffic == nil {
+		return nil
+	}
+	n, err := s.Traffic.RequestsSince(ctx, zoneID, since)
+	if err != nil {
+		slog.Warn("request count unavailable", "zone_id", zoneID, standard.LogError, err)
+		return nil
+	}
+	return &n
 }
 
 // Enable is the action enableEnforcement: one change that enforces the zone, enforces the rules in

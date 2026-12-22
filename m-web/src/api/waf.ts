@@ -435,6 +435,9 @@ export type Readiness = {
   windowDays: number;
   /** Every held-back rule has been held back for the window. A warning, never a gate. */
   enoughData: boolean;
+  /** Requests the zone served in the window, counted by the edge; absent when unknown. */
+  requests?: number;
+  minRequests: number;
   rules: RuleReadiness[];
   requestDataHidden?: boolean;
   reportsHidden?: boolean;

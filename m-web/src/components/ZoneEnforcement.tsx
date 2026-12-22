@@ -127,11 +127,21 @@ export function ZoneEnforcement({ zone }: { zone: Zone }) {
           <ApiErrorMessage error={report.error} />
         ) : report.data ? (
           <>
+            <p className="text-muted-foreground">
+              {report.data.requests === undefined
+                ? t(`${KEY}.requestsUnknown`)
+                : t(`${KEY}.requests`, {
+                    count: report.data.requests,
+                    days: report.data.windowDays,
+                    min: report.data.minRequests,
+                  })}
+            </p>
             {!report.data.enoughData ? (
               <Alert>
                 <AlertDescription>
                   {t(`${KEY}.notEnoughData`, {
                     days: report.data.windowDays,
+                    min: report.data.minRequests,
                   })}
                 </AlertDescription>
               </Alert>
