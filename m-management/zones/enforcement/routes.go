@@ -26,13 +26,18 @@ type API interface {
 
 var _ API = Service{}
 
-// Routes serves the actions. The report reads through the record backend REST serves (it holds the
+// Routes serves the actions. traffic says how many requests a zone served; nil leaves it out. The report reads through the record backend REST serves (it holds the
 // events, with request data hidden as for any read); enabling writes through the change request
 // service, over the guarded backend.
-func Routes(guarded func(*web.State) action.Backend) web.Mount {
+func Routes(guarded func(*web.State) action.Backend, traffic func(*web.State) Traffic) web.Mount {
 	return func(r *web.Router, state *web.State) {
+		var t Traffic
+		if traffic != nil {
+			t = traffic(state)
+		}
 		Mount(r, state, Service{
 			Records: state.RecordBackend(),
+			Traffic: t,
 			Changes: changes.Service{
 				Records:     state.BaseRecords(),
 				Policy:      guarded(state),

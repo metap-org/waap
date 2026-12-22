@@ -119,7 +119,19 @@ func options() app.Options {
 			account.Routes(r, state)
 			changes.Routes(func(s *web.State) action.Backend { return guarded(s) })(r, state)
 			rollback.Routes(func(s *web.State) action.Backend { return guarded(s) })(r, state)
-			enforcement.Routes(func(s *web.State) action.Backend { return guarded(s) })(r, state)
+			enforcement.Routes(
+				func(s *web.State) action.Backend { return guarded(s) },
+				// How many requests a zone served, counted by the edge (D8).
+				func(s *web.State) enforcement.Traffic {
+					return analytics.ZoneTraffic{
+						Client: analytics.NewClient(alertingCfg.AnalyticsURL),
+						Tokens: &analytics.ReadTokens{
+							Signer: s.TokenSigner,
+							Tenant: uuid.MustParse(model.SingleTenantID),
+						},
+					}
+				},
+			)(r, state)
 			scanning.Routes(scanningCfg)(r, state)
 			alerting.Routes(alertingCfg)(r, state)
 			billing.Routes(billingCfg)(r, state)

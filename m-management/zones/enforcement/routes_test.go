@@ -38,7 +38,17 @@ func TestRoutes(t *testing.T) {
 
 func TestRoutesAsMainMountsThem(t *testing.T) {
 	app := webtest.New(t, entities.ZoneEntity())
-	app.Mount(enforcement.Routes(func(s *web.State) action.Backend { return s.BaseRecords() }))
+	app.Mount(enforcement.Routes(func(s *web.State) action.Backend { return s.BaseRecords() }, nil))
 	assert.True(t, app.State.ActionRouted(model.Zones, model.ActionReadiness))
 	assert.True(t, app.State.ActionRouted(model.Zones, model.ActionEnableEnforcement))
+}
+
+func TestRoutesTakeTheTrafficTheyAreGiven(t *testing.T) {
+	app := webtest.New(t, entities.ZoneEntity())
+	asked := false
+	app.Mount(enforcement.Routes(
+		func(s *web.State) action.Backend { return s.BaseRecords() },
+		func(*web.State) enforcement.Traffic { asked = true; return nil },
+	))
+	assert.True(t, asked)
 }

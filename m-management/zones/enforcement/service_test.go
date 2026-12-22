@@ -449,3 +449,37 @@ func TestTheClockDefaultsToNow(t *testing.T) {
 	_, err := f.Readiness(t.Context(), f.who, f.zone)
 	require.NoError(t, err)
 }
+
+// traffic answers a fixed request count, or fails.
+type traffic struct {
+	n     int64
+	err   error
+	since time.Time
+}
+
+var _ enforcement.Traffic = (*traffic)(nil)
+
+func (t *traffic) RequestsSince(_ context.Context, _ uuid.UUID, since time.Time) (int64, error) {
+	t.since = since
+	return t.n, t.err
+}
+
+func TestTheZonesRequestsJoinTheWarning(t *testing.T) {
+	f := newFixture()
+	tr := &traffic{n: 12_000}
+	f.Traffic = tr
+	got := f.readiness(t)
+	require.NotNil(t, got.Requests)
+	assert.EqualValues(t, 12_000, *got.Requests)
+	assert.Equal(t, enforcement.MinRequests, got.MinRequests)
+	assert.True(t, got.EnoughData)
+	assert.Equal(t, now.Add(-7*24*time.Hour), tr.since, "the report's window")
+
+	tr.n = 9_000
+	assert.False(t, f.readiness(t).EnoughData, "10 days but too little traffic: a warning")
+
+	tr.err = errors.New("analytics is down")
+	got = f.readiness(t)
+	assert.Nil(t, got.Requests, "unknown, and the report still answers")
+	assert.True(t, got.EnoughData, "by days only")
+}

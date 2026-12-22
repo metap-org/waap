@@ -42,6 +42,8 @@ func fakeAnalyticsAPI(t *testing.T) (*httptest.Server, *[]*http.Request, *[]stri
 				"enforced":false,"occurredAt":"2026-11-08T11:00:00.123Z","ingestedAt":"2026-11-08T11:00:01Z"}],"nextCursor":"abc","hasMore":true}}`,
 				),
 			)
+		case "/v1/zone-requests":
+			_, _ = w.Write([]byte(`{"data":{"zoneId":"z","since":"2026-12-15","requests":12345}}`))
 		case "/v1/security-events/aggregate":
 			_, _ = w.Write([]byte(`{"data":[{"group":"blocked","count":4}]}`))
 		default:
