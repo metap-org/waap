@@ -21,6 +21,7 @@ import (
 	"github.com/metap-org/metap/pkg/kit/scope"
 
 	"github.com/metap-org/waap/a-api/events"
+	"github.com/metap-org/waap/a-api/traffic"
 )
 
 // ErrNotFound: no event with that id in the caller's tenant.
@@ -38,6 +39,13 @@ type EventRepository interface {
 	Ping(ctx context.Context) error
 }
 
+// TrafficRepository keeps how many requests each zone served per day (package traffic).
+type TrafficRepository interface {
+	AddRequests(ctx context.Context, rows []traffic.Row) error
+	// Requests is zone's total from the day of since on, within what s may read.
+	Requests(ctx context.Context, s scope.Scope, zoneID string, since time.Time) (int64, error)
+}
+
 type Page struct {
 	Records    []events.Event `json:"records"`
 	NextCursor *string        `json:"nextCursor"`
@@ -45,11 +53,15 @@ type Page struct {
 }
 
 type ClickHouse struct {
-	conn  driver.Conn
-	table string
+	conn     driver.Conn
+	table    string
+	requests string
 }
 
-var _ EventRepository = (*ClickHouse)(nil)
+var (
+	_ EventRepository   = (*ClickHouse)(nil)
+	_ TrafficRepository = (*ClickHouse)(nil)
+)
 
 var identRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
@@ -71,8 +83,9 @@ func Open(ctx context.Context, dsn, database string) (*ClickHouse, error) {
 		return nil, fmt.Errorf("connecting to ClickHouse: %w", err)
 	}
 	return &ClickHouse{
-		conn:  conn,
-		table: database + ".security_events",
+		conn:     conn,
+		table:    database + ".security_events",
+		requests: database + ".zone_requests",
 	}, nil
 }
 
@@ -233,4 +246,42 @@ func (c *ClickHouse) Aggregate(
 		out = append(out, row)
 	}
 	return out, rows.Err()
+}
+
+// AddRequests adds counts to their zone's day.
+func (c *ClickHouse) AddRequests(ctx context.Context, rows []traffic.Row) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	batch, err := c.conn.PrepareBatch(ctx, "INSERT INTO "+c.requests+" (zone_id, day, requests)")
+	if err != nil {
+		return err
+	}
+	for _, r := range rows {
+		if err := batch.Append(r.ZoneID, r.Day, r.Requests); err != nil {
+			return err
+		}
+	}
+	return batch.Send()
+}
+
+// Requests sums zone's requests from the day of since on.
+func (c *ClickHouse) Requests(
+	ctx context.Context,
+	s scope.Scope,
+	zoneID string,
+	since time.Time,
+) (int64, error) {
+	st, err := traffic.PlanTotal(c.requests, s, zoneID, since)
+	if err != nil {
+		return 0, &events.InvalidQueryError{Message: err.Error()}
+	}
+	if st.Empty {
+		return 0, nil
+	}
+	var total int64
+	if err := c.conn.QueryRow(readCtx(ctx), st.SQL, st.Args...).Scan(&total); err != nil {
+		return 0, err
+	}
+	return total, nil
 }

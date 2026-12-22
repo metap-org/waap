@@ -33,6 +33,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/metap-org/metap/pkg/kit/errcode"
 	"github.com/metap-org/metap/pkg/kit/httpx"
@@ -72,6 +73,17 @@ type State struct {
 	Reports ports.ReportSink
 	// Nodes keeps each edge node's status report (/ingest/status); nil answers 503.
 	Nodes ports.NodeStore
+	// Requests adds the request counts a status report carries (D8); nil drops them.
+	Requests ports.RequestSink
+	// Now is the clock that dates request counts; nil is time.Now.
+	Now func() time.Time
+}
+
+func (s *State) now() time.Time {
+	if s.Now != nil {
+		return s.Now()
+	}
+	return time.Now()
 }
 
 // maxIngestBodyBytes bounds one ingest request. MaxRequestEvents is only checked after the body

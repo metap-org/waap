@@ -18,6 +18,9 @@ const nodeKeyPrefix = "waf:edge:status:"
 type NodeStatus struct {
 	NodeID string           `json:"nodeId"`
 	Zones  map[string]int64 `json:"zones"`
+	// Requests each zone served since the node's last report taken (ADR-0053, D8). Not kept with
+	// the node: the ingest handler adds them to the day in the analytics plane.
+	Requests map[string]int64 `json:"requests,omitempty"`
 }
 
 // SaveNode keeps a node's report for NodeTTL, replacing its previous one.

@@ -111,7 +111,13 @@ chặn nhầm: rule -> logOnly (tuning), hoặc zone -> monitor (dừng tất c�
   (`enableEnforcement`). Bảng firewall rule có cột chế độ và nút chuyển chặn/chỉ ghi log (đi qua change request khi cần).
   Dashboard, Analytics và tổng quan zone: "Đã chặn" trừ phần chỉ ghi log (`enforced=false`), phần đó hiện ở dòng gợi ý; event từ edge
   cũ (không có `enforced`) vẫn tính là đã chặn.
-- Còn lại (Q5): đếm request ở edge (D8), nhắc hằng tuần (D10).
+- **PR 5a (D8, đường dữ liệu), xong:** edge đếm request thật của mỗi zone (`status.Counter`, không tính request của máy quét) và
+  gửi kèm báo cáo trạng thái (`requests`); báo cáo không tới được thì số đếm dồn sang lần sau. Control giữ node như cũ (không lưu
+  số đếm vào Redis) rồi cộng số đếm vào ngày hiện tại ở a-api (`POST /v1/zone-requests/ingest`, cả lô hoặc không gì); a-api từ chối
+  thì control trả 503 và edge gửi lại, giữ node trước nên không cộng hai lần. a-api: bảng `zone_requests` (SummingMergeTree theo
+  `(zone_id, day)`, migration `0004`, TTL như event), đọc `GET /v1/zone-requests?zoneId=&since=YYYY-MM-DD` bằng read token trong
+  phạm vi zone của nó. **Thứ tự triển khai:** a-api (`migrate up`) trước control; edge bất kỳ lúc nào.
+- **PR 5b (D8, management và portal):** chưa làm. **D10:** chưa làm.
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 

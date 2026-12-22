@@ -26,6 +26,7 @@ import (
 	"github.com/metap-org/waap/a-api/auth"
 	"github.com/metap-org/waap/a-api/events"
 	"github.com/metap-org/waap/a-api/store"
+	"github.com/metap-org/waap/a-api/traffic"
 )
 
 const (
@@ -35,7 +36,9 @@ const (
 )
 
 type Server struct {
-	Events      store.EventRepository
+	Events store.EventRepository
+	// Traffic keeps each zone's daily request counts (D8); nil answers 503 on its routes.
+	Traffic     store.TrafficRepository
 	Verifier    auth.Verifier
 	IngestToken string // empty = no ingest secret required (dev only)
 	Now         func() time.Time
@@ -57,6 +60,8 @@ func (s *Server) Handler() http.Handler {
 	authed.HandleFunc("GET /v1/security-events", s.list)
 	authed.HandleFunc("GET /v1/security-events/{id}", s.get)
 	authed.HandleFunc("POST /v1/security-events/aggregate", s.aggregate)
+	authed.HandleFunc("POST /v1/zone-requests/ingest", s.ingestRequests)
+	authed.HandleFunc("GET /v1/zone-requests", s.requests)
 	mux.Handle("/v1/", auth.Middleware(s.Verifier, writeError)(authed))
 	return httpx.Recover(mux)
 }
@@ -102,14 +107,22 @@ type rejection struct {
 	Error string `json:"error"`
 }
 
-func (s *Server) ingest(w http.ResponseWriter, r *http.Request) {
+// mayIngest refuses a write without the ingest secret, or with a read token.
+func (s *Server) mayIngest(w http.ResponseWriter, r *http.Request) bool {
 	if s.IngestToken != "" && !httpx.SecretEqual(r.Header.Get(IngestHeader), s.IngestToken) {
 		writeError(w, http.StatusForbidden, errcode.Forbidden, "missing or wrong ingest token")
-		return
+		return false
 	}
 	id, _ := auth.FromContext(r.Context())
 	if id.Read {
 		writeError(w, http.StatusForbidden, errcode.Forbidden, "a read token cannot ingest")
+		return false
+	}
+	return true
+}
+
+func (s *Server) ingest(w http.ResponseWriter, r *http.Request) {
+	if !s.mayIngest(w, r) {
 		return
 	}
 	var body struct {
@@ -298,4 +311,80 @@ func (s *Server) aggregate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": rows})
+}
+
+// maxRequestCounts bounds one request-count batch (one control plane flush).
+const maxRequestCounts = 10_000
+
+func (s *Server) trafficKept(w http.ResponseWriter) bool {
+	if s.Traffic == nil {
+		writeError(w, http.StatusServiceUnavailable, "not_configured",
+			"request counts are not kept by this analytics plane")
+		return false
+	}
+	return true
+}
+
+// ingestRequests adds the control plane's per-day request counts (D8). The batch is all or
+// nothing: a count that does not check out refuses it, so the control plane does not add the
+// rest twice when it retries.
+func (s *Server) ingestRequests(w http.ResponseWriter, r *http.Request) {
+	if !s.mayIngest(w, r) || !s.trafficKept(w) {
+		return
+	}
+	var body struct {
+		Counts []traffic.Count `json:"counts"`
+	}
+	if err := httpx.DecodeJSON(w, r, &body, maxBodyBytes); err != nil {
+		writeError(w, http.StatusBadRequest, "malformed_body", "body must be {\"counts\": [...]}")
+		return
+	}
+	if len(body.Counts) > maxRequestCounts {
+		writeError(w, http.StatusRequestEntityTooLarge, "too_many_counts",
+			"at most "+strconv.Itoa(maxRequestCounts)+" counts per request")
+		return
+	}
+	now := s.now()
+	rows := make([]traffic.Row, 0, len(body.Counts))
+	for i, c := range body.Counts {
+		row, err := c.Validate(now)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, errcode.ValidationFailed,
+				"count "+strconv.Itoa(i)+": "+err.Error())
+			return
+		}
+		rows = append(rows, row)
+	}
+	if err := s.Traffic.AddRequests(r.Context(), rows); err != nil {
+		slog.Error("adding request counts", standard.LogError, err, "count", len(rows))
+		writeError(w, http.StatusServiceUnavailable, "store_unavailable",
+			"could not store request counts; retry")
+		return
+	}
+	writeJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{"accepted": len(rows)}})
+}
+
+// requests is one zone's total from a day on: ?zoneId=&since=YYYY-MM-DD, read with a read token.
+func (s *Server) requests(w http.ResponseWriter, r *http.Request) {
+	sc, ok := readScope(w, r)
+	if !ok || !s.trafficKept(w) {
+		return
+	}
+	zoneID := r.URL.Query().Get("zoneId")
+	since, err := time.Parse(traffic.DayLayout, r.URL.Query().Get("since"))
+	if zoneID == "" || err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_query",
+			"zoneId and since (YYYY-MM-DD) are required")
+		return
+	}
+	total, err := s.Traffic.Requests(r.Context(), sc, zoneID, since)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{
+		"zoneId":   zoneID,
+		"since":    since.Format(traffic.DayLayout),
+		"requests": total,
+	}})
 }

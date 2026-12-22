@@ -105,6 +105,7 @@ func main() {
 		IngestToken:      cfg.IngestToken,
 		Reports:          dp,
 		Nodes:            distributor,
+		Requests:         events,
 	}
 
 	// One shutdown signal, three listeners.
