@@ -60,6 +60,8 @@ export const wafEn = {
     },
     common: {
       confirm: "Confirm",
+      wouldBlockHint_one: "+{{count}} only logged (would block)",
+      wouldBlockHint_other: "+{{count}} only logged (would block)",
       you: "You",
       unassigned: "Unassigned",
       loading: "Loading…",
@@ -323,6 +325,55 @@ export const wafEn = {
           "Global rules apply to every zone but belong to none, so they are not part of a version.",
       },
       overview: {
+        enforcement: {
+          title: "Staged blocking",
+          description:
+            "While the zone monitors, or a rule is log only, the edge only records what the rule would do. See what each rule would have blocked, then choose which rules block.",
+          showReport: "Log-only report",
+          hideReport: "Hide report",
+          mode: { monitor: "Monitoring", enforce: "Blocking" },
+          monitorDays_one: "for {{count}} day",
+          monitorDays_other: "for {{count}} days",
+          alwaysOn: "DDoS policies and IP lists act in every mode.",
+          notEnoughData:
+            "Less than {{days}} days of log-only data for some rules. You can still turn blocking on; waiting gives a better picture.",
+          requestDataHidden:
+            "Addresses and paths are hidden: you may not see request data.",
+          reportsHidden:
+            "False positive reports are not counted: you may not read them.",
+          noRules: "This zone has no firewall rules of its own.",
+          colBlock: "Blocks",
+          colRule: "Rule",
+          colMode: "Mode",
+          colWouldAct: "Would block ({{days}}d)",
+          colAddresses: "Addresses",
+          colTopPath: "Top path",
+          colReports: "Reports",
+          colSignals: "Signals",
+          disabled: "disabled",
+          ruleMode: { enforce: "Blocks", logOnly: "Log only" },
+          heldBackDays_one: "held back {{count}} day",
+          heldBackDays_other: "held back {{count}} days",
+          heldBackUnknown: "held back since an unknown date",
+          reason: {
+            openReports: "Open false positive report",
+            onePath: "Mostly one path",
+          },
+          fewDays: "Little data",
+          enable_one: "Turn blocking on ({{count}} rule)",
+          enable_other: "Turn blocking on ({{count}} rules)",
+          apply_one: "Apply ({{count}} rule blocks)",
+          apply_other: "Apply ({{count}} rules block)",
+          enableHint:
+            "One change: the zone blocks, the chosen rules block, the others stay log only. Under change control it becomes a change request.",
+          confirmTitle: "Turn blocking on?",
+          confirmBody:
+            "{{chosen}} of {{total}} rules will block; the others stay log only. You can undo it from the config versions.",
+          toastEnabled: "Blocking is on. The edge gets it at the next publish.",
+          toastChangeRequest:
+            "A change request was drafted. Submit it from Changes for approval.",
+          toastNothing: "Nothing to change: the zone is already like this.",
+        },
         originLock: {
           title: "Origin lock",
           description:
@@ -459,6 +510,14 @@ export const wafEn = {
       },
       rules: {
         colExpires: "Expires",
+        colMode: "Mode",
+        mode: { enforce: "Blocks", logOnly: "Log only" },
+        toEnforce: "Block",
+        toLogOnly: "Log only",
+        toastMode: {
+          enforce: "The rule blocks again (when the zone blocks).",
+          logOnly: "The rule only logs from the next publish.",
+        },
         expired: "Expired",
         events: "Events",
         expiry: "Expires",
@@ -1278,6 +1337,8 @@ export const wafVi = {
     },
     common: {
       confirm: "Xác nhận",
+      wouldBlockHint_one: "+{{count}} chỉ ghi log (lẽ ra chặn)",
+      wouldBlockHint_other: "+{{count}} chỉ ghi log (lẽ ra chặn)",
       you: "Bạn",
       unassigned: "Chưa giao",
       loading: "Đang tải…",
@@ -1533,6 +1594,55 @@ export const wafVi = {
           "Rule toàn cục áp dụng mọi zone nhưng không thuộc zone nào, nên không nằm trong phiên bản.",
       },
       overview: {
+        enforcement: {
+          title: "Bật chặn theo bậc",
+          description:
+            "Khi zone đang giám sát, hoặc một rule ở chế độ chỉ ghi log, edge chỉ ghi lại việc rule lẽ ra làm. Xem mỗi rule lẽ ra đã chặn gì, rồi chọn rule nào được chặn.",
+          showReport: "Báo cáo chỉ ghi log",
+          hideReport: "Ẩn báo cáo",
+          mode: { monitor: "Đang giám sát", enforce: "Đang chặn" },
+          monitorDays_one: "được {{count}} ngày",
+          monitorDays_other: "được {{count}} ngày",
+          alwaysOn: "DDoS policy và IP list luôn hoạt động ở mọi chế độ.",
+          notEnoughData:
+            "Một số rule có ít hơn {{days}} ngày số liệu chỉ ghi log. Vẫn có thể bật chặn; chờ thêm sẽ có bức tranh rõ hơn.",
+          requestDataHidden:
+            "Địa chỉ và path bị ẩn: bạn không có quyền xem dữ liệu request.",
+          reportsHidden:
+            "Không đếm báo cáo chặn nhầm: bạn không có quyền đọc chúng.",
+          noRules: "Zone này chưa có firewall rule riêng.",
+          colBlock: "Chặn",
+          colRule: "Rule",
+          colMode: "Chế độ",
+          colWouldAct: "Lẽ ra đã chặn ({{days}} ngày)",
+          colAddresses: "Địa chỉ",
+          colTopPath: "Path nhiều nhất",
+          colReports: "Báo cáo",
+          colSignals: "Dấu hiệu",
+          disabled: "đang tắt",
+          ruleMode: { enforce: "Chặn", logOnly: "Chỉ ghi log" },
+          heldBackDays_one: "bị giữ {{count}} ngày",
+          heldBackDays_other: "bị giữ {{count}} ngày",
+          heldBackUnknown: "bị giữ từ ngày không rõ",
+          reason: {
+            openReports: "Có báo cáo chặn nhầm đang mở",
+            onePath: "Dồn vào một path",
+          },
+          fewDays: "Ít số liệu",
+          enable_one: "Bật chặn ({{count}} rule)",
+          enable_other: "Bật chặn ({{count}} rule)",
+          apply_one: "Áp dụng ({{count}} rule chặn)",
+          apply_other: "Áp dụng ({{count}} rule chặn)",
+          enableHint:
+            "Một lần đổi: zone chặn, rule được chọn chặn, các rule khác giữ chỉ ghi log. Nếu account bật kiểm soát thay đổi thì thành change request.",
+          confirmTitle: "Bật chặn?",
+          confirmBody:
+            "{{chosen}} trên {{total}} rule sẽ chặn; các rule khác giữ chỉ ghi log. Có thể hoàn tác từ phiên bản cấu hình.",
+          toastEnabled: "Đã bật chặn. Edge nhận ở lần publish kế tiếp.",
+          toastChangeRequest:
+            "Đã soạn change request. Gửi duyệt ở trang Thay đổi.",
+          toastNothing: "Không có gì để đổi: zone đã đúng như vậy.",
+        },
         originLock: {
           title: "Khoá origin",
           description:
@@ -1669,6 +1779,14 @@ export const wafVi = {
       },
       rules: {
         colExpires: "Hết hạn",
+        colMode: "Chế độ",
+        mode: { enforce: "Chặn", logOnly: "Chỉ ghi log" },
+        toEnforce: "Cho chặn",
+        toLogOnly: "Chỉ ghi log",
+        toastMode: {
+          enforce: "Rule chặn trở lại (khi zone đang chặn).",
+          logOnly: "Rule chỉ ghi log từ lần publish kế tiếp.",
+        },
         expired: "Đã hết hạn",
         expiry: "Hết hạn",
         expiryNever: "Không (vĩnh viễn)",

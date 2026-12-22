@@ -9,6 +9,9 @@ export type RuleData = {
   rateLimitThreshold?: number;
   rateLimitWindow?: number;
   expiresAt?: string | null;
+  /** Staged enforcement (ADR-0053): empty is enforce; logOnlySince is written by the server. */
+  mode?: "enforce" | "logOnly" | null;
+  logOnlySince?: string | null;
 };
 
 export const EMPTY: RuleData = {

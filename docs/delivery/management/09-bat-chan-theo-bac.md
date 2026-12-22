@@ -105,7 +105,13 @@ chặn nhầm: rule -> logOnly (tuning), hoặc zone -> monitor (dừng tất c�
   - `enableEnforcement` (`Requires: update`, input `{"enforce": [ruleId...]}`): một change với `protectionMode=enforce`, rule được chọn
     sang `enforce`, mọi rule khác của zone sang `logOnly`; rule đã đúng chế độ không sinh thao tác. Không có kiểm soát thay đổi thì
     áp ngay, có thì thành bản nháp change request (như rollback). Dùng cho bậc đầu và cả các bậc sau (input là tập rule chặn mong muốn).
-- PR 4: chưa làm.
+- **PR 4, xong (portal, chưa kiểm trên trình duyệt):** thẻ "Bật chặn theo bậc" trên tab tổng quan zone (`ZoneEnforcement`): chế độ
+  zone và số ngày giám sát, báo cáo log-only (bảng rule: chế độ, số ngày bị giữ, lẽ ra đã chặn trong 7 ngày, địa chỉ, path nhiều
+  nhất, báo cáo chặn nhầm, dấu hiệu nghi), chọn rule chặn (gợi ý sẵn: rule đang `enforce` và không bị nghi) rồi bật trong một lần
+  (`enableEnforcement`). Bảng firewall rule có cột chế độ và nút chuyển chặn/chỉ ghi log (đi qua change request khi cần).
+  Dashboard, Analytics và tổng quan zone: "Đã chặn" trừ phần chỉ ghi log (`enforced=false`), phần đó hiện ở dòng gợi ý; event từ edge
+  cũ (không có `enforced`) vẫn tính là đã chặn.
+- Còn lại (Q5): đếm request ở edge (D8), nhắc hằng tuần (D10).
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 

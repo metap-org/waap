@@ -25,7 +25,14 @@ import {
   TableRow,
   TimeSeries,
 } from "@metap/ui";
-import { ENTITIES, daysAgo, useAggregate, useRecords } from "../api/waf";
+import {
+  ENTITIES,
+  HELD_BACK_FILTER,
+  daysAgo,
+  groupCount,
+  useAggregate,
+  useRecords,
+} from "../api/waf";
 import { ApiErrorMessage, dayLabel, shortDate } from "@metap/platform-ui";
 import { requestDataForbidden } from "../components/RequestValue";
 
@@ -81,6 +88,13 @@ export function AnalyticsPage() {
     since,
     filters,
   });
+  // What monitor mode or a log-only rule only logged (ADR-0053): not counted as blocked.
+  const heldBack = useAggregate(ENTITIES.securityEvents, {
+    groupBy: "action",
+    timeField: "occurredAt",
+    since,
+    filters: { ...filters, ...HELD_BACK_FILTER },
+  });
   const byTrigger = useAggregate(ENTITIES.securityEvents, {
     groupBy: "triggeredBy",
     timeField: "occurredAt",
@@ -103,8 +117,8 @@ export function AnalyticsPage() {
     (sum, row) => sum + (row.count ?? 0),
     0,
   );
-  const blocked =
-    byAction.data?.find((row) => row.group === "blocked")?.count ?? 0;
+  const wouldBlock = groupCount(heldBack.data, "blocked");
+  const blocked = groupCount(byAction.data, "blocked") - wouldBlock;
   const blockRate =
     totalEvents > 0 ? Math.round((blocked / totalEvents) * 100) : 0;
 
@@ -116,6 +130,7 @@ export function AnalyticsPage() {
     zones.error ??
     overTime.error ??
     byAction.error ??
+    heldBack.error ??
     byTrigger.error ??
     // Grouping by address needs the right to see request data (UC-09): its card says so.
     (requestDataForbidden(topSources.error) ? null : topSources.error) ??
@@ -171,6 +186,11 @@ export function AnalyticsPage() {
           label={t("waf.analytics.statBlocked")}
           value={blocked}
           tone={blocked > 0 ? "danger" : "default"}
+          hint={
+            wouldBlock > 0
+              ? t("waf.common.wouldBlockHint", { count: wouldBlock })
+              : undefined
+          }
         />
         <StatTile
           label={t("waf.analytics.statBlockRate")}

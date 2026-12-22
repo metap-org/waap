@@ -5,7 +5,9 @@ import { useTranslation } from "react-i18next";
 import { BarChart, SectionCard, StatTile, TimeSeries } from "@metap/ui";
 import {
   ENTITIES,
+  HELD_BACK_FILTER,
   daysAgo,
+  groupCount,
   useAggregate,
   useRecords,
   type Zone,
@@ -15,6 +17,7 @@ import { StatusBadge } from "../../components/primitives";
 import { ZoneTags } from "../../components/ZoneTags";
 import { ZoneUnderAttack } from "../../components/ZoneUnderAttack";
 import { ZoneOriginLock } from "../../components/ZoneOriginLock";
+import { ZoneEnforcement } from "../../components/ZoneEnforcement";
 
 export function ZoneOverviewTab({ zone }: { zone: Zone }) {
   const { t } = useTranslation();
@@ -36,6 +39,13 @@ export function ZoneOverviewTab({ zone }: { zone: Zone }) {
     since: since7d,
     filters,
   });
+  // What monitor mode or a log-only rule only logged: shown apart from what was blocked.
+  const heldBack = useAggregate(ENTITIES.securityEvents, {
+    groupBy: "action",
+    timeField: "occurredAt",
+    since: since7d,
+    filters: { ...filters, ...HELD_BACK_FILTER },
+  });
   const incidents = useAggregate(ENTITIES.incidents, {
     groupBy: "status",
     filters,
@@ -47,8 +57,8 @@ export function ZoneOverviewTab({ zone }: { zone: Zone }) {
     (sum, row) => sum + (row.count ?? 0),
     0,
   );
-  const blocked =
-    byAction.data?.find((row) => row.group === "blocked")?.count ?? 0;
+  const wouldBlock = groupCount(heldBack.data, "blocked");
+  const blocked = groupCount(byAction.data, "blocked") - wouldBlock;
   const openIncidents =
     incidents.data?.find((row) => row.group === "open")?.count ?? 0;
 
@@ -57,6 +67,7 @@ export function ZoneOverviewTab({ zone }: { zone: Zone }) {
   const queryError =
     eventsPerDay.error ??
     byAction.error ??
+    heldBack.error ??
     incidents.error ??
     rules.error ??
     policies.error;
@@ -66,6 +77,7 @@ export function ZoneOverviewTab({ zone }: { zone: Zone }) {
       {queryError ? <ApiErrorMessage error={queryError} /> : null}
 
       <ZoneUnderAttack zone={zone} />
+      <ZoneEnforcement zone={zone} />
       <ZoneOriginLock zone={zone} />
 
       <ZoneTags zone={zone} />
@@ -80,6 +92,11 @@ export function ZoneOverviewTab({ zone }: { zone: Zone }) {
           label={t("waf.zoneTabs.overview.statBlocked7d")}
           value={blocked}
           tone={blocked > 0 ? "danger" : "default"}
+          hint={
+            wouldBlock > 0
+              ? t("waf.common.wouldBlockHint", { count: wouldBlock })
+              : undefined
+          }
         />
         <StatTile
           label={t("waf.zoneTabs.overview.statOpenIncidents")}
