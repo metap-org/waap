@@ -4,6 +4,7 @@ package zone
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
@@ -88,6 +89,8 @@ func (s *Service) Create(
 				return err
 			}
 		}
+		// 6. A zone that starts in monitor has been in it since now.
+		data = guard.StampMonitorSince(nil, data, time.Now())
 		created, err = s.store.insert(ctx, who, data, reason)
 		return err
 	})
@@ -112,6 +115,10 @@ func (s *Service) Update(
 	if err := s.guards.CheckChange(ctx, id, data, who); err != nil {
 		return action.Record{}, err
 	}
+	// 3. When it went to monitor is the server's to say.
+	if data, err = s.stampMonitorSince(ctx, who, id, data); err != nil {
+		return action.Record{}, err
+	}
 	return s.store.save(ctx, who, id, version, data, reason)
 }
 
@@ -129,7 +136,30 @@ func (s *Service) Transition(
 	if err := s.guards.CheckChange(ctx, id, data, who); err != nil {
 		return action.Record{}, err
 	}
+	data, err := s.stampMonitorSince(ctx, who, id, data)
+	if err != nil {
+		return action.Record{}, err
+	}
 	return s.store.move(ctx, who, id, name, version, data, reason)
+}
+
+// stampMonitorSince returns data with the zone's monitorSince set by the server (ADR-0053). The
+// stored zone is read only when data sets the protection mode.
+func (s *Service) stampMonitorSince(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+	data action.Object,
+) (action.Object, error) {
+	var before action.Object
+	if guard.NamesMode(model.Zones, data) {
+		current, err := s.store.zone(ctx, who, id)
+		if err != nil {
+			return nil, err
+		}
+		before = current.Data
+	}
+	return guard.StampMonitorSince(before, data, time.Now()), nil
 }
 
 // Delete removes a zone nothing points at any more.

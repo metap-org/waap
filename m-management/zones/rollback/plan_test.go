@@ -11,6 +11,7 @@ import (
 	"github.com/metap-org/waap/m-management/zones/versions"
 	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func obj(kv map[string]any) action.Object {
@@ -173,4 +174,27 @@ func TestARollbackLeavesTheOriginKeyInUse(t *testing.T) {
 	plan := rollback.PlanRollback(target, versions.Snapshot{}, zone, now)
 
 	assert.Empty(t, plan.Operations)
+}
+
+// A rule's log-only date is the server's, and a rule from before modes existed is enforce (ADR-0053).
+func TestARollbackComparesRuleModesAsTheEdgeReadsThem(t *testing.T) {
+	old := obj(map[string]any{"name": "r"})
+	target := rollback.Sources{FirewallRules: []rollback.Source{{ID: "r1", Data: old}}}
+	current := versions.Snapshot{model.FirewallRules: {{ID: "r1", Data: obj(map[string]any{
+		"name": "r",
+		"mode": "enforce",
+	})}}}
+	assert.Empty(t, rollback.PlanRollback(target, current, action.Object{}, now).Operations)
+
+	current[model.FirewallRules][0].Data = obj(map[string]any{
+		"name":         "r",
+		"mode":         "logOnly",
+		"logOnlySince": "2026-12-01T00:00:00Z",
+	})
+	plan := rollback.PlanRollback(target, current, action.Object{}, now)
+	require.Len(t, plan.Operations, 1)
+	assert.Equal(t, action.Object{
+		"name": json.RawMessage(`"r"`),
+		"mode": json.RawMessage("null"),
+	}, plan.Operations[0].Data, "back to enforce, dated by the rule service")
 }

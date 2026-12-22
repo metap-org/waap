@@ -62,6 +62,11 @@ func FirewallRuleEntity() metadata.EntityDefinition {
 			// A temporary rule (UC-51): the control plane stops compiling it once this time has
 			// passed, so it lapses on its own at the next resync. Empty means permanent.
 			metadata.NewField(model.FieldExpiresAt, "Expires at", metadata.KindDatetime).Sort(),
+			// Staged enforcement (ADR-0053): a logOnly rule only reports what it would do. Empty is
+			// enforce. logOnlySince is written by the server when the rule goes to logOnly.
+			metadata.EnumField(model.FieldRuleMode, "Mode", model.RuleModeEnforce, model.RuleModeLogOnly).
+				Index(),
+			metadata.NewField(model.FieldLogOnlySince, "Log only since", metadata.KindDatetime),
 		},
 		ListViews: []metadata.EntityListView{
 			{
@@ -74,9 +79,15 @@ func FirewallRuleEntity() metadata.EntityDefinition {
 					"ruleType",
 					"action",
 					"enabled",
+					model.FieldRuleMode,
 					"expiresAt",
 				},
-				Filters:     []string{model.FieldZoneID, "ruleType", "enabled"},
+				Filters: []string{
+					model.FieldZoneID,
+					"ruleType",
+					"enabled",
+					model.FieldRuleMode,
+				},
 				DefaultSort: metadata.Ptr("priority"),
 				MaxLimit:    model.LargeMaxListLimit,
 			},

@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
+	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/m-management/zones/internal/jx"
 	"github.com/metap-org/waap/m-management/zones/versions"
 	"github.com/metap-org/waap/model"
@@ -68,6 +69,9 @@ func (s *Service) Create(
 		// 3. The rule's account is its zone's, never the client's.
 		zoneID := versions.ZoneOfRule(data)
 		data := s.withZoneAccount(ctx, zoneID, data, who)
+		if entity == model.FirewallRules {
+			data = guard.StampLogOnlySince(nil, data, time.Now())
+		}
 		// 4. Under change control only a temporary rule that cannot let more through is added directly.
 		if err := s.requireChangeRequestForCreate(ctx, entity, zoneID, data, who); err != nil {
 			return err
@@ -96,12 +100,16 @@ func (s *Service) Update(
 		if err := validate(entity, data); err != nil {
 			return err
 		}
-		// 3. Under change control, a direct change is refused, in the zone the rule is in and in the one it moves to.
+		// 3. When it went to log only is the server's to say.
+		data, err := s.stampLogOnlySince(ctx, entity, id, data, who)
+		if err != nil {
+			return err
+		}
+		// 4. Under change control, a direct change is refused, in the zone the rule is in and in the one it moves to.
 		if err := s.requireChangeRequestForUpdate(ctx, entity, id, data, who); err != nil {
 			return err
 		}
-		// 4. Written.
-		var err error
+		// 5. Written.
 		updated, err = s.records.Update(ctx, entity, id, version, data, who, reason)
 		return err
 	}
@@ -133,6 +141,29 @@ func (s *Service) Delete(
 	}
 	// 2. Written.
 	return s.records.Delete(ctx, entity, id, version, who, reason)
+}
+
+// stampLogOnlySince returns data with the rule's logOnlySince set by the server (ADR-0053). The
+// stored rule is read only when data sets the mode.
+func (s *Service) stampLogOnlySince(
+	ctx context.Context,
+	entity string,
+	id uuid.UUID,
+	data action.Object,
+	who *permission.RequestContext,
+) (action.Object, error) {
+	if entity != model.FirewallRules {
+		return data, nil
+	}
+	var before action.Object
+	if guard.NamesMode(entity, data) {
+		current, err := s.records.Get(ctx, entity, id, who)
+		if err != nil {
+			return nil, err
+		}
+		before = current.Record.Data
+	}
+	return guard.StampLogOnlySince(before, data, time.Now()), nil
 }
 
 // movesToAnotherZone says whether data would put the rule in a zone other than its own: only a

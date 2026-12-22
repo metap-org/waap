@@ -126,9 +126,13 @@ func Apply(
 	if !ok {
 		return Result{}, action.Invalid("preset", "unknown preset")
 	}
-	if _, err := backend.Get(ctx, model.Zones, zoneID, rc); err != nil {
+	got, err := backend.Get(ctx, model.Zones, zoneID, rc)
+	if err != nil {
 		return Result{}, err
 	}
+	// A zone that already enforces gets the preset's rules in log only, to be enforced in steps
+	// (ADR-0053); a zone in monitor holds them all back anyway.
+	enforcing, _ := jx.AsString(got.Record.Data[model.FieldProtectionMode])
 	zone := jx.String(zoneID.String())
 	added := []string{}
 
@@ -180,6 +184,9 @@ func Apply(
 			model.FieldRuleType: jx.String("waf"),
 			model.FieldAction:   jx.String(r.action),
 			model.FieldEnabled:  jx.Bool(true),
+		}
+		if enforcing == model.ProtectionEnforce {
+			data[model.FieldRuleMode] = jx.String(model.RuleModeLogOnly)
 		}
 		if r.rateThreshold > 0 {
 			data[model.FieldRuleType] = jx.String("rateLimit")

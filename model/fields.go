@@ -51,7 +51,10 @@ const (
 	FieldRequestRateThreshold = "requestRateThreshold"
 	FieldRuleType             = "ruleType"
 	// A firewall rule's own mode (model.RuleMode*, ADR-0053).
-	FieldRuleMode         = "mode"
+	FieldRuleMode = "mode"
+	// When a rule went to logOnly, and when a zone went to monitor; written by the server only.
+	FieldLogOnlySince     = "logOnlySince"
+	FieldMonitorSince     = "monitorSince"
 	FieldScanJobID        = "scanJobId"
 	FieldScanType         = "scanType"
 	FieldSchedule         = "schedule"

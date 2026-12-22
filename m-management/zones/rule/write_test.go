@@ -97,3 +97,43 @@ func TestAnExpiryCanBeCleared(t *testing.T) {
 	f.mode(model.ChangeControlOff)
 	assert.Equal(t, 200, f.update(t, map[string]any{"expiresAt": nil}))
 }
+
+// When a rule went to log only is the server's to say (ADR-0053).
+func TestTheServerDatesARuleGoingToLogOnly(t *testing.T) {
+	f := newFixture(t)
+	f.mode(model.ChangeControlOff)
+	assert.Equal(t, 200, f.create(t, model.FirewallRules, map[string]any{
+		"zoneId":       f.zone.String(),
+		"mode":         "logOnly",
+		"logOnlySince": "2020-01-01T00:00:00Z",
+	}))
+	assert.NotEqual(
+		t,
+		"2020-01-01T00:00:00Z",
+		f.records.Written(model.FirewallRules)["logOnlySince"],
+	)
+	assert.NotNil(t, f.records.Written(model.FirewallRules)["logOnlySince"])
+
+	assert.Equal(t, 200, f.update(t, map[string]any{"mode": "logOnly"}))
+	assert.NotNil(t, f.records.Written(model.FirewallRules)["logOnlySince"])
+	f.records.Store(model.FirewallRules, f.rule, map[string]any{
+		"zoneId": f.zone.String(),
+		"mode":   "logOnly",
+	})
+	assert.Equal(t, 200, f.update(t, map[string]any{"mode": "enforce"}))
+	written := f.records.Written(model.FirewallRules)
+	assert.Contains(t, written, "logOnlySince")
+	assert.Nil(t, written["logOnlySince"], "enforcing again clears it")
+
+	f.records.Store(model.FirewallRules, f.rule, map[string]any{"zoneId": f.zone.String()})
+	assert.Equal(t, 200, f.update(t, map[string]any{"logOnlySince": "2020-01-01T00:00:00Z"}))
+	assert.NotContains(
+		t,
+		f.records.Written(model.FirewallRules),
+		"logOnlySince",
+		"a client's value is dropped",
+	)
+
+	f.records.FailReads("get", model.FirewallRules)
+	assert.Equal(t, 500, f.update(t, map[string]any{"mode": "logOnly"}))
+}

@@ -89,7 +89,13 @@ chặn nhầm: rule -> logOnly (tuning), hoặc zone -> monitor (dừng tất c�
 - **PR 2, xong:** a-api có cột `enforced Nullable(Bool)` (migration `a-api/migrations/0003_enforced`, chạy `migrate up` trước khi
   triển khai a-api mới); event cũ và edge chưa nâng cấp để trống (không khớp lọc `true` lẫn `false`). Lọc và gộp nhóm theo
   `enforced` so sánh dạng chữ (`"true"`/`"false"`). Read model `waf.security_events` có trường `enforced` (boolean, lọc được).
-- PR 3, 4: chưa làm.
+- **PR 3 chia đôi.** **3a, xong:** `waf.firewall_rules.mode` (trống là `enforce`) và `logOnlySince`, `waf.zones.monitorSince`
+  (migration `0010_staged_enforcement`). Hai trường ngày do server ghi (`guard.StampMonitorSince`/`StampLogOnlySince`): giá trị
+  client gửi bị bỏ, đặt `now` khi chuyển sang `monitor`/`logOnly`, xoá khi rời nó; áp cho tạo, sửa, transition, change request và
+  rollback (cùng đi qua service). Rollback so rule bỏ qua `logOnlySince` và coi `mode` `enforce` bằng trống, nên phiên bản cũ
+  (chưa có `mode`) không sinh thao tác thừa. Preset thêm rule vào zone đang `enforce` thì rule là `logOnly`. Zone `monitor` có từ
+  trước chưa có `monitorSince` (không đoán ngày). **3b, chưa làm:** `enforcementReadiness`, thao tác bật chặn một bước.
+- PR 4: chưa làm.
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 
