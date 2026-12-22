@@ -647,7 +647,7 @@ func TestEvaluateRateLimitRuleOnlyFiresOnceOverBudget(t *testing.T) {
 
 // --- Decision.EffectiveAction ---
 
-func TestMonitorModeDowngradesEveryActionToLogButKeepsTheRealVerdict(t *testing.T) {
+func TestMonitorModeDowngradesAFirewallRuleToLogButKeepsTheRealVerdict(t *testing.T) {
 	zone := zoneWithRules(nil)
 	zone.ProtectionMode = "monitor"
 	decision := Decision{
@@ -655,6 +655,7 @@ func TestMonitorModeDowngradesEveryActionToLogButKeepsTheRealVerdict(t *testing.
 		TriggeredBy:     "firewallRule",
 		TriggeredByID:   "r1",
 		TriggeredByName: "r1",
+		Staged:          true,
 	}
 	got := decision.EffectiveAction(zone)
 	assert.Equal(t, ruleset.ActionLog, got, "expected Log, got %v", got)
@@ -676,6 +677,77 @@ func TestEnforceModeOnAnActiveZoneUsesTheRealAction(t *testing.T) {
 	}
 	got := decision.EffectiveAction(zone)
 	assert.Equal(t, ruleset.ActionBlock, got, "expected Block, got %v", got)
+}
+
+// What acts, by zone mode and rule mode (ADR-0053): a DDoS policy or an IP access list entry from
+// the first request, a firewall rule only when the zone enforces and the rule is not log-only.
+func TestWhatActsInEachMode(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		mode    string
+		staged  bool
+		logOnly bool
+		want    ruleset.Action
+	}{
+		{"rule, enforce", "enforce", true, false, ruleset.ActionBlock},
+		{"log-only rule, enforce", "enforce", true, true, ruleset.ActionLog},
+		{"rule, monitor", "monitor", true, false, ruleset.ActionLog},
+		{"ddos or access list, monitor", "monitor", false, false, ruleset.ActionBlock},
+		{"ddos or access list, enforce", "enforce", false, false, ruleset.ActionBlock},
+	} {
+		zone := zoneWithRules(nil)
+		zone.ProtectionMode = c.mode
+		d := Decision{
+			Action:  ruleset.ActionBlock,
+			Staged:  c.staged,
+			LogOnly: c.logOnly,
+		}
+		assert.Equal(t, c.want, d.EffectiveAction(zone), c.name)
+	}
+}
+
+// Evaluate marks a firewall rule's decision as staged, with the rule's own mode, and leaves an IP
+// access list entry's and a DDoS policy's unstaged.
+func TestEvaluateSaysWhichDecisionsMonitorModeHolds(t *testing.T) {
+	ctx := &RequestContext{
+		Method:       "GET",
+		Path:         "/",
+		ClientIP:     net.ParseIP("203.0.113.9"),
+		ClientIPText: "203.0.113.9",
+	}
+	always := ruleset.MatchExpr{Kind: ruleset.MatchAlways}
+	for _, c := range []struct {
+		rule            ruleset.CompiledRule
+		staged, logOnly bool
+	}{
+		{ruleset.CompiledRule{ID: "r", Action: ruleset.ActionBlock, MatchExpr: always}, true, false},
+		{
+			ruleset.CompiledRule{
+				ID:        "l",
+				Action:    ruleset.ActionBlock,
+				MatchExpr: always,
+				LogOnly:   true,
+			},
+			true,
+			true,
+		},
+		{
+			ruleset.CompiledRule{
+				ID:        "a",
+				RuleType:  "ipAccessList",
+				Action:    ruleset.ActionBlock,
+				MatchExpr: always,
+			},
+			false,
+			false,
+		},
+	} {
+		zone := zoneWithRules([]ruleset.CompiledRule{c.rule})
+		d, ok := Evaluate(&zone, ctx, nil)
+		require.True(t, ok)
+		assert.Equal(t, c.staged, d.Staged, c.rule.ID)
+		assert.Equal(t, c.logOnly, d.LogOnly, c.rule.ID)
+	}
 }
 
 func TestPausedZoneNeverEnforcesEvenInEnforceMode(t *testing.T) {

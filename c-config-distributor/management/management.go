@@ -160,6 +160,7 @@ var (
 		model.FieldAction,
 		model.FieldPriority,
 		model.FieldExpiresAt,
+		model.FieldRuleMode,
 	}
 	ipAccessListFields = []string{
 		model.FieldEnabled,

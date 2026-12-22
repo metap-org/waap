@@ -186,3 +186,15 @@ func TestTheOriginKeyIsTheOneTheSlotNames(t *testing.T) {
 	assert.Empty(t, originAuth(zone(with("c"))))
 	assert.Empty(t, originAuth(zone(map[string]any{"originKeySlot": "a"})), "an empty slot")
 }
+
+func TestARulesModeDecidesWhetherItIsLogOnly(t *testing.T) {
+	for mode, want := range map[any]bool{"logOnly": true, "enforce": false, nil: false} {
+		fields := map[string]any{}
+		if mode != nil {
+			fields["mode"] = mode
+		}
+		rule, ok := compileRule(record("r", nil, fields))
+		require.True(t, ok)
+		assert.Equal(t, want, rule.LogOnly, mode)
+	}
+}

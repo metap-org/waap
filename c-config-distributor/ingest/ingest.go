@@ -55,6 +55,8 @@ type EdgeEvent struct {
 	RequestPath     string  `json:"requestPath"`
 	RayID           string  `json:"rayId,omitempty"`
 	OccurredAt      string  `json:"occurredAt"`
+	// Enforced: the action was applied to the request (ADR-0053); nil from an edge older than that.
+	Enforced *bool `json:"enforced,omitempty"`
 }
 
 type ingestBody struct {
@@ -200,6 +202,9 @@ func RunWriter(
 			})
 			if event.RayID != "" {
 				payloads[len(payloads)-1]["rayId"] = event.RayID
+			}
+			if event.Enforced != nil {
+				payloads[len(payloads)-1]["enforced"] = *event.Enforced
 			}
 		}
 		rejected, err := dp.WriteSecurityEvents(ctx, payloads)

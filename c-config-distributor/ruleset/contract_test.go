@@ -90,6 +90,7 @@ func contractZone() CompiledZone {
 				Name:     "admin from outside",
 				RuleType: "custom",
 				Action:   ActionBlock,
+				LogOnly:  true,
 				Priority: 20,
 				MatchExpr: All([]MatchExpr{
 					pred(FieldUriPath, OpStartsWith, "/admin"),

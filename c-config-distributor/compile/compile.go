@@ -355,11 +355,13 @@ func compileRule(rule management.Record) (ruleset.CompiledRule, bool) {
 	if !ok {
 		priority = 1000
 	}
+	mode, _ := rule.Str(model.FieldRuleMode)
 	return ruleset.CompiledRule{
 		ID:        rule.ID,
 		Name:      name,
 		RuleType:  ruleType,
 		Action:    actionFrom(action),
+		LogOnly:   mode == model.RuleModeLogOnly,
 		Priority:  priority,
 		MatchExpr: matchExpr,
 		RateLimit: rateLimit,

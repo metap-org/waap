@@ -78,7 +78,17 @@ chặn nhầm: rule -> logOnly (tuning), hoặc zone -> monitor (dừng tất c�
 4. **Portal:** báo cáo log-only và trình "Bật chặn" trên zone, nhãn log-only và công tắc chế độ trên từng rule, dashboard tách "đã chặn".
 5. **Sau:** đếm request ở edge (D8), nhắc hằng tuần (D10).
 
-## 8. Câu hỏi đã chốt (đều theo đề xuất)
+## 8. Tiến độ
+
+- **PR 1, xong:** rule-set schema 6 ở cả control và edge (`CompiledRule.logOnly`, golden đã cập nhật). Edge
+  (`evaluate.Decision.EffectiveAction`): zone không `active` thì không áp gì; DDoS policy và IP list áp ngay cả khi `monitor`; firewall
+  rule chỉ áp khi zone `enforce` và rule không `logOnly`. Event có `enforced`; control chuyển tiếp nó (a-api bỏ qua trường lạ cho tới
+  PR 2). Control đọc `mode` của rule (`model.FieldRuleMode`); management chưa có trường này (PR 3) nên mọi rule vẫn `enforce`.
+  **Thứ tự triển khai:** edge trước control. **Thay đổi hành vi:** zone đang `monitor` có DDoS policy hoặc blacklist hành động chặn sẽ
+  bắt đầu chặn ngay khi edge mới chạy.
+- PR 2 đến 4: chưa làm.
+
+## 9. Câu hỏi đã chốt (đều theo đề xuất)
 
 - **Q1.** Đơn vị một bậc là từng rule, chưa có nhóm theo loại tấn công (D1)? **Đề xuất: có.**
 - **Q2.** Giữ `protectionMode` làm công tắc tổng cho rule của khách (D2)? **Đề xuất: có.** Cách khác là bỏ nó và chỉ dùng `mode` từng

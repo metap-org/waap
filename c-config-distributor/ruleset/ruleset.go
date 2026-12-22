@@ -26,7 +26,7 @@ import (
 
 // RulesetSchemaVersion is bumped whenever this file's shape changes incompatibly. The edge
 // refuses anything higher than the version it was built against.
-const RulesetSchemaVersion uint32 = 5
+const RulesetSchemaVersion uint32 = 6
 
 // ZoneKey is the Redis key holding one zone's compiled rule-set, keyed by hostname (what the
 // edge has in hand from the Host header — no lookup table needed on the hot path).
@@ -182,8 +182,10 @@ type CompiledRule struct {
 	// RuleType is informational at the edge (waf/rateLimit/ipFirewall/geoFirewall) — behaviour is
 	// fully described by MatchExpr + RateLimit + Action. Carried so telemetry and logs can say
 	// what kind of rule fired.
-	RuleType  string     `json:"ruleType"`
-	Action    Action     `json:"action"`
+	RuleType string `json:"ruleType"`
+	Action   Action `json:"action"`
+	// LogOnly: the rule reports what it would do and never does it (ADR-0053). Schema 6.
+	LogOnly   bool       `json:"logOnly,omitempty"`
 	Priority  int64      `json:"priority"`
 	MatchExpr MatchExpr  `json:"matchExpr"`
 	RateLimit *RateLimit `json:"rateLimit,omitempty"`

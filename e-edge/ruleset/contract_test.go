@@ -48,6 +48,8 @@ func TestContractZoneGoldenDecodesStrictly(t *testing.T) {
 	require.Len(t, z.Rules, 4)
 	assert.Equal(t, MatchAlways, z.Rules[0].MatchExpr.Kind)
 
+	assert.False(t, z.Rules[0].LogOnly)
+	assert.True(t, z.Rules[1].LogOnly, "schema 6: a rule's log-only mode")
 	r2 := z.Rules[1].MatchExpr
 	require.Equal(t, MatchAll, r2.Kind)
 	require.Len(t, r2.Children, 2)

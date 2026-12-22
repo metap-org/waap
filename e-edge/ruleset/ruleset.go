@@ -22,7 +22,7 @@ import (
 )
 
 // SchemaVersion is the highest rule-set schema this binary can read.
-const SchemaVersion uint32 = 5
+const SchemaVersion uint32 = 6
 
 const ZoneIndexKey = "waf:zones"
 const EpochKey = "waf:ruleset-epoch"
@@ -249,8 +249,10 @@ type CompiledRule struct {
 	// Priority is never read by package evaluate: priority ordering already happened at the
 	// control-plane (rules arrive pre-sorted). Of RuleType only "ipAccessList" matters
 	// (evaluate.InAccessList); otherwise both are there for a log line.
-	RuleType  string     `json:"ruleType"`
-	Action    Action     `json:"action"`
+	RuleType string `json:"ruleType"`
+	Action   Action `json:"action"`
+	// LogOnly: the rule reports what it would do and never does it (ADR-0053). Schema 6.
+	LogOnly   bool       `json:"logOnly,omitempty"`
 	Priority  int64      `json:"priority"`
 	MatchExpr MatchExpr  `json:"matchExpr"`
 	RateLimit *RateLimit `json:"rateLimit,omitempty"`
@@ -297,10 +299,11 @@ type CompiledZone struct {
 	CompiledAt string `json:"compiledAt"`
 }
 
-// Enforcing: monitor mode means "evaluate and report, change nothing". Handled here rather than
-// by the control-plane rewriting every action to Log, so telemetry can still report what WOULD
-// have happened — which is the entire value of monitor mode to a customer deciding whether to
-// enforce.
+// Enforcing: whether the zone's own firewall rules act (ADR-0053). Monitor mode means "evaluate and
+// report" for them: handled here rather than by the control-plane rewriting every action to Log,
+// so telemetry can still report what WOULD have happened, which is the entire value of monitor
+// mode to a customer deciding whether to enforce. DDoS policies and IP access lists do not wait
+// for it (evaluate.Decision.EffectiveAction).
 func (z CompiledZone) Enforcing() bool {
 	return z.ProtectionMode == "enforce" && z.Status == "active"
 }

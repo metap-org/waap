@@ -43,6 +43,9 @@ the `m-*` services.
   hostname) là tên node trong báo cáo; mỗi node một tên riêng.
 - `X-Waf-Origin-Auth` (ADR-0051): edge luôn xoá header này nếu client gửi tới, rồi gắn bí mật khoá origin của zone khi rule-set
   có `originAuth` (schema 5). Origin đã khoá từ chối request không mang đúng bí mật.
+- Chế độ (ADR-0053): DDoS policy và IP list chặn ngay khi zone `active`, kể cả `monitor`. Firewall rule của khách chỉ chặn khi zone
+  `enforce` và rule không `logOnly` (schema 6); nếu không, request đi tiếp tới origin và event vẫn ghi hành động lẽ ra, kèm
+  `enforced: false`.
 - A refresh ticker (`REFRESH_INTERVAL_SECONDS`, default 10s — this value *is* the 10-30s
   config-propagation SLA in the architecture doc) checks each zone's `configVersion` and
   re-fetches only what changed.
