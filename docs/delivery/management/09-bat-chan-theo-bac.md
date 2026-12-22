@@ -1,4 +1,7 @@
-# Bật chặn theo bậc: thiết kế để duyệt (2026-12-22)
+# Bật chặn theo bậc: thiết kế (2026-12-22)
+
+**Trạng thái: đã chốt 2026-12-22** — chủ dự án giao tự chọn; Q1 đến Q5 theo đề xuất, ghi ở
+[ADR-0053](../../architecture/09-adr/0053-staged-enforcement-per-rule.md).
 
 Use case: UC-29 (bật chặn theo bậc). Đặc tả: OB9, OB10, cổng OG3 trong
 [01-onboarding](../../requirements/03-business-analysis/01-onboarding.md), OQ-17 (đã duyệt: 7 ngày và 10.000 request; zone ít
@@ -75,7 +78,7 @@ chặn nhầm: rule -> logOnly (tuning), hoặc zone -> monitor (dừng tất c�
 4. **Portal:** báo cáo log-only và trình "Bật chặn" trên zone, nhãn log-only và công tắc chế độ trên từng rule, dashboard tách "đã chặn".
 5. **Sau:** đếm request ở edge (D8), nhắc hằng tuần (D10).
 
-## 8. Câu hỏi cho chủ dự án
+## 8. Câu hỏi đã chốt (đều theo đề xuất)
 
 - **Q1.** Đơn vị một bậc là từng rule, chưa có nhóm theo loại tấn công (D1)? **Đề xuất: có.**
 - **Q2.** Giữ `protectionMode` làm công tắc tổng cho rule của khách (D2)? **Đề xuất: có.** Cách khác là bỏ nó và chỉ dùng `mode` từng
