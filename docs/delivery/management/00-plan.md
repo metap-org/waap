@@ -106,7 +106,7 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 | 26 Preset | Có | ba preset (Cơ bản, API, Nghiêm ngặt) áp dụng ở bước bảo vệ: một DDoS policy và vài rule, ghi thành một version, áp lại không thêm trùng; chưa có preset do vận hành định nghĩa | mã |
 | 27 Kích hoạt zone | Có | cổng: domain đã xác minh và zone có cấu hình bảo vệ | mã |
 | 28 Tiến độ onboarding | Một phần | tiến độ đọc từ chính zone (đã xác minh, có bảo vệ, origin kiểm lần cuối, định tuyến), mở lại từ danh sách zone ("Tiếp tục thiết lập") ở bước chưa xong; chưa có nhắc ngày 1, 3, 7 và huỷ claim sau 14 ngày | mã |
-| 29 Bật chặn theo bậc | Một phần | chỉ `monitor` đến `enforce` cho cả zone, chưa theo nhóm rule | mã |
+| 29 Bật chặn theo bậc | Một phần | chỉ `monitor` đến `enforce` cho cả zone, chưa theo từng rule; DDoS và IP list đang bị hạ về log khi `monitor` (trái đặc tả). Thiết kế đã chốt ([09-bat-chan-theo-bac](09-bat-chan-theo-bac.md), ADR-0053), chưa có mã | mã |
 | 30, 31 Khoá origin, hoàn tất onboarding | Một phần | header bí mật theo zone (edge gắn, origin kiểm), hai ô khoá đổi không gián đoạn qua kiểm soát thay đổi, kiểm lộ origin từ management, bỏ qua kèm lý do, dải IP edge để hướng dẫn; onboarding hoàn tất khi DNS trỏ edge và origin đã khoá hoặc bỏ qua ([08](08-khoa-origin.md), ADR-0051). Chưa có mTLS; chưa kiểm trên trình duyệt | mã |
 | 32 Tạm dừng, mở lại | Có | workflow `active`, `paused` | mã |
 | 33 Gỡ zone | Một phần | xoá có chặn khi còn scan job hay incident; chưa có trạng thái `removed` giải phóng domain | mã |

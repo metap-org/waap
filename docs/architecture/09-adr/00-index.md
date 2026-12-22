@@ -57,5 +57,6 @@ cân nhắc. Quyết định bị thay thế giữ lại với trạng thái "B�
 | [0050](0050-secret-management-and-rotation.md) | OpenBao là secret manager duy nhất, secret động ngắn hạn, bảng xoay theo 12 loại, unseal Shamir ở lab | **Đề xuất, chờ chọn** |
 | [0051](0051-origin-lockdown-by-secret-header.md) | Khoá origin bằng header bí mật theo zone (`X-Waf-Origin-Auth`, chỉ control plane đọc được bí mật), dải IP edge là cách phụ, mTLS để sau; onboarding hoàn tất khi đã khoá hoặc ghi nhận bỏ qua | Chấp nhận |
 | [0052](0052-request-data-permission.md) | Quyền riêng "xem dữ liệu request" (`waf.request_data`), mặc định operator và admin của account; che IP, path, liên hệ, địa chỉ trong tiêu đề incident ở management; không lọc/gộp theo trường bị che khi không có quyền | Chấp nhận |
+| [0053](0053-staged-enforcement-per-rule.md) | Bật chặn theo bậc bằng `mode` của từng firewall rule (`enforce`/`logOnly`), `protectionMode` là công tắc tổng cho rule của khách; DDoS và IP list luôn chặn khi zone `active`; event có `enforced`; OG3 chỉ cảnh báo | Chấp nhận |
 
 Quyết định đang chờ: xem [11. Risks and Technical Debt](../11-risks/00-index.md#113-quyết-định-còn-mở).
