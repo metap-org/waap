@@ -36,6 +36,9 @@ type SecurityEvent struct {
 	// RayID is the id the blocked or challenged visitor was shown: what a report names.
 	RayID      string `json:"rayId,omitempty"`
 	OccurredAt string `json:"occurredAt"`
+	// Enforced: Action was applied to the request. False when monitor mode or a log-only rule held
+	// it back and the request went on to the origin (ADR-0053).
+	Enforced bool `json:"enforced"`
 }
 
 type batch struct {

@@ -261,6 +261,7 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 			zone.ZoneID,
 			"Under Attack mode",
 			ruleset.ActionChallenge,
+			true,
 			ipText,
 			r.URL.Path,
 			ray,
@@ -287,6 +288,7 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 		decision.TriggeredByID,
 		decision.TriggeredByName,
 		decision.Action,
+		action == decision.Action,
 		ipText,
 		r.URL.Path,
 		ray,
@@ -315,6 +317,7 @@ func (e *edge) record(
 	zone *ruleset.CompiledZone,
 	by, byID, byName string,
 	action ruleset.Action,
+	enforced bool,
 	ip, path, ray string,
 ) {
 	e.telemetry.Record(telemetry.SecurityEvent{
@@ -327,6 +330,7 @@ func (e *edge) record(
 		RequestPath:     path,
 		RayID:           ray,
 		OccurredAt:      telemetry.NowRFC3339(),
+		Enforced:        enforced,
 	})
 }
 

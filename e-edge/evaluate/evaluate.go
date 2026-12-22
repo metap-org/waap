@@ -20,9 +20,9 @@
 // a plain, unconditional "first match wins" walk that does not need to know a rule's origin to
 // respect the contract above.
 //
-// Monitor mode is applied last, at the boundary, by Decision.EffectiveAction — so the decision
-// itself always records what WOULD have happened, which is what makes monitor mode useful rather
-// than just "off".
+// Monitor mode and a rule's log-only mode are applied last, at the boundary, by
+// Decision.EffectiveAction — so the decision itself always records what WOULD have happened, which
+// is what makes them useful rather than just "off".
 package evaluate
 
 import (
@@ -62,18 +62,27 @@ type Decision struct {
 	TriggeredBy     string
 	TriggeredByID   string
 	TriggeredByName string
+	// Staged is true for a decision by one of the zone's own firewall rules, the only kind monitor
+	// mode holds back (ADR-0053); LogOnly is that rule's own log-only mode.
+	Staged  bool
+	LogOnly bool
 }
 
 type Action = ruleset.Action
 
-// EffectiveAction: what actually happens to the request. In monitor mode every verdict degrades
-// to Log: the request is passed to the origin, but the event still reports the real action so a
-// customer can see what enforcing would have done before turning it on.
+// EffectiveAction: what actually happens to the request (ADR-0053). A zone that is not active acts
+// on nothing. A DDoS policy or an IP access list entry acts from the first request, monitor mode or
+// not. A firewall rule acts when the zone enforces and the rule is not log-only; otherwise its
+// verdict degrades to Log: the request is passed to the origin, but the event still reports the
+// real action so a customer can see what enforcing would have done before turning it on.
 func (d Decision) EffectiveAction(zone ruleset.CompiledZone) Action {
-	if zone.Enforcing() {
-		return d.Action
+	if zone.Status != "active" {
+		return ruleset.ActionLog
 	}
-	return ruleset.ActionLog
+	if d.Staged && (!zone.Enforcing() || d.LogOnly) {
+		return ruleset.ActionLog
+	}
+	return d.Action
 }
 
 func headerValue(ctx *RequestContext, name string) string {
@@ -281,6 +290,8 @@ func Evaluate(
 			TriggeredBy:     "firewallRule",
 			TriggeredByID:   rule.ID,
 			TriggeredByName: rule.Name,
+			Staged:          rule.RuleType != ruleTypeAccessList,
+			LogOnly:         rule.LogOnly,
 		}, true
 	}
 

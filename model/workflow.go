@@ -145,3 +145,10 @@ const (
 
 // HeaderOriginAuth carries a zone's origin key to its origin (the edge's e-edge/proxy has its copy).
 const HeaderOriginAuth = "X-Waf-Origin-Auth"
+
+// A firewall rule's mode (waf.firewall_rules.mode, ADR-0053): enforce (the default) acts when the
+// zone enforces; logOnly only reports what it would do.
+const (
+	RuleModeEnforce = "enforce"
+	RuleModeLogOnly = "logOnly"
+)
