@@ -39,7 +39,7 @@ func fakeAnalyticsAPI(t *testing.T) (*httptest.Server, *[]*http.Request, *[]stri
 				[]byte(
 					`{"data":{"records":[{"id":"7b0f8a52-58b8-4d1e-9d55-3f3e1b0f0a01","zoneId":"z1","triggeredBy":"firewallRule",
 				"triggeredById":"r1","triggeredByName":"Rule 1","action":"blocked","sourceIp":"203.0.113.7","requestPath":"/login",
-				"occurredAt":"2026-11-08T11:00:00.123Z","ingestedAt":"2026-11-08T11:00:01Z"}],"nextCursor":"abc","hasMore":true}}`,
+				"enforced":false,"occurredAt":"2026-11-08T11:00:00.123Z","ingestedAt":"2026-11-08T11:00:01Z"}],"nextCursor":"abc","hasMore":true}}`,
 				),
 			)
 		case "/v1/security-events/aggregate":
@@ -67,13 +67,19 @@ func TestSecurityEventsComeFromAnalytics(t *testing.T) {
 	res, err := backend.List(ctx, analytics.SecurityEvents, query.ListInput{
 		Limit:   50,
 		Sort:    &sort,
-		Filters: [][2]string{{"zoneId", "z1"}, {"action", "blocked"}},
+		Filters: [][2]string{{"zoneId", "z1"}, {"action", "blocked"}, {"enforced", "false"}},
 	}, rc)
 	require.NoError(t, err)
 	require.Len(t, res.Data, 1)
 	var zone string
 	require.NoError(t, json.Unmarshal(res.Data[0].Data["zoneId"], &zone))
 	require.Equal(t, "z1", zone)
+	require.JSONEq(
+		t,
+		"false",
+		string(res.Data[0].Data["enforced"]),
+		"monitor mode held this one back",
+	)
 	require.NotNil(t, res.Page.NextCursor)
 	require.Equal(t, "abc", *res.Page.NextCursor)
 	r0 := (*reqs)[0]
@@ -86,6 +92,7 @@ func TestSecurityEventsComeFromAnalytics(t *testing.T) {
 	)
 	require.Equal(t, "z1", r0.URL.Query().Get("zoneId"))
 	require.Equal(t, "blocked", r0.URL.Query().Get("action"))
+	require.Equal(t, "false", r0.URL.Query().Get("enforced"), "what monitor mode held back")
 	require.Equal(t, "50", r0.URL.Query().Get("limit"))
 
 	// The dashboards' aggregate call.

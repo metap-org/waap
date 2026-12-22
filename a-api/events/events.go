@@ -34,8 +34,10 @@ type Event struct {
 	SourceIP        string    `json:"sourceIp"`
 	RequestPath     string    `json:"requestPath"`
 	RayID           string    `json:"rayId"`
-	OccurredAt      time.Time `json:"occurredAt"`
-	IngestedAt      time.Time `json:"ingestedAt"`
+	// Enforced: the action was applied to the request (ADR-0053); nil when the edge did not say.
+	Enforced   *bool     `json:"enforced,omitempty"`
+	OccurredAt time.Time `json:"occurredAt"`
+	IngestedAt time.Time `json:"ingestedAt"`
 }
 
 // Incoming is an event as the edge (through control-plane) reports it.
@@ -49,6 +51,7 @@ type Incoming struct {
 	RequestPath     string  `json:"requestPath"`
 	RayID           string  `json:"rayId,omitempty"`
 	OccurredAt      string  `json:"occurredAt"`
+	Enforced        *bool   `json:"enforced,omitempty"`
 }
 
 var (
@@ -120,6 +123,7 @@ func (in Incoming) Validate(now time.Time) (Event, error) {
 		SourceIP:        ip.Unmap().String(),
 		RequestPath:     in.RequestPath,
 		RayID:           in.RayID,
+		Enforced:        in.Enforced,
 		OccurredAt:      occurred.UTC(),
 		IngestedAt:      now.UTC(),
 	}, nil
@@ -136,10 +140,12 @@ var columns = map[string]string{
 	"sourceIp":        "source_ip",
 	"requestPath":     "request_path",
 	"rayId":           "ray_id",
+	// "true" or "false"; an event with no value matches neither.
+	"enforced": "toString(enforced)",
 }
 
 // SelectColumns is the column list every row read scans into Event, in this order.
-const SelectColumns = "id, zone_id, triggered_by, triggered_by_id, triggered_by_name, action, source_ip, request_path, ray_id, occurred_at, ingested_at"
+const SelectColumns = "id, zone_id, triggered_by, triggered_by_id, triggered_by_name, action, source_ip, request_path, ray_id, enforced, occurred_at, ingested_at"
 
 // InvalidQueryError is a request this package refuses to turn into SQL — the HTTP layer answers
 // it with 400.

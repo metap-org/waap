@@ -94,13 +94,25 @@ func (c *ClickHouse) Insert(ctx context.Context, evs []events.Event) error {
 		return nil
 	}
 	batch, err := c.conn.PrepareBatch(ctx, "INSERT INTO "+c.table+
-		" (id, zone_id, triggered_by, triggered_by_id, triggered_by_name, action, source_ip, request_path, ray_id, occurred_at, ingested_at)")
+		" (id, zone_id, triggered_by, triggered_by_id, triggered_by_name, action, source_ip, request_path, ray_id, enforced, occurred_at, ingested_at)")
 	if err != nil {
 		return err
 	}
 	for _, e := range evs {
-		if err := batch.Append(e.ID, e.ZoneID, e.TriggeredBy, e.TriggeredByID, e.TriggeredByName,
-			e.Action, e.SourceIP, e.RequestPath, e.RayID, e.OccurredAt, e.IngestedAt); err != nil {
+		if err := batch.Append(
+			e.ID,
+			e.ZoneID,
+			e.TriggeredBy,
+			e.TriggeredByID,
+			e.TriggeredByName,
+			e.Action,
+			e.SourceIP,
+			e.RequestPath,
+			e.RayID,
+			e.Enforced,
+			e.OccurredAt,
+			e.IngestedAt,
+		); err != nil {
 			_ = batch.Abort()
 			return err
 		}
@@ -111,7 +123,7 @@ func (c *ClickHouse) Insert(ctx context.Context, evs []events.Event) error {
 func scanEvent(rows driver.Rows) (events.Event, error) {
 	var e events.Event
 	err := rows.Scan(&e.ID, &e.ZoneID, &e.TriggeredBy, &e.TriggeredByID, &e.TriggeredByName,
-		&e.Action, &e.SourceIP, &e.RequestPath, &e.RayID, &e.OccurredAt, &e.IngestedAt)
+		&e.Action, &e.SourceIP, &e.RequestPath, &e.RayID, &e.Enforced, &e.OccurredAt, &e.IngestedAt)
 	e.OccurredAt, e.IngestedAt = e.OccurredAt.UTC(), e.IngestedAt.UTC()
 	return e, err
 }

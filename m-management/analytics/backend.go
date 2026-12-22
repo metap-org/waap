@@ -29,6 +29,10 @@ func ToRecord(e Event) action.Record {
 	if e.RayID != "" {
 		data[model.FieldRayID] = str(e.RayID)
 	}
+	if e.Enforced != nil {
+		raw, _ := json.Marshal(*e.Enforced)
+		data[model.FieldEnforced] = raw
+	}
 	return action.Record{
 		ID:        e.ID,
 		Entity:    SecurityEvents,

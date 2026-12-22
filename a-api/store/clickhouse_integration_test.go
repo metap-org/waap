@@ -138,6 +138,20 @@ func TestClickHouseRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, rows)
 	require.Contains(t, rows[0], "count_triggeredByName")
+
+	// Whether the action was applied: unknown for events that do not say, which neither filter matches.
+	applied, held := true, false
+	shown, kept := ev("z3", "blocked", "192.0.2.1", base), ev("z3", "blocked", "192.0.2.2", base)
+	shown.Enforced, kept.Enforced = &applied, &held
+	require.NoError(t, st.Insert(ctx, []events.Event{shown, kept}))
+	for value, want := range map[string]*bool{"true": &applied, "false": &held} {
+		page, err := st.List(ctx, scope.All(), events.ListQuery{
+			Filters: map[string]string{"enforced": value},
+		})
+		require.NoError(t, err)
+		require.Len(t, page.Records, 1, value)
+		require.Equal(t, want, page.Records[0].Enforced, value)
+	}
 }
 
 // A scope limited to some zones sees those zones only, on every kind of read: the list, one event by

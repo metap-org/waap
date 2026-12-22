@@ -47,6 +47,7 @@ const (
 	FieldRemediationStatus    = "remediationStatus"
 	FieldRequestPath          = "requestPath"
 	FieldRayID                = "rayId"
+	FieldEnforced             = "enforced"
 	FieldRequestRateThreshold = "requestRateThreshold"
 	FieldRuleType             = "ruleType"
 	// A firewall rule's own mode (model.RuleMode*, ADR-0053).
