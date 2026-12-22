@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -55,4 +56,25 @@ func TestFailuresFailTheWholeBatch(t *testing.T) {
 	server.Close()
 	_, err = client(server.URL, "").WriteSecurityEvents(ctx, nil)
 	assert.ErrorContains(t, err, "POST ")
+}
+
+func TestRequestCountsGoToTheirDay(t *testing.T) {
+	var path, body string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		path, body = r.URL.Path, string(raw)
+		w.WriteHeader(http.StatusAccepted)
+	}))
+	defer server.Close()
+	day := time.Date(2026, 12, 22, 23, 59, 0, 0, time.UTC)
+	c := client(server.URL, "s3cret")
+
+	require.NoError(t, c.AddRequests(context.Background(), day, nil), "nothing to add: no call")
+	assert.Empty(t, path)
+	require.NoError(t, c.AddRequests(context.Background(), day, map[string]int64{"z1": 7}))
+	assert.Equal(t, "/v1/zone-requests/ingest", path)
+	assert.JSONEq(t, `{"counts":[{"zoneId":"z1","day":"2026-12-22","requests":7}]}`, body)
+
+	server.Close()
+	assert.Error(t, c.AddRequests(context.Background(), day, map[string]int64{"z1": 7}))
 }

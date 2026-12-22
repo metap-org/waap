@@ -68,6 +68,7 @@ type edge struct {
 	clientIPs clientip.Resolver
 	scanner   scannerpass.Verifier
 	reports   report.Sender
+	requests  *status.Counter
 }
 
 func main() {
@@ -116,13 +117,16 @@ func main() {
 		cfg.TelemetryFlushInterval,
 		stopLoops,
 	)
-	// Which config version this node runs, for the rollout of each version (UC-47).
+	// Which config version this node runs, for the rollout of each version (UC-47), and how many
+	// requests each zone served (ADR-0053, D8).
+	requests := &status.Counter{}
 	if cfg.StatusURL != "" {
 		go status.Run(bg, status.Reporter{
-			URL:    cfg.StatusURL,
-			Token:  cfg.IngestToken,
-			NodeID: cfg.NodeID,
-			Client: httpx.NewClient(5 * time.Second),
+			URL:      cfg.StatusURL,
+			Token:    cfg.IngestToken,
+			NodeID:   cfg.NodeID,
+			Client:   httpx.NewClient(5 * time.Second),
+			Requests: requests,
 		}, ruleCache.Versions, cfg.StatusInterval, stopLoops)
 	}
 	// Rate-limit counters are pruned on a timer rather than during Check so the request path
@@ -153,6 +157,7 @@ func main() {
 			Token:  cfg.IngestToken,
 			Client: httpx.NewClient(5 * time.Second),
 		},
+		requests: requests,
 	}
 
 	ctx, stop := shutdown.Context(bg)
@@ -228,6 +233,8 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 		e.passThrough(w, r, zone, ipText, host)
 		return
 	}
+	// A real request of the zone, counted for its log-only period (the scanner's are not).
+	e.requests.Add(zone.ZoneID)
 	country := ""
 	if e.config.GeoCountryHeader != nil {
 		country = r.Header.Get(*e.config.GeoCountryHeader)

@@ -68,6 +68,12 @@ type RolloutSink interface {
 	) (bool, error)
 }
 
+// RequestSink adds each zone's request count to a day in the analytics plane (ADR-0053, D8), all
+// of a batch or none of it.
+type RequestSink interface {
+	AddRequests(ctx context.Context, day time.Time, counts map[string]int64) error
+}
+
 // ReportSink records a blocked visitor's report of a mistaken block (management, UC-61).
 type ReportSink interface {
 	RecordFalsePositive(ctx context.Context, report management.FalsePositive) error
@@ -80,5 +86,6 @@ var (
 	_ RolloutSink  = (*management.Client)(nil)
 	_ NodeStore    = (*distribute.Distributor)(nil)
 	_ EventSink    = (*analytics.Client)(nil)
+	_ RequestSink  = (*analytics.Client)(nil)
 	_ RuleSink     = (*distribute.Distributor)(nil)
 )

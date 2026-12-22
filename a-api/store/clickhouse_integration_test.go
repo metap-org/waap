@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/metap-org/waap/a-api/events"
+	"github.com/metap-org/waap/a-api/traffic"
 )
 
 // Runs against a real ClickHouse: CLICKHOUSE_URL=clickhouse://default:@127.0.0.1:9000 (e.g.
@@ -276,4 +277,32 @@ func TestClickHouseSchemaIsChangedOnlyByMigrating(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []uint32{1}, applied)
 	require.NoError(t, st.CheckSchema(ctx, 7))
+}
+
+func TestZoneRequestsAddUpPerDay(t *testing.T) {
+	st := openTest(t)
+	ctx := context.Background()
+	zone := uuid.NewString()
+	day := func(d int) time.Time { return time.Date(2026, 12, d, 0, 0, 0, 0, time.UTC) }
+	require.NoError(t, st.AddRequests(ctx, []traffic.Row{
+		{ZoneID: zone, Day: day(20), Requests: 3000},
+		{ZoneID: zone, Day: day(21), Requests: 5000},
+	}))
+	require.NoError(
+		t,
+		st.AddRequests(ctx, []traffic.Row{{ZoneID: zone, Day: day(21), Requests: 2500}}),
+	)
+	require.NoError(t, st.AddRequests(ctx, nil))
+
+	total, err := st.Requests(ctx, scope.All(), zone, day(1))
+	require.NoError(t, err)
+	require.EqualValues(t, 10500, total, "two writes of one day still add up before a merge")
+	total, err = st.Requests(ctx, scope.All(), zone, day(21))
+	require.NoError(t, err)
+	require.EqualValues(t, 7500, total)
+	total, err = st.Requests(ctx, scope.All().Limit("zone", "other"), zone, day(1))
+	require.NoError(t, err)
+	require.Zero(t, total)
+	_, err = st.Requests(ctx, scope.Scope{}, zone, day(1))
+	require.Error(t, err)
 }

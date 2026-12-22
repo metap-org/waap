@@ -96,3 +96,48 @@ func TestRunReportsAtOnceAndOnEveryTick(t *testing.T) {
 	close(stop)
 	<-done
 }
+
+func TestAReportCarriesTheRequestsSinceTheLastOneTaken(t *testing.T) {
+	c := &collector{}
+	srv := httptest.NewServer(c)
+	defer srv.Close()
+	counter := &status.Counter{}
+	r := status.Reporter{
+		URL:      srv.URL,
+		NodeID:   "edge-1",
+		Client:   srv.Client(),
+		Requests: counter,
+	}
+	counter.Add("z1")
+	counter.Add("z1")
+	counter.Add("z2")
+	require.NoError(t, r.Send(context.Background(), nil))
+	require.NoError(t, r.Send(context.Background(), nil))
+	assert.Equal(t, map[string]int64{"z1": 2, "z2": 1}, c.reports[0].Requests)
+	assert.Nil(t, c.reports[1].Requests, "nothing served since: none sent")
+
+	// A report the control plane refuses keeps its counts for the next one.
+	counter.Add("z1")
+	c.code = http.StatusServiceUnavailable
+	require.Error(t, r.Send(context.Background(), nil))
+	counter.Add("z1")
+	c.code = 0
+	require.NoError(t, r.Send(context.Background(), nil))
+	assert.Equal(t, map[string]int64{"z1": 2}, c.reports[3].Requests)
+}
+
+func TestCountingIsSafeFromManyRequests(t *testing.T) {
+	counter := &status.Counter{}
+	var wg sync.WaitGroup
+	for i := 0; i < 50; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 100; j++ {
+				counter.Add("z1")
+			}
+		}()
+	}
+	wg.Wait()
+	assert.Equal(t, map[string]int64{"z1": 5000}, counter.Take())
+}

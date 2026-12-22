@@ -41,9 +41,24 @@ func statusHandler(state *State) http.HandlerFunc {
 			httpx.WriteError(w, http.StatusBadRequest, errcode.ValidationFailed, problem)
 			return
 		}
+		counts := status.Requests
+		status.Requests = nil
 		if err := state.Nodes.SaveNode(r.Context(), status); err != nil {
 			httpx.WriteError(w, http.StatusServiceUnavailable, "status_not_saved", err.Error())
 			return
+		}
+		// After the node is kept: a refusal here makes the edge send the counts again with its next
+		// report, and saving the node twice changes nothing, so no count is added twice.
+		if state.Requests != nil {
+			if err := state.Requests.AddRequests(r.Context(), state.now(), counts); err != nil {
+				httpx.WriteError(
+					w,
+					http.StatusServiceUnavailable,
+					"requests_not_saved",
+					err.Error(),
+				)
+				return
+			}
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}
@@ -57,12 +72,23 @@ func checkStatus(s distribute.NodeStatus) string {
 	if len(s.Zones) > maxStatusZones {
 		return fmt.Sprintf("at most %d zones per report", maxStatusZones)
 	}
+	if len(s.Requests) > maxStatusZones {
+		return fmt.Sprintf("at most %d zones of requests per report", maxStatusZones)
+	}
 	for zone, version := range s.Zones {
 		if _, err := uuid.Parse(zone); err != nil {
 			return fmt.Sprintf("zone %q is not a uuid", zone)
 		}
 		if version < 0 {
 			return fmt.Sprintf("zone %s has a negative version", zone)
+		}
+	}
+	for zone, n := range s.Requests {
+		if _, err := uuid.Parse(zone); err != nil {
+			return fmt.Sprintf("requests: zone %q is not a uuid", zone)
+		}
+		if n <= 0 {
+			return fmt.Sprintf("requests: zone %s has no positive count", zone)
 		}
 	}
 	return ""

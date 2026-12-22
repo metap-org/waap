@@ -12,6 +12,7 @@ packages:
       EventSink: {}
       RuleSink: {}
       ReportSink: {}
+      RequestSink: {}
       VersionSink: {}
       NodeStore: {}
       RolloutSink: {}

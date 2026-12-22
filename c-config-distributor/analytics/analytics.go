@@ -16,6 +16,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/metap-org/metap/pkg/kit/httpx"
 	"github.com/metap-org/metap/pkg/kit/standard"
@@ -26,6 +27,7 @@ const IngestHeader = "X-Analytics-Ingest-Token"
 
 type Client struct {
 	url         string
+	requestsURL string
 	ingestToken string
 	http        *http.Client
 	token       *httpx.ServiceTokenSource
@@ -36,8 +38,10 @@ func New(
 	baseURL, ingestToken string,
 	token *httpx.ServiceTokenSource,
 ) *Client {
+	base := strings.TrimSuffix(baseURL, "/")
 	return &Client{
-		url:         strings.TrimSuffix(baseURL, "/") + "/v1/security-events/ingest",
+		url:         base + "/v1/security-events/ingest",
+		requestsURL: base + "/v1/zone-requests/ingest",
 		ingestToken: ingestToken,
 		http:        httpClient,
 		token:       token,
@@ -55,28 +59,9 @@ func (c *Client) WriteSecurityEvents(
 	if err != nil {
 		return 0, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.url, bytes.NewReader(body))
+	raw, err := c.post(ctx, c.url, body)
 	if err != nil {
 		return 0, err
-	}
-	req.Header.Set(standard.HeaderContentType, standard.MediaTypeJSON)
-	req.Header.Set(standard.HeaderAuthorization, standard.BearerPrefix+c.token.Current())
-	if c.ingestToken != "" {
-		req.Header.Set(IngestHeader, c.ingestToken)
-	}
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return 0, fmt.Errorf("POST %s: %w", c.url, err)
-	}
-	defer resp.Body.Close()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	if resp.StatusCode != http.StatusAccepted {
-		return 0, fmt.Errorf(
-			"POST %s returned %d: %s",
-			c.url,
-			resp.StatusCode,
-			strings.TrimSpace(string(raw)),
-		)
 	}
 	var out struct {
 		Data struct {
@@ -85,4 +70,56 @@ func (c *Client) WriteSecurityEvents(
 	}
 	_ = json.Unmarshal(raw, &out)
 	return len(out.Data.Rejected), nil
+}
+
+// AddRequests adds each zone's request count to day (ADR-0053, D8). The analytics plane takes the
+// batch whole or refuses it whole, so an error means none of it was added.
+func (c *Client) AddRequests(ctx context.Context, day time.Time, counts map[string]int64) error {
+	if len(counts) == 0 {
+		return nil
+	}
+	type count struct {
+		ZoneID   string `json:"zoneId"`
+		Day      string `json:"day"`
+		Requests int64  `json:"requests"`
+	}
+	batch := make([]count, 0, len(counts))
+	for zone, n := range counts {
+		batch = append(batch, count{
+			ZoneID:   zone,
+			Day:      day.UTC().Format("2006-01-02"),
+			Requests: n,
+		})
+	}
+	body, _ := json.Marshal(map[string]any{"counts": batch}) // strings and numbers: cannot fail
+	_, err := c.post(ctx, c.requestsURL, body)
+	return err
+}
+
+// post sends body with both credentials and returns the answer of a 202.
+func (c *Client) post(ctx context.Context, url string, body []byte) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set(standard.HeaderContentType, standard.MediaTypeJSON)
+	req.Header.Set(standard.HeaderAuthorization, standard.BearerPrefix+c.token.Current())
+	if c.ingestToken != "" {
+		req.Header.Set(IngestHeader, c.ingestToken)
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("POST %s: %w", url, err)
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode != http.StatusAccepted {
+		return nil, fmt.Errorf(
+			"POST %s returned %d: %s",
+			url,
+			resp.StatusCode,
+			strings.TrimSpace(string(raw)),
+		)
+	}
+	return raw, nil
 }
