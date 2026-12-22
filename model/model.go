@@ -61,6 +61,8 @@ const (
 	ActionApplyPreset        = "applyPreset"               // zones: give the zone a starting set of protections
 	ActionValidatePolicy     = "validatePolicy"            // zones: check a zone's rules before they matter
 	ActionPlanUsage          = "planUsage"                 // zones (entity scope): the account's plan and what it uses
+	ActionReadiness          = "enforcementReadiness"      // zones: what the held-back rules would have done (ADR-0053)
+	ActionEnableEnforcement  = "enableEnforcement"         // zones: enforce the zone and choose which rules block
 	ActionRequestPlan        = "requestPlanChange"         // plan_change_requests (entity scope): an account asks for another plan
 	ActionMyPlanRequests     = "myPlanRequests"            // plan_change_requests (entity scope): the caller's own requests
 	ActionDecidePlan         = "decide"                    // plan_change_requests (record scope): approve or reject

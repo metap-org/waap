@@ -235,6 +235,22 @@ func ZoneEntity() metadata.EntityDefinition {
 			RedactedFields: []string{model.FieldOriginKeyA, model.FieldOriginKeyB},
 		},
 		Actions: []metadata.EntityAction{
+			// Staged enforcement (ADR-0053). The report reads events as the caller; enabling writes
+			// through a change request (or at once without change control), checked as the caller.
+			{
+				Name:        model.ActionReadiness,
+				Label:       "Enforcement readiness",
+				Description: "What each held-back rule would have blocked in the last 7 days.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "read",
+			},
+			{
+				Name:        model.ActionEnableEnforcement,
+				Label:       "Enable blocking",
+				Description: "Enforces the zone with the chosen rules; the others stay log only.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "update",
+			},
 			// Writes a new origin key into the slot the edge does not send, and shows it once.
 			// Nothing reaches the edge until the slot is switched (a traffic setting).
 			// Both reach the customer's origin from here or change the zone by themselves, so they

@@ -36,7 +36,13 @@ func SecurityEventEntity() metadata.EntityDefinition {
 				Require().
 				Index().
 				RefersTo(model.Zones),
-			metadata.EnumField(model.FieldTriggeredBy, "Triggered By", "ddosPolicy", "firewallRule", "underAttack").
+			metadata.EnumField(
+				model.FieldTriggeredBy,
+				"Triggered By",
+				model.TriggeredByDDoSPolicy,
+				model.TriggeredByFirewallRule,
+				model.TriggeredByUnderAttack,
+			).
 				Require().
 				Index(),
 			metadata.NewField(model.FieldTriggeredByID, "Triggered By Id", metadata.KindString).

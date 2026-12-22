@@ -42,6 +42,7 @@ import (
 	"github.com/metap-org/waap/m-management/zones/changes"
 	"github.com/metap-org/waap/m-management/zones/configversion"
 	"github.com/metap-org/waap/m-management/zones/domain"
+	"github.com/metap-org/waap/m-management/zones/enforcement"
 	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/m-management/zones/rollback"
 	"github.com/metap-org/waap/m-management/zones/rule"
@@ -118,6 +119,7 @@ func options() app.Options {
 			account.Routes(r, state)
 			changes.Routes(func(s *web.State) action.Backend { return guarded(s) })(r, state)
 			rollback.Routes(func(s *web.State) action.Backend { return guarded(s) })(r, state)
+			enforcement.Routes(func(s *web.State) action.Backend { return guarded(s) })(r, state)
 			scanning.Routes(scanningCfg)(r, state)
 			alerting.Routes(alertingCfg)(r, state)
 			billing.Routes(billingCfg)(r, state)
