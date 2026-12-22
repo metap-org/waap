@@ -44,7 +44,9 @@ waf.zones applyPreset read
 waf.zones checkOriginLock update
 waf.zones createChangeRequest read
 waf.zones disableUnderAttack read
+waf.zones enableEnforcement update
 waf.zones enableUnderAttack read
+waf.zones enforcementReadiness read
 waf.zones exportData read
 waf.zones newOriginKey update
 waf.zones originLockGuide read

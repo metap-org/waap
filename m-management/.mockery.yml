@@ -30,6 +30,9 @@ packages:
   github.com/metap-org/waap/m-management/zones/rollback:
     interfaces:
       API: {}
+  github.com/metap-org/waap/m-management/zones/enforcement:
+    interfaces:
+      API: {}
   github.com/metap-org/waap/m-management/zones/approvers:
     interfaces:
       Directory: {}

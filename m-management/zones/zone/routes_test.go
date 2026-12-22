@@ -83,8 +83,13 @@ func TestEveryDeclaredActionIsRouted(t *testing.T) {
 	app.Mount(zone.Routes(netcheck.Config{},
 		func(*web.State) model.PlanLookup { return nil },
 		func(*web.State) *guard.Backend { return nil }))
+	elsewhere := map[string]bool{
+		model.ActionCreateChange:      true, // package changes
+		model.ActionReadiness:         true, // package enforcement
+		model.ActionEnableEnforcement: true,
+	}
 	for _, a := range entities.ZoneEntity().Actions {
-		if a.Name != model.ActionCreateChange { // routed by package changes
+		if !elsewhere[a.Name] {
 			assert.True(t, app.State.ActionRouted(model.Zones, a.Name), a.Name)
 		}
 	}

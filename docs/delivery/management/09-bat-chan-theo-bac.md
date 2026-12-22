@@ -94,7 +94,17 @@ chặn nhầm: rule -> logOnly (tuning), hoặc zone -> monitor (dừng tất c�
   client gửi bị bỏ, đặt `now` khi chuyển sang `monitor`/`logOnly`, xoá khi rời nó; áp cho tạo, sửa, transition, change request và
   rollback (cùng đi qua service). Rollback so rule bỏ qua `logOnlySince` và coi `mode` `enforce` bằng trống, nên phiên bản cũ
   (chưa có `mode`) không sinh thao tác thừa. Preset thêm rule vào zone đang `enforce` thì rule là `logOnly`. Zone `monitor` có từ
-  trước chưa có `monitorSince` (không đoán ngày). **3b, chưa làm:** `enforcementReadiness`, thao tác bật chặn một bước.
+  trước chưa có `monitorSince` (không đoán ngày). **3b, xong:** package `zones/enforcement`.
+  - `enforcementReadiness` (đọc, `Requires: read`): mọi firewall rule của zone; với rule đang bị giữ lại (zone `monitor` hoặc rule
+    `logOnly`): số ngày bị giữ (từ ngày sớm nhất đã biết, không trước ngày tạo rule; không biết thì trống và tính là chưa đủ), số request
+    sẽ chặn/thách thức trong 7 ngày (event `enforced=false` của rule đó), số địa chỉ khác nhau (tối đa 500, quá thì ghi "ít nhất"),
+    path khớp nhiều nhất và tỉ lệ, số báo cáo chặn nhầm đang mở trỏ tới rule qua Ray ID. Nghi chặn nhầm: có báo cáo mở, hoặc hơn nửa số
+    lần dồn vào một path **khi có ít nhất 10 lần** (ít hơn thì chưa nói được gì; ngưỡng này là lựa chọn khi viết mã, đặc tả không nêu).
+    Đọc event với quyền của người gọi: không có quyền xem dữ liệu request thì bỏ địa chỉ và path (`requestDataHidden`); không đọc được
+    báo cáo thì không đếm (`reportsHidden`). `enoughData` chỉ là cảnh báo (OG3).
+  - `enableEnforcement` (`Requires: update`, input `{"enforce": [ruleId...]}`): một change với `protectionMode=enforce`, rule được chọn
+    sang `enforce`, mọi rule khác của zone sang `logOnly`; rule đã đúng chế độ không sinh thao tác. Không có kiểm soát thay đổi thì
+    áp ngay, có thì thành bản nháp change request (như rollback). Dùng cho bậc đầu và cả các bậc sau (input là tập rule chặn mong muốn).
 - PR 4: chưa làm.
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
