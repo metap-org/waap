@@ -102,7 +102,7 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 | 22 Hướng dẫn trỏ DNS | Một phần | bản ghi CNAME cần thêm hiện ngay ở bước kết nối kèm nút sao chép, kiểm tra định tuyến chỉ để biết, không chặn; chưa có hướng dẫn riêng cho A/AAAA hay theo nhà cung cấp DNS | mã |
 | 23 Hostname | Một phần | wildcard `*.domain` được chấp nhận (một zone cho mọi subdomain); mỗi zone vẫn một hostname, chưa có nhiều hostname trong một zone | mã |
 | 24 Origin | Có | địa chỉ, giao thức, cổng, Host header (cũng là tên TLS); kiểm tra origin ngay ở form trước khi tạo zone và lưu lần kiểm tra gần nhất; chỉ kết nối tới địa chỉ công khai (tắt được cho dev) | mã |
-| 25 TLS, nguồn IP client | Chưa | nguồn IP client khi zone đứng sau CDN của khách: thiết kế chờ duyệt ([10-nguon-ip-client](10-nguon-ip-client.md)); phần TLS ngoài v1 | duyệt thiết kế, mã |
+| 25 TLS, nguồn IP client | Chưa | nguồn IP client khi zone đứng sau CDN của khách: thiết kế đã chốt ([10-nguon-ip-client](10-nguon-ip-client.md), ADR-0054), chưa có mã; phần TLS ngoài v1 | mã |
 | 26 Preset | Có | ba preset (Cơ bản, API, Nghiêm ngặt) áp dụng ở bước bảo vệ: một DDoS policy và vài rule, ghi thành một version, áp lại không thêm trùng; chưa có preset do vận hành định nghĩa | mã |
 | 27 Kích hoạt zone | Có | cổng: domain đã xác minh và zone có cấu hình bảo vệ | mã |
 | 28 Tiến độ onboarding | Một phần | tiến độ đọc từ chính zone (đã xác minh, có bảo vệ, origin kiểm lần cuối, định tuyến), mở lại từ danh sách zone ("Tiếp tục thiết lập") ở bước chưa xong; chưa có nhắc ngày 1, 3, 7 và huỷ claim sau 14 ngày | mã |

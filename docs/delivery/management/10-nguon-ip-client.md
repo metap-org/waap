@@ -1,6 +1,7 @@
 # Nguồn IP client khi zone đứng sau CDN của khách: thiết kế (2026-12-22)
 
-**Trạng thái: chờ duyệt.** Các câu hỏi cần chốt ở mục 9.
+**Trạng thái: đã chốt 2026-12-22** — chủ dự án giao tự chọn; Q1 đến Q5 theo đề xuất, ghi ở
+[ADR-0054](../../architecture/09-adr/0054-client-ip-behind-customer-cdn.md).
 
 Use case: UC-25 (phần nguồn IP client). Đặc tả: F2.2.5, F3.1.4, FR-2-07, FR-3-14, BR-31 trong
 [02-requirements](../../requirements/02-requirements.md), mục "IP thật sau CDN" của
@@ -90,7 +91,7 @@ portal: clientIpCheck -> "N% event 24 giờ qua vẫn mang địa chỉ CDN" -> 
 
 Chưa làm.
 
-## 9. Câu hỏi cần chốt
+## 9. Câu hỏi đã chốt (đều theo đề xuất)
 
 - **Q1.** Dải của nhà cung cấp là cấu hình vận hành trong management, control lấy qua management (D2)? **Đề xuất: có.** Cách khác:
   nhúng sẵn trong mã control (đổi dải phải phát hành lại control), hoặc khách tự khai hết (dễ thiếu dải).
