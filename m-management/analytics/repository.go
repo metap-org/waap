@@ -141,6 +141,9 @@ func toVirtual(e Event) virtual.Record {
 	if e.RayID != "" {
 		data[model.FieldRayID] = e.RayID
 	}
+	if e.Enforced != nil {
+		data[model.FieldEnforced] = *e.Enforced
+	}
 	return virtual.Record{
 		ID:        e.ID,
 		Data:      data,

@@ -138,6 +138,7 @@ func TestSweepsReturnRecords(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, events, 1)
 	assert.JSONEq(t, `"Rule 1"`, string(events[0].Data["triggeredByName"]))
+	assert.JSONEq(t, "false", string(events[0].Data["enforced"]))
 }
 
 func TestAPlainFailureStaysInternal(t *testing.T) {

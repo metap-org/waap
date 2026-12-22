@@ -42,6 +42,14 @@ func TestValidate(t *testing.T) {
 	e, err = withRay.Validate(now)
 	require.NoError(t, err)
 	require.Equal(t, "18a2", e.RayID, "the ray id a blocked visitor reports")
+	require.Nil(t, e.Enforced, "an edge that does not say leaves it unknown")
+
+	held := validIncoming()
+	held.Enforced = new(bool)
+	e, err = held.Validate(now)
+	require.NoError(t, err)
+	require.NotNil(t, e.Enforced)
+	require.False(t, *e.Enforced, "monitor mode or a log-only rule held the action back")
 
 	bad := validIncoming()
 	bad.Action = "allowed"
@@ -74,6 +82,15 @@ func TestPlanListIsTenantScopedAndParameterized(t *testing.T) {
 	require.NotContains(t, plan.SQL, "OR 1=1", "values never reach the SQL text")
 	require.Equal(t, []any{"blocked' OR 1=1 --", "z1", since.UnixMilli()}, plan.Args)
 	require.Equal(t, MaxListLimit, plan.Limit)
+
+	plan, err = PlanList("t", scoped, ListQuery{Filters: map[string]string{"enforced": "false"}})
+	require.NoError(t, err)
+	require.Contains(
+		t,
+		plan.SQL,
+		"toString(enforced) = ?",
+		"true/false compare as text; unknown matches neither",
+	)
 
 	_, err = PlanList("t", scoped, ListQuery{Filters: map[string]string{"tenant_id": "x"}})
 	require.ErrorAs(t, err, new(*InvalidQueryError), "unknown/internal columns are refused")

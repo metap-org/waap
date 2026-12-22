@@ -53,6 +53,9 @@ func SecurityEventEntity() metadata.EntityDefinition {
 			// The id the edge showed a blocked or challenged visitor; a report of a mistaken block
 			// names it (waf.false_positive_reports.requestId). Absent on older events.
 			metadata.NewField(model.FieldRayID, "Ray ID", metadata.KindString).Index(),
+			// Whether the edge applied the action (ADR-0053): false when monitor mode or a log-only
+			// rule held it back. Absent on events from before the edge said.
+			metadata.NewField(model.FieldEnforced, "Enforced", metadata.KindBoolean).Index(),
 			metadata.NewField(model.FieldOccurredAt, "Occurred At", metadata.KindDatetime).
 				Require().
 				Index().
@@ -77,6 +80,7 @@ func SecurityEventEntity() metadata.EntityDefinition {
 					model.FieldAction,
 					model.FieldSourceIP,
 					model.FieldRayID,
+					model.FieldEnforced,
 				},
 				DefaultSort: metadata.Ptr("-occurredAt"),
 				MaxLimit:    model.DefaultMaxListLimit,

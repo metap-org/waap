@@ -29,6 +29,7 @@ type Event struct {
 	SourceIP        string    `json:"sourceIp"`
 	RequestPath     string    `json:"requestPath"`
 	RayID           string    `json:"rayId"`
+	Enforced        *bool     `json:"enforced"`
 	OccurredAt      time.Time `json:"occurredAt"`
 	IngestedAt      time.Time `json:"ingestedAt"`
 }

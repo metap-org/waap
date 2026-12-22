@@ -86,7 +86,10 @@ chặn nhầm: rule -> logOnly (tuning), hoặc zone -> monitor (dừng tất c�
   PR 2). Control đọc `mode` của rule (`model.FieldRuleMode`); management chưa có trường này (PR 3) nên mọi rule vẫn `enforce`.
   **Thứ tự triển khai:** edge trước control. **Thay đổi hành vi:** zone đang `monitor` có DDoS policy hoặc blacklist hành động chặn sẽ
   bắt đầu chặn ngay khi edge mới chạy.
-- PR 2 đến 4: chưa làm.
+- **PR 2, xong:** a-api có cột `enforced Nullable(Bool)` (migration `a-api/migrations/0003_enforced`, chạy `migrate up` trước khi
+  triển khai a-api mới); event cũ và edge chưa nâng cấp để trống (không khớp lọc `true` lẫn `false`). Lọc và gộp nhóm theo
+  `enforced` so sánh dạng chữ (`"true"`/`"false"`). Read model `waf.security_events` có trường `enforced` (boolean, lọc được).
+- PR 3, 4: chưa làm.
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 
