@@ -60,6 +60,21 @@ func contractZone() CompiledZone {
 			Trusted: []string{"198.51.100.0/24", "2001:db8::/32"},
 			CDNOnly: true,
 		},
+		Origin: &Origin{
+			Scheme:     "https",
+			Host:       "10.0.0.5",
+			Port:       8443,
+			HostHeader: "origin.example.com",
+			TLSMode:    TLSNoVerify,
+		},
+		HTTPS: &HTTPSSettings{
+			Redirect: true,
+			HSTS: &HSTS{
+				MaxAge:            31536000,
+				IncludeSubdomains: true,
+				Preload:           true,
+			},
+		},
 		CompiledAt: "2026-11-07T00:00:00Z",
 		Ddos: []CompiledDdos{
 			{

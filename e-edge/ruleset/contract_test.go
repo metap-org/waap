@@ -41,6 +41,12 @@ func TestContractZoneGoldenDecodesStrictly(t *testing.T) {
 	assert.Equal(t, "CF-Connecting-IP", z.ClientIP.Header)
 	assert.Len(t, z.ClientIP.Prefixes(), 2)
 	assert.True(t, z.ClientIP.CDNOnly)
+	base, hostHeader, noVerify := z.Upstream()
+	assert.Equal(t, "https://10.0.0.5:8443", base, "schema 8: the origin as declared")
+	assert.Equal(t, "origin.example.com", hostHeader)
+	assert.True(t, noVerify)
+	assert.True(t, z.RedirectsToHTTPS())
+	assert.Equal(t, "max-age=31536000; includeSubDomains; preload", z.HSTSHeader())
 	assert.Equal(t, "shop.example.com", z.Hostname)
 	assert.True(t, z.Enforcing())
 

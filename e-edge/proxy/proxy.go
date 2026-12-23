@@ -2,8 +2,9 @@
 //
 // Scope, stated plainly: this is a reverse proxy adequate for a mitigation demo, not a
 // production CDN edge. It does not do connection pooling per origin beyond what net/http's
-// default Transport gives it, TLS to the origin is plain http unless the origin address says
-// otherwise, and it buffers request bodies rather than streaming them. Those are real
+// default Transport gives it, and it buffers request bodies rather than streaming them. The
+// origin is reached as the zone's rule-set says (scheme, port, Host header, certificate check;
+// ADR-0056). Those are real
 // limitations, listed here rather than discovered later.
 //
 // What it does get right, because getting them wrong would be a security bug rather than a
@@ -20,12 +21,15 @@ package proxy
 
 import (
 	"bytes"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/metap-org/waap/e-edge/scannerpass"
@@ -48,7 +52,61 @@ var hopByHop = map[string]bool{
 	"Upgrade":             true,
 }
 
-func BuildClient() *http.Client {
+// Clients hands out the HTTP client for an origin. Over https the name its certificate is checked
+// against (and sent as SNI) and whether it is checked at all are part of the connection, so each
+// pair gets its own client: a pooled connection opened for one zone's name is never reused for
+// another's. Plain http origins share one client.
+type Clients struct {
+	mu    sync.Mutex
+	plain *http.Client
+	tls   map[tlsKey]*http.Client
+	// roots: the certificate authorities trusted (nil: the system's).
+	roots *x509.CertPool
+}
+
+type tlsKey struct {
+	serverName string
+	noVerify   bool
+}
+
+// NewClients starts with no https client; each is made the first time it is asked for.
+func NewClients() *Clients { return newClients(nil) }
+
+func newClients(roots *x509.CertPool) *Clients {
+	return &Clients{
+		plain: newClient(nil),
+		tls:   map[tlsKey]*http.Client{},
+		roots: roots,
+	}
+}
+
+// For is the client for an origin reached over scheme, its certificate checked against serverName
+// unless noVerify.
+func (c *Clients) For(scheme, serverName string, noVerify bool) *http.Client {
+	if scheme != "https" {
+		return c.plain
+	}
+	key := tlsKey{
+		serverName: serverName,
+		noVerify:   noVerify,
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	client, ok := c.tls[key]
+	if !ok {
+		client = newClient(&tls.Config{
+			ServerName: serverName,
+			RootCAs:    c.roots,
+			MinVersion: tls.VersionTLS12,
+			// The zone chose to encrypt without checking (ADR-0056 noVerify), and wrote down why.
+			InsecureSkipVerify: noVerify, //nolint:gosec // a per-zone choice with a recorded reason
+		})
+		c.tls[key] = client
+	}
+	return client
+}
+
+func newClient(tlsConfig *tls.Config) *http.Client {
 	return &http.Client{
 		Transport: &http.Transport{
 			DialContext: (&net.Dialer{
@@ -56,9 +114,12 @@ func BuildClient() *http.Client {
 				// time rather than indefinitely; the caller turns a failure into a 502 page.
 				Timeout: 5 * time.Second,
 			}).DialContext,
+			TLSClientConfig:     tlsConfig,
+			TLSHandshakeTimeout: 5 * time.Second,
 			// An origin that accepts the connection and then never answers would otherwise pin
 			// this request (and its buffered body) forever; the caller turns it into a 502.
 			ResponseHeaderTimeout: 30 * time.Second,
+			IdleConnTimeout:       90 * time.Second,
 		},
 		// This proxy follows the origin's response verbatim, redirects included — a client
 		// asked the ORIGIN for a resource, and the origin deciding to redirect is the origin's
@@ -67,6 +128,24 @@ func BuildClient() *http.Client {
 			return http.ErrUseLastResponse
 		},
 	}
+}
+
+// Upstream is where a zone's requests go (ruleset.CompiledZone.Upstream): the base of the origin's
+// URL, the Host header sent ("" for the hostname the visitor asked for, which is then also the
+// name an https origin's certificate is checked against), and whether that check is skipped.
+type Upstream struct {
+	Base       string
+	HostHeader string
+	NoVerify   bool
+}
+
+// Hop is what the edge tells the origin about the visitor: their address, the hostname and scheme
+// they used, and the zone's origin lock secret ("" for none).
+type Hop struct {
+	ClientIP   string
+	Host       string
+	Proto      string
+	OriginAuth string
 }
 
 // originURL builds the origin URL from the zone's configured origin address plus the incoming
@@ -113,13 +192,14 @@ func (e *Error) Error() string {
 	}
 }
 
-// Forward proxies request to originAddress, rewriting headers per this package's own doc
-// comment, and writes the origin's response (or an error) to w.
+// Forward proxies request to the upstream, rewriting headers per this package's own doc comment,
+// and writes the origin's response (or an error) to w.
 func Forward(
-	client *http.Client,
+	clients *Clients,
 	w http.ResponseWriter,
 	r *http.Request,
-	originAddress, clientIP, host, originAuth string,
+	up Upstream,
+	hop Hop,
 	maxBody int64,
 ) error {
 	pathAndQuery := r.URL.Path
@@ -129,7 +209,7 @@ func Forward(
 	if pathAndQuery == "" {
 		pathAndQuery = "/"
 	}
-	target, err := originURL(originAddress, pathAndQuery)
+	target, err := originURL(up.Base, pathAndQuery)
 	if err != nil {
 		return &Error{Kind: ErrBadOrigin}
 	}
@@ -157,12 +237,21 @@ func Forward(
 			upstreamReq.Header.Add(name, v)
 		}
 	}
-	// The origin should see the hostname the visitor asked for, not the origin's own address.
-	upstreamReq.Host = host
+	// The origin sees the hostname the visitor asked for, unless the zone names another.
+	hostHeader := up.HostHeader
+	if hostHeader == "" {
+		hostHeader = hop.Host
+	}
+	upstreamReq.Host = hostHeader
 	// Overwritten, never appended — see the package doc.
-	upstreamReq.Header.Set("X-Forwarded-For", clientIP)
-	upstreamReq.Header.Set("X-Real-Ip", clientIP)
-	upstreamReq.Header.Set("X-Forwarded-Proto", "http")
+	upstreamReq.Header.Set("X-Forwarded-For", hop.ClientIP)
+	upstreamReq.Header.Set("X-Real-Ip", hop.ClientIP)
+	// The scheme the visitor used, as the edge established it (ADR-0056), never the client's word.
+	proto := hop.Proto
+	if proto != "https" {
+		proto = "http"
+	}
+	upstreamReq.Header.Set("X-Forwarded-Proto", proto)
 	// Lets an origin tell WAF-proxied traffic from direct traffic — the basis of any "only
 	// accept traffic from the edge" origin lock-down.
 	upstreamReq.Header.Set("X-Waf-Edge", "1")
@@ -172,19 +261,23 @@ func Forward(
 	// Only the edge says it is the edge: whatever the client sent is dropped, then the zone's
 	// own secret is set when it has one.
 	upstreamReq.Header.Del(OriginAuthHeader)
-	if originAuth != "" {
-		upstreamReq.Header.Set(OriginAuthHeader, originAuth)
+	if hop.OriginAuth != "" {
+		upstreamReq.Header.Set(OriginAuthHeader, hop.OriginAuth)
 	}
 	upstreamReq.ContentLength = int64(len(body))
 
+	client := clients.For(target.Scheme, strings.Trim(hostOnly(hostHeader), "[]"), up.NoVerify)
 	resp, err := client.Do(upstreamReq)
 	if err != nil {
 		return &Error{Kind: ErrUnreachable}
 	}
 	defer resp.Body.Close()
 
+	// The zone's own HSTS policy, when the edge set one, replaces the origin's (ADR-0056).
+	edgeHSTS := w.Header().Get(HeaderHSTS) != ""
 	for name, values := range resp.Header {
-		if hopByHop[http.CanonicalHeaderKey(name)] {
+		canonical := http.CanonicalHeaderKey(name)
+		if hopByHop[canonical] || (edgeHSTS && canonical == HeaderHSTS) {
 			continue
 		}
 		for _, v := range values {
@@ -200,6 +293,17 @@ func Forward(
 		return nil
 	}
 	return nil
+}
+
+// HeaderHSTS is the Strict-Transport-Security header (RFC 6797).
+const HeaderHSTS = "Strict-Transport-Security"
+
+// hostOnly drops a port from a Host value.
+func hostOnly(hostport string) string {
+	if h, _, err := net.SplitHostPort(hostport); err == nil {
+		return h
+	}
+	return hostport
 }
 
 func newReader(b []byte) io.Reader {

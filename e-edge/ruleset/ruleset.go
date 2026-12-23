@@ -20,12 +20,13 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"strconv"
 	"strings"
 	"time"
 )
 
 // SchemaVersion is the highest rule-set schema this binary can read.
-const SchemaVersion uint32 = 7
+const SchemaVersion uint32 = 8
 
 const ZoneIndexKey = "waf:zones"
 const EpochKey = "waf:ruleset-epoch"
@@ -298,11 +299,92 @@ type CompiledZone struct {
 	// ClientIP: the zone sits behind the customer's own CDN (ADR-0054). Nil: the address that
 	// connected is the client. Schema 7.
 	ClientIP *ClientIPSource `json:"clientIp,omitempty"`
-	Ddos     []CompiledDdos  `json:"ddos"`
-	Rules    []CompiledRule  `json:"rules"`
+	// Origin: how the origin is reached (ADR-0056). Nil: OriginAddress as before, http unless it
+	// names a scheme. Schema 8.
+	Origin *Origin `json:"origin,omitempty"`
+	// HTTPS: what the zone does about HTTPS (ADR-0056). Nil: nothing. Schema 8.
+	HTTPS *HTTPSSettings `json:"https,omitempty"`
+	Ddos  []CompiledDdos `json:"ddos"`
+	Rules []CompiledRule `json:"rules"`
 	// CompiledAt: when the control-plane compiled this zone. Not read today; kept for the same
 	// reason as TenantID above.
 	CompiledAt string `json:"compiledAt"`
+}
+
+// Origin is how the origin is reached: scheme, host and port, the Host header it is sent (and, over
+// https, the name its certificate is checked against and sent as SNI), and whether that check is
+// made. An empty HostHeader means the hostname the visitor asked for.
+type Origin struct {
+	Scheme     string `json:"scheme"`
+	Host       string `json:"host"`
+	Port       int    `json:"port,omitempty"`
+	HostHeader string `json:"hostHeader,omitempty"`
+	TLSMode    string `json:"tlsMode,omitempty"`
+}
+
+// TLS modes toward the origin (ADR-0056).
+const (
+	// TLSStrict checks the origin's certificate; also what an empty mode means.
+	TLSStrict = "strict"
+	// TLSNoVerify encrypts without checking: a self-signed origin.
+	TLSNoVerify = "noVerify"
+)
+
+// Base is the origin as "scheme://host[:port]", the part of its URL before the path.
+func (o Origin) Base() string {
+	host := o.Host
+	if strings.Contains(host, ":") && !strings.HasPrefix(host, "[") {
+		host = "[" + host + "]" // an IPv6 address
+	}
+	if o.Port != 0 {
+		host += ":" + strconv.Itoa(o.Port)
+	}
+	return o.Scheme + "://" + host
+}
+
+// Upstream is where the zone's requests go: the base of the origin's URL, the Host header to send
+// ("" for the visitor's hostname), and whether the origin's certificate is left unchecked.
+func (z *CompiledZone) Upstream() (base, hostHeader string, noVerify bool) {
+	if z.Origin == nil {
+		return z.OriginAddress, "", false
+	}
+	return z.Origin.Base(), z.Origin.HostHeader, z.Origin.TLSMode == TLSNoVerify
+}
+
+// HTTPSSettings: redirect plain http requests to https, and the HSTS header sent on https ones.
+type HTTPSSettings struct {
+	Redirect bool  `json:"redirect,omitempty"`
+	HSTS     *HSTS `json:"hsts,omitempty"`
+}
+
+// HSTS is the zone's Strict-Transport-Security policy (RFC 6797).
+type HSTS struct {
+	MaxAge            int64 `json:"maxAge"`
+	IncludeSubdomains bool  `json:"includeSubdomains,omitempty"`
+	Preload           bool  `json:"preload,omitempty"`
+}
+
+// Header is the Strict-Transport-Security value.
+func (h HSTS) Header() string {
+	v := "max-age=" + strconv.FormatInt(h.MaxAge, 10)
+	if h.IncludeSubdomains {
+		v += "; includeSubDomains"
+	}
+	if h.Preload {
+		v += "; preload"
+	}
+	return v
+}
+
+// RedirectsToHTTPS says a plain http request of the zone is sent to https.
+func (z *CompiledZone) RedirectsToHTTPS() bool { return z.HTTPS != nil && z.HTTPS.Redirect }
+
+// HSTSHeader is the Strict-Transport-Security value for the zone's https responses, "" for none.
+func (z *CompiledZone) HSTSHeader() string {
+	if z.HTTPS == nil || z.HTTPS.HSTS == nil {
+		return ""
+	}
+	return z.HTTPS.HSTS.Header()
 }
 
 // ClientIPSource is a zone behind its own CDN: the header the CDN writes the client's address in,
