@@ -58,6 +58,11 @@ func Zone(
 
 	hostname, hasHostname := zone.Str(model.FieldHostname)
 	if !compile.Publishable(*zone) {
+		// A removed zone gave up its hostname for a placeholder (ADR-0055): the rule-set to take
+		// down is under the name it had.
+		if removed, ok := zone.Str(model.FieldRemovedHostname); ok && removed != "" {
+			return distributor.Unpublish(ctx, removed)
+		}
 		if hasHostname {
 			return distributor.Unpublish(ctx, hostname)
 		}

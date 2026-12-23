@@ -123,6 +123,16 @@ type API interface {
 		id uuid.UUID,
 		in SkipOriginLockInput,
 	) (OriginLockView, error)
+	Remove(
+		ctx context.Context,
+		who *permission.RequestContext,
+		id uuid.UUID,
+	) (RemovedView, error)
+	Restore(
+		ctx context.Context,
+		who *permission.RequestContext,
+		id uuid.UUID,
+	) (RemovedView, error)
 	OriginLockGuide(
 		ctx context.Context,
 		who *permission.RequestContext,

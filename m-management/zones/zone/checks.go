@@ -28,7 +28,7 @@ func (s *Service) VerifyDNS(
 	id uuid.UUID,
 ) (netcheck.ZoneDNSCheck, error) {
 	// 1. The zone, and a hostname to look up.
-	zone, err := s.store.zone(ctx, who, id)
+	zone, err := s.liveZone(ctx, who, id)
 	if err != nil {
 		return netcheck.ZoneDNSCheck{}, err
 	}
@@ -65,7 +65,7 @@ func (s *Service) TestOrigin(
 	id uuid.UUID,
 ) (map[string]any, error) {
 	// 1. The zone, and an origin to try.
-	zone, err := s.store.zone(ctx, who, id)
+	zone, err := s.liveZone(ctx, who, id)
 	if err != nil {
 		return nil, err
 	}
@@ -156,7 +156,7 @@ func (s *Service) SyncConfigState(
 	who *permission.RequestContext,
 	id uuid.UUID,
 ) (map[string]any, error) {
-	if _, err := s.store.zone(ctx, who, id); err != nil {
+	if _, err := s.liveZone(ctx, who, id); err != nil {
 		return nil, err
 	}
 	return s.reports.SyncConfigState(ctx, id, who)

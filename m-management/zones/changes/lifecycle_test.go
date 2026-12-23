@@ -164,3 +164,14 @@ func TestTheEmergencySwitchDoesNotMakeAZoneChangeStale(t *testing.T) {
 	_, err = f.Approve(t.Context(), f.approver, id, DecideInput{})
 	assert.NoError(t, err)
 }
+
+func TestNoChangeIsProposedForARemovedZone(t *testing.T) {
+	f := newFixture()
+	f.records.Store(model.Zones, f.zone, map[string]any{
+		"accountId": f.account.String(),
+		"status":    model.ZoneStatusRemoved,
+	})
+	_, err := f.propose(t, f.rename())
+	assert.Equal(t, 409, actiontest.Status(err))
+	assert.Empty(t, f.records.Log())
+}

@@ -63,6 +63,10 @@ func TestEveryActionCallsItsMethod(t *testing.T) {
 		SkipOriginLock(any1, any1, id, zone.SkipOriginLockInput{Note: "shared host"}).
 		Return(zone.OriginLockView{}, nil)
 	post(one+"skipOriginLock", webtest.Input("note", "shared host"))
+	api.EXPECT().Remove(any1, any1, id).Return(zone.RemovedView{}, nil)
+	post(one+"remove", nil)
+	api.EXPECT().Restore(any1, any1, id).Return(zone.RemovedView{}, nil)
+	post(one+"restore", nil)
 	api.EXPECT().OriginLockGuide(any1, any1).Return(netcheck.LockGuide{}, nil)
 	post(all+"originLockGuide", nil)
 	api.EXPECT().ExportData(any1, any1).Return(policy.ExportDocument{}, nil)

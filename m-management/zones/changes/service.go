@@ -223,9 +223,12 @@ func (s Service) propose(
 	if err != nil {
 		return Outcome{}, err
 	}
-	// 2. The zone exists and the caller may read it.
+	// 2. The zone exists, the caller may read it, and it is not removed.
 	if zoneID != uuid.Nil {
 		if err := s.loadRecord(ctx, a, model.Zones); err != nil {
+			return Outcome{}, err
+		}
+		if err := guard.RefuseRemoved(a.current); err != nil {
 			return Outcome{}, err
 		}
 	}

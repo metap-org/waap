@@ -65,6 +65,8 @@ const (
 	ActionEnableEnforcement  = "enableEnforcement"         // zones: enforce the zone and choose which rules block
 	ActionCDNPresets         = "cdnPresets"                // zones (entity scope): the CDN providers' headers and ranges (ADR-0054)
 	ActionClientIPCheck      = "clientIpCheck"             // zones: do events still carry the CDN's addresses?
+	ActionRemoveZone         = "remove"                    // zones: remove, freeing the hostname (ADR-0055)
+	ActionRestoreZone        = "restore"                   // zones: bring a removed zone back within 30 days
 	ActionRequestPlan        = "requestPlanChange"         // plan_change_requests (entity scope): an account asks for another plan
 	ActionMyPlanRequests     = "myPlanRequests"            // plan_change_requests (entity scope): the caller's own requests
 	ActionDecidePlan         = "decide"                    // plan_change_requests (record scope): approve or reject
@@ -101,6 +103,10 @@ const (
 	ErrChangeRequestNotReady     = "change_request_not_ready"
 	ErrSelfApproval              = "self_approval_refused"
 	ErrAlreadyClosed             = "already_closed"
+	// A removed zone is not changed, and its hostname may be taken by the time it is restored.
+	ErrZoneRemoved    = "zone_removed"
+	ErrHostnameTaken  = "hostname_taken"
+	ErrRestoreExpired = "restore_expired"
 )
 
 // List page sizes: the MaxLimit of an entity's list views. Most entities cap at DefaultMaxListLimit;

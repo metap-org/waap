@@ -4,6 +4,7 @@ package zone
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -123,7 +124,8 @@ func (s *Service) Update(
 	if err := s.guards.CheckChange(ctx, id, data, who); err != nil {
 		return action.Record{}, err
 	}
-	// 3. When it went to monitor is the server's to say; what it says about its CDN holds together.
+	// 3. A removed zone is not changed (ADR-0055). When it went to monitor is the server's to say;
+	// what it says about its CDN holds together.
 	if data, err = s.beforeChange(ctx, who, id, data); err != nil {
 		return action.Record{}, err
 	}
@@ -141,6 +143,11 @@ func (s *Service) Transition(
 	data action.Object,
 	reason *string,
 ) (action.Record, error) {
+	// Removing and restoring are their own actions: they do more than move the status.
+	if name == model.ZoneRemove || name == model.ZoneRestore {
+		return action.Record{}, action.BadRequest(fmt.Sprintf(
+			"Use the %s action: it is more than a status change.", name))
+	}
 	if err := s.guards.CheckChange(ctx, id, data, who); err != nil {
 		return action.Record{}, err
 	}
@@ -152,20 +159,20 @@ func (s *Service) Transition(
 }
 
 // beforeChange returns data with the zone's monitorSince set by the server (ADR-0053), after
-// checking the client IP settings it leaves the zone with (ADR-0054). The stored zone is read only
-// when data sets the protection mode or a client IP setting.
+// checking the client IP settings it leaves the zone with (ADR-0054). A removed zone is refused
+// (ADR-0055).
 func (s *Service) beforeChange(
 	ctx context.Context,
 	who *permission.RequestContext,
 	id uuid.UUID,
 	data action.Object,
 ) (action.Object, error) {
+	current, err := s.liveZone(ctx, who, id)
+	if err != nil {
+		return nil, err
+	}
 	var before action.Object
 	if guard.NamesMode(model.Zones, data) || namesClientIP(data) {
-		current, err := s.store.zone(ctx, who, id)
-		if err != nil {
-			return nil, err
-		}
 		before = current.Data
 	}
 	if err := s.checkClientIP(before, data); err != nil {

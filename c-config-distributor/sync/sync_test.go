@@ -95,6 +95,19 @@ func TestUnpublishableZoneIsTakenOffTheEdge(t *testing.T) {
 	}
 }
 
+func TestRemovedZoneIsTakenOffUnderTheHostnameItGaveUp(t *testing.T) {
+	src, sink := portsmock.NewConfigSource(t), portsmock.NewRuleSink(t)
+	removed := zone("removed", "z1.removed.invalid")
+	removed.Data["removedHostname"] = json.RawMessage(`"shop.example.com"`)
+	src.EXPECT().Zone(mock.Anything, "z1").Return(removed, nil)
+	sink.EXPECT().Unpublish(mock.Anything, "shop.example.com").Return(nil)
+
+	require.NoError(
+		t,
+		Zone(context.Background(), src, sink, "z1", "t1", strp("z1.removed.invalid"), nil),
+	)
+}
+
 func TestRenamedZoneUnpublishesTheOldHostnameBeforePublishingTheNewOne(t *testing.T) {
 	src, sink := portsmock.NewConfigSource(t), portsmock.NewRuleSink(t)
 	src.EXPECT().Zone(mock.Anything, "z1").Return(zone("active", "new.example.com"), nil)

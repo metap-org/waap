@@ -73,8 +73,20 @@ func ZoneEntity() metadata.EntityDefinition {
 			metadata.NewField(model.FieldOriginReachable, "Origin Reachable", metadata.KindBoolean),
 			// Free labels for finding zones (UC-34): a JSON array of short strings.
 			metadata.NewField(model.FieldTags, "Tags", metadata.KindJSON),
-			metadata.EnumField(model.FieldStatus, "Status", "pending", "active", "paused", "suspended").
+			metadata.EnumField(
+				model.FieldStatus,
+				"Status",
+				model.ZoneStatusPending,
+				model.ZoneStatusActive,
+				model.ZoneStatusPaused,
+				model.ZoneStatusSuspended,
+				model.ZoneStatusRemoved,
+			).
 				Index(),
+			// A removed zone (ADR-0055): when, and the hostname it gave up (its hostname is then
+			// <id>.removed.invalid, so another zone can take the name). Written by remove/restore only.
+			metadata.NewField(model.FieldRemovedAt, "Removed at", metadata.KindDatetime).Sort(),
+			metadata.NewField(model.FieldRemovedHostname, "Removed hostname", metadata.KindString),
 			metadata.EnumField(
 				model.FieldProtectionMode,
 				"Protection Mode",
@@ -245,6 +257,38 @@ func ZoneEntity() metadata.EntityDefinition {
 					To:     model.ZoneStatusSuspended,
 					Label:  "Suspend",
 				},
+				// Run by the remove and restore actions only (the zone service refuses them as
+				// plain transitions): they free and take back the hostname, cancel pending changes.
+				metadata.Transition(
+					model.ZoneRemove,
+					model.ZoneStatusPending,
+					model.ZoneStatusRemoved,
+					"Remove",
+				),
+				metadata.Transition(
+					model.ZoneRemove,
+					model.ZoneStatusActive,
+					model.ZoneStatusRemoved,
+					"Remove",
+				),
+				metadata.Transition(
+					model.ZoneRemove,
+					model.ZoneStatusPaused,
+					model.ZoneStatusRemoved,
+					"Remove",
+				),
+				metadata.Transition(
+					model.ZoneRemove,
+					model.ZoneStatusSuspended,
+					model.ZoneStatusRemoved,
+					"Remove",
+				),
+				metadata.Transition(
+					model.ZoneRestore,
+					model.ZoneStatusRemoved,
+					model.ZoneStatusPending,
+					"Restore",
+				),
 			},
 		},
 		// A role held only inside an account reaches the zones of that account.
@@ -255,6 +299,22 @@ func ZoneEntity() metadata.EntityDefinition {
 			RedactedFields: []string{model.FieldOriginKeyA, model.FieldOriginKeyB},
 		},
 		Actions: []metadata.EntityAction{
+			// Removing a zone (ADR-0055) needs the right to delete it; it is not under change
+			// control (as deleting was not), and it is audited.
+			{
+				Name:        model.ActionRemoveZone,
+				Label:       "Remove zone",
+				Description: "Stops protecting the zone and frees its hostname; restorable for 30 days.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "delete",
+			},
+			{
+				Name:        model.ActionRestoreZone,
+				Label:       "Restore zone",
+				Description: "Brings a removed zone back, pending activation, if its hostname is still free.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "update",
+			},
 			{
 				Name:        model.ActionCDNPresets,
 				Label:       "CDN presets",
