@@ -400,6 +400,47 @@ export const wafEn = {
             "A change request was drafted. Submit it from Changes for approval.",
           toastNothing: "Nothing to change: the zone is already like this.",
         },
+        tls: {
+          title: "TLS",
+          description:
+            "How the edge reaches your origin over HTTPS, the HSTS policy sent to browsers, and the redirect of plain HTTP to HTTPS.",
+          origin: { https: "Origin over HTTPS", http: "Origin over HTTP" },
+          hstsOn: "HSTS on",
+          redirectOn: "Always HTTPS",
+          modeLabel: "Origin certificate",
+          mode: {
+            strict: "Checked (recommended)",
+            noVerify: "Not checked (self-signed)",
+          },
+          noVerifyWarning:
+            "Traffic to the origin stays encrypted, but anyone on the network path to it can pose as the origin and read it. Use only for a self-signed certificate you cannot replace.",
+          note: "Why the certificate is not checked",
+          notePlaceholder:
+            "e.g. internal origin with a self-signed certificate",
+          httpOrigin:
+            "The origin is reached over HTTP, so there is no certificate to check. Set the origin protocol to HTTPS to encrypt this hop.",
+          hsts: "HSTS",
+          hstsHint:
+            "Browsers that see it use HTTPS only, for as long as it says: hard to undo. Sent on HTTPS requests only.",
+          maxAge: {
+            off: "Off",
+            "0": "Take back (max-age=0)",
+            "300": "5 minutes (test)",
+            "86400": "1 day",
+            "15552000": "6 months",
+            "31536000": "1 year",
+            "63072000": "2 years",
+          },
+          subdomains: "Include subdomains",
+          preload: "Preload",
+          preloadNeeds:
+            "Preload needs subdomains included and at least 1 year.",
+          redirect: "Always use HTTPS (redirect HTTP with 301)",
+          save: "Save",
+          toastSaved: "TLS settings saved",
+          scopeNote:
+            "TLS toward visitors (certificates, minimum version, ciphers) is handled in front of the edge and is not set here.",
+        },
         clientIp: {
           title: "Client IP source",
           description:
@@ -1137,11 +1178,11 @@ export const wafEn = {
         "Optional: checks the origin answers before anything depends on it.",
       originAdvanced: "Origin protocol, port and host header",
       originProtocol: "Protocol",
-      protocolDefault: "HTTPS (default)",
+      protocolDefault: "HTTP (default)",
       originPort: "Port",
       originHostHeader: "Host header",
       originAdvancedHint:
-        "Empty means HTTPS on its usual port with the zone's hostname as the host header.",
+        "Empty means HTTP on its usual port with the zone's hostname as the host header. Choose HTTPS when the origin serves it.",
       willBeStoredAs: "Will be saved as {{hostname}}",
       unresolved:
         "This name does not resolve yet. Check the spelling, or continue if you are adding the DNS record later.",
@@ -1740,6 +1781,45 @@ export const wafVi = {
           toastChangeRequest:
             "Đã soạn change request. Gửi duyệt ở trang Thay đổi.",
           toastNothing: "Không có gì để đổi: zone đã đúng như vậy.",
+        },
+        tls: {
+          title: "TLS",
+          description:
+            "Cách edge tới origin qua HTTPS, chính sách HSTS gửi cho trình duyệt, và chuyển hướng HTTP sang HTTPS.",
+          origin: { https: "Origin qua HTTPS", http: "Origin qua HTTP" },
+          hstsOn: "Đang bật HSTS",
+          redirectOn: "Luôn dùng HTTPS",
+          modeLabel: "Chứng chỉ origin",
+          mode: {
+            strict: "Có kiểm (nên dùng)",
+            noVerify: "Không kiểm (tự ký)",
+          },
+          noVerifyWarning:
+            "Đường tới origin vẫn mã hoá, nhưng ai đứng trên đường mạng đó cũng giả được origin và đọc được traffic. Chỉ dùng cho chứng chỉ tự ký không thay được.",
+          note: "Lý do không kiểm chứng chỉ",
+          notePlaceholder: "ví dụ: origin nội bộ dùng chứng chỉ tự ký",
+          httpOrigin:
+            "Origin được gọi bằng HTTP nên không có chứng chỉ để kiểm. Đặt giao thức origin là HTTPS để mã hoá chặng này.",
+          hsts: "HSTS",
+          hstsHint:
+            "Trình duyệt đã thấy sẽ chỉ dùng HTTPS trong thời gian ghi: khó gỡ. Chỉ gửi trên request HTTPS.",
+          maxAge: {
+            off: "Tắt",
+            "0": "Gỡ (max-age=0)",
+            "300": "5 phút (thử)",
+            "86400": "1 ngày",
+            "15552000": "6 tháng",
+            "31536000": "1 năm",
+            "63072000": "2 năm",
+          },
+          subdomains: "Gồm cả subdomain",
+          preload: "Preload",
+          preloadNeeds: "Preload cần gồm subdomain và ít nhất 1 năm.",
+          redirect: "Luôn dùng HTTPS (chuyển HTTP bằng 301)",
+          save: "Lưu",
+          toastSaved: "Đã lưu cài đặt TLS",
+          scopeNote:
+            "TLS phía khách truy cập (chứng chỉ, phiên bản tối thiểu, cipher) do lớp phía trước edge lo, không đặt ở đây.",
         },
         clientIp: {
           title: "Nguồn IP client",
@@ -2474,11 +2554,11 @@ export const wafVi = {
         "Không bắt buộc: kiểm tra origin có trả lời trước khi có gì phụ thuộc vào nó.",
       originAdvanced: "Giao thức, cổng và Host header của origin",
       originProtocol: "Giao thức",
-      protocolDefault: "HTTPS (mặc định)",
+      protocolDefault: "HTTP (mặc định)",
       originPort: "Cổng",
       originHostHeader: "Host header",
       originAdvancedHint:
-        "Để trống nghĩa là HTTPS ở cổng thường lệ, Host header là hostname của zone.",
+        "Để trống nghĩa là HTTP ở cổng thường lệ, Host header là hostname của zone. Chọn HTTPS khi origin phục vụ HTTPS.",
       willBeStoredAs: "Sẽ được lưu là {{hostname}}",
       unresolved:
         "Tên này chưa phân giải được. Kiểm tra chính tả, hoặc tiếp tục nếu bạn thêm bản ghi DNS sau.",

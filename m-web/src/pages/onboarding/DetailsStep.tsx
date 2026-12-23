@@ -212,7 +212,7 @@ export function DetailsStep({
                 <Input
                   id="origin-port"
                   inputMode="numeric"
-                  placeholder="443"
+                  placeholder={originProtocol === "https" ? "443" : "80"}
                   value={originPort}
                   onChange={(e) => setOriginPort(e.target.value)}
                 />
