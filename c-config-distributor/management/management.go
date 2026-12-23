@@ -147,6 +147,15 @@ var (
 		model.FieldCDNOnly,
 		// A removed zone's own hostname, to take its rule-set down (ADR-0055).
 		model.FieldRemovedHostname,
+		// How the origin is reached and the zone's HTTPS settings (ADR-0056).
+		model.FieldOriginProtocol,
+		model.FieldOriginPort,
+		model.FieldOriginHostHeader,
+		model.FieldOriginTLSMode,
+		model.FieldHSTSMaxAge,
+		model.FieldHSTSIncludeSubdomains,
+		model.FieldHSTSPreload,
+		model.FieldHTTPSRedirect,
 	}
 	ddosFields = []string{
 		model.FieldEnabled,

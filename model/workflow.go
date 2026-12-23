@@ -180,6 +180,27 @@ const (
 	ClientIPCDN    = "cdn"
 )
 
+// How the edge reaches an origin (waf.zones.originProtocol): http when nothing says otherwise
+// (ADR-0056).
+const (
+	OriginHTTP  = "http"
+	OriginHTTPS = "https"
+)
+
+// Whether the edge checks an https origin's certificate (waf.zones.originTlsMode, ADR-0056). Strict
+// is what an empty mode means; noVerify needs a reason (waf.zones.originTlsNote).
+const (
+	OriginTLSStrict   = "strict"
+	OriginTLSNoVerify = "noVerify"
+)
+
+// HSTS limits (RFC 6797, ADR-0056): a max-age of at most two years, and what browser preload lists
+// ask for (includeSubDomains and at least a year).
+const (
+	HSTSMaxAgeLimit      = 2 * 365 * 24 * 60 * 60
+	HSTSPreloadMinMaxAge = 365 * 24 * 60 * 60
+)
+
 // The CDN in front of a zone (waf.zones.cdnProvider). The ranges of each named one are the
 // operator's (CDNPreset); custom has only the ranges the customer declares.
 const (

@@ -562,6 +562,8 @@ func CompileZone(
 	return ruleset.CompiledZone{
 		UnderAttackUntil: underAttackUntil(zone, hostname, time.Now()),
 		OriginAuth:       originAuth(zone),
+		Origin:           Origin(zone),
+		HTTPS:            HTTPS(zone),
 
 		SchemaVersion:  ruleset.RulesetSchemaVersion,
 		ZoneID:         zone.ID,

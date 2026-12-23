@@ -155,6 +155,9 @@ var ZoneTrafficSettings = []string{
 	// Where the client's address comes from (ADR-0054): every IP rule, limit and list follows it.
 	model.FieldClientIPSource, model.FieldCDNProvider, model.FieldClientIPHeader,
 	model.FieldTrustedRanges, model.FieldCDNOnly,
+	// TLS settings (ADR-0056): whether the origin's certificate is checked, HSTS, the redirect.
+	model.FieldOriginTLSMode, model.FieldHSTSMaxAge, model.FieldHSTSIncludeSubdomains,
+	model.FieldHSTSPreload, model.FieldHTTPSRedirect,
 }
 
 // changedSettings lists the traffic settings data would set to something else than current has.

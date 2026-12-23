@@ -9,9 +9,7 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -24,11 +22,14 @@ import (
 // OriginSpec is how an origin is reached.
 type OriginSpec struct {
 	Address    string
-	Protocol   string // "http" or "https"; empty means https
+	Protocol   string // "http" or "https"; empty means http, unless the address names a scheme
 	Port       int    // 0 means the protocol's own
 	HostHeader string // empty means the address
 	// AuthKey, when set, is sent as the origin lock header, as the edge would.
 	AuthKey string
+	// NoVerify leaves an https origin's certificate unchecked, as the edge does for the zone's
+	// noVerify mode (ADR-0056).
+	NoVerify bool
 }
 
 // OriginSpecOf reads the origin settings off a zone's fields.
@@ -37,57 +38,24 @@ func OriginSpecOf(data action.Object) OriginSpec {
 	proto, _ := jx.AsString(data[model.FieldOriginProtocol])
 	port, _ := jx.AsFloat(data[model.FieldOriginPort])
 	host, _ := jx.AsString(data[model.FieldOriginHostHeader])
+	mode, _ := jx.AsString(data[model.FieldOriginTLSMode])
 	return OriginSpec{
 		Address:    addr,
 		Protocol:   proto,
 		Port:       int(port),
 		HostHeader: host,
+		NoVerify:   mode == model.OriginTLSNoVerify,
 	}
 }
 
-// originTarget works out the URL, and the host (for the Host header and TLS name) a spec reaches. A
-// scheme or path typed into the address is accepted and dropped, as people paste URLs there; the
-// protocol field, then a scheme typed in, then https, decide the scheme.
+// originTarget works out the URL, and the host (for the Host header and TLS name) a spec reaches,
+// the way the compiled rule-set does (model.ParseOrigin, ADR-0056).
 func originTarget(spec OriginSpec) (target, host string, err error) {
-	addr := strings.TrimSpace(spec.Address)
-	scheme := spec.Protocol
-	if i := strings.Index(addr, "://"); i >= 0 {
-		if scheme == "" {
-			scheme = strings.ToLower(addr[:i])
-		}
-		addr = addr[i+3:]
+	origin, err := model.ParseOrigin(spec.Address, spec.Protocol, spec.Port)
+	if err != nil {
+		return "", "", err
 	}
-	if i := strings.IndexAny(addr, "/?#"); i >= 0 {
-		addr = addr[:i]
-	}
-	if scheme == "" {
-		scheme = "https"
-	}
-	if scheme != "http" && scheme != "https" {
-		return "", "", fmt.Errorf("the origin protocol must be http or https")
-	}
-	if addr == "" {
-		return "", "", fmt.Errorf("enter the origin's address")
-	}
-	hostPart, portPart := addr, ""
-	if h, p, e := net.SplitHostPort(addr); e == nil {
-		hostPart, portPart = h, p
-	}
-	port := spec.Port
-	if port == 0 && portPart != "" {
-		port, _ = strconv.Atoi(portPart)
-	}
-	if port < 0 || port > 65535 {
-		return "", "", fmt.Errorf("the origin port must be between 1 and 65535")
-	}
-	hostPart = strings.Trim(hostPart, "[]")
-	netHost := hostPart
-	if port != 0 {
-		netHost = net.JoinHostPort(hostPart, strconv.Itoa(port))
-	} else if strings.Contains(hostPart, ":") {
-		netHost = "[" + hostPart + "]"
-	}
-	return scheme + "://" + netHost + "/", hostPart, nil
+	return origin.URL(), origin.Host, nil
 }
 
 // ProbeOrigin makes one request to the origin and reports whether it answered. It follows nothing and
@@ -117,7 +85,14 @@ func (c Config) ProbeOrigin(ctx context.Context, spec OriginSpec) map[string]any
 		req.Header.Set(model.HeaderOriginAuth, spec.AuthKey)
 	}
 	started := time.Now()
-	resp, err := c.outboundClient(probeTimeout, hostHeader).Do(req)
+	client := c.outboundClient(probeTimeout, hostHeader)
+	if spec.NoVerify {
+		// The zone chose to encrypt without checking (ADR-0056); the check does as the edge does.
+		if t, ok := client.Transport.(*http.Transport); ok && t.TLSClientConfig != nil {
+			t.TLSClientConfig.InsecureSkipVerify = true //nolint:gosec // the zone's recorded choice
+		}
+	}
+	resp, err := client.Do(req)
 	elapsed := time.Since(started).Milliseconds()
 	if err != nil {
 		return map[string]any{
