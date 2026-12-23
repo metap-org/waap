@@ -59,6 +59,8 @@ var (
 		"ddosPolicy":   true,
 		"firewallRule": true,
 		"underAttack":  true,
+		// A request that went around the zone's CDN, refused (ADR-0054).
+		"cdnOnly": true,
 	}
 	actionValues = map[string]bool{"logged": true, "challenged": true, "blocked": true}
 )
@@ -79,7 +81,10 @@ func (in Incoming) Validate(now time.Time) (Event, error) {
 		problems = append(problems, "zoneId is required (at most 128 characters)")
 	}
 	if !triggeredByValues[in.TriggeredBy] {
-		problems = append(problems, "triggeredBy must be ddosPolicy, firewallRule or underAttack")
+		problems = append(
+			problems,
+			"triggeredBy must be ddosPolicy, firewallRule, underAttack or cdnOnly",
+		)
 	}
 	if in.TriggeredByID == "" || len(in.TriggeredByID) > maxIDLen {
 		problems = append(problems, "triggeredById is required (at most 128 characters)")

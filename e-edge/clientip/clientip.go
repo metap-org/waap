@@ -67,11 +67,70 @@ func (r Resolver) Of(req *http.Request) net.IP {
 
 func (r Resolver) trusts(peer string) bool {
 	addr, err := netip.ParseAddr(peer)
-	if err != nil {
-		return false
+	return err == nil && contains(r.trusted, addr)
+}
+
+// Zone is a zone behind its own CDN (ADR-0054): the header the CDN writes the client's address in
+// and the CDN's ranges.
+type Zone struct {
+	Header  string
+	Trusted []netip.Prefix
+}
+
+// OfZone is the client's address for a request of zone (nil: a zone reached directly). First the
+// address that connected to this node is found as Of does; when it is one of the zone's CDN
+// ranges, the zone's header names the client: X-Forwarded-For read from the right past every
+// trusted address (this node's proxies and the CDN's), any other header only as one address. fromCDN
+// says the request came through the zone's CDN.
+func (r Resolver) OfZone(req *http.Request, zone *Zone) (ip net.IP, fromCDN bool) {
+	seen := r.Of(req)
+	if zone == nil {
+		return seen, false
 	}
-	for _, p := range r.trusted {
-		if p.Contains(addr.Unmap()) {
+	addr, ok := netip.AddrFromSlice(seen)
+	if !ok || !contains(zone.Trusted, addr) {
+		return seen, false
+	}
+	header := http.CanonicalHeaderKey(zone.Header)
+	if header == forwardedFor {
+		if ip := r.rightmostUntrusted(req, zone.Trusted); ip != nil {
+			return ip, true
+		}
+		return seen, true
+	}
+	values := req.Header.Values(header)
+	if len(values) == 1 {
+		if ip := net.ParseIP(strings.TrimSpace(values[0])); ip != nil {
+			return ip, true
+		}
+	}
+	return seen, true
+}
+
+// rightmostUntrusted walks X-Forwarded-For from the right and returns the first address neither
+// this node's proxies nor the zone's CDN is; nil when there is none or an entry is not an address.
+func (r Resolver) rightmostUntrusted(req *http.Request, cdn []netip.Prefix) net.IP {
+	var entries []string
+	for _, v := range req.Header.Values(forwardedFor) {
+		entries = append(entries, strings.Split(v, ",")...)
+	}
+	for i := len(entries) - 1; i >= 0; i-- {
+		addr, err := netip.ParseAddr(strings.TrimSpace(entries[i]))
+		if err != nil {
+			return nil
+		}
+		if contains(r.trusted, addr) || contains(cdn, addr) {
+			continue
+		}
+		return net.IP(addr.Unmap().AsSlice())
+	}
+	return nil
+}
+
+func contains(ranges []netip.Prefix, addr netip.Addr) bool {
+	addr = addr.Unmap()
+	for _, p := range ranges {
+		if p.Contains(addr) {
 			return true
 		}
 	}

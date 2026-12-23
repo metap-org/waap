@@ -157,6 +157,14 @@ func (c *RuleSetCache) refreshOnce(ctx context.Context) (int, error) {
 			}
 			continue
 		}
+		if err := zone.ClientIP.Prepare(); err != nil {
+			slog.Error("rule-set has a bad client IP source, keeping previous",
+				"hostname", hostname, standard.LogError, err)
+			if existing, ok := previous.zones[hostname]; ok {
+				zones[hostname] = existing
+			}
+			continue
+		}
 		fetched++
 		zones[hostname] = &zone
 	}

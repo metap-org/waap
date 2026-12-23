@@ -161,6 +161,8 @@ const (
 	TriggeredByDDoSPolicy   = "ddosPolicy"
 	TriggeredByFirewallRule = "firewallRule"
 	TriggeredByUnderAttack  = "underAttack"
+	// TriggeredByCDNOnly: a request that did not come through the zone's own CDN (ADR-0054).
+	TriggeredByCDNOnly = "cdnOnly"
 )
 
 // A zone's protection mode (waf.zones.protectionMode): monitor holds back every firewall rule of the

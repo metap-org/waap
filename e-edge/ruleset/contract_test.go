@@ -36,6 +36,11 @@ func TestContractZoneGoldenDecodesStrictly(t *testing.T) {
 	assert.Equal(t, SchemaVersion, z.SchemaVersion)
 	assert.True(t, z.UnderAttack(time.Now()))
 	assert.Equal(t, "c2VjcmV0LW9mLXRoZS16b25l", z.OriginAuth)
+	require.NotNil(t, z.ClientIP)
+	require.NoError(t, z.ClientIP.Prepare())
+	assert.Equal(t, "CF-Connecting-IP", z.ClientIP.Header)
+	assert.Len(t, z.ClientIP.Prefixes(), 2)
+	assert.True(t, z.ClientIP.CDNOnly)
 	assert.Equal(t, "shop.example.com", z.Hostname)
 	assert.True(t, z.Enforcing())
 

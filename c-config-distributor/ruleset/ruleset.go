@@ -26,7 +26,7 @@ import (
 
 // RulesetSchemaVersion is bumped whenever this file's shape changes incompatibly. The edge
 // refuses anything higher than the version it was built against.
-const RulesetSchemaVersion uint32 = 6
+const RulesetSchemaVersion uint32 = 7
 
 // ZoneKey is the Redis key holding one zone's compiled rule-set, keyed by hostname (what the
 // edge has in hand from the Host header — no lookup table needed on the hot path).
@@ -223,6 +223,15 @@ func ContentVersion(zone CompiledZone) int64 {
 	return int64(binary.BigEndian.Uint64(sum[:8]) & (1<<52 - 1))
 }
 
+// ClientIPSource is a zone behind its own CDN: the header the CDN writes the client's address in,
+// the CDN's ranges (the provider's merged with the customer's) and whether a request that did not
+// come through them is refused.
+type ClientIPSource struct {
+	Header  string   `json:"header"`
+	Trusted []string `json:"trusted"`
+	CDNOnly bool     `json:"cdnOnly,omitempty"`
+}
+
 type CompiledZone struct {
 	SchemaVersion uint32 `json:"schemaVersion"`
 	ZoneID        string `json:"zoneId"`
@@ -240,8 +249,11 @@ type CompiledZone struct {
 	UnderAttackUntil *time.Time `json:"underAttackUntil,omitempty"`
 	// OriginAuth: the zone's origin lock secret (ADR-0051). The edge sends it to the origin as
 	// X-Waf-Origin-Auth; empty means the zone has no lock. Schema 5.
-	OriginAuth string         `json:"originAuth,omitempty"`
-	Ddos       []CompiledDdos `json:"ddos"`
-	Rules      []CompiledRule `json:"rules"`
-	CompiledAt string         `json:"compiledAt"`
+	OriginAuth string `json:"originAuth,omitempty"`
+	// ClientIP: the zone sits behind the customer's own CDN (ADR-0054); nil when it is reached
+	// directly. Schema 7.
+	ClientIP   *ClientIPSource `json:"clientIp,omitempty"`
+	Ddos       []CompiledDdos  `json:"ddos"`
+	Rules      []CompiledRule  `json:"rules"`
+	CompiledAt string          `json:"compiledAt"`
 }

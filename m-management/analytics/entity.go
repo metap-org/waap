@@ -42,6 +42,7 @@ func SecurityEventEntity() metadata.EntityDefinition {
 				model.TriggeredByDDoSPolicy,
 				model.TriggeredByFirewallRule,
 				model.TriggeredByUnderAttack,
+				model.TriggeredByCDNOnly,
 			).
 				Require().
 				Index(),
