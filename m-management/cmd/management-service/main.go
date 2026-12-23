@@ -167,6 +167,10 @@ func options() app.Options {
 			}
 			alerts := alerting.NewService(state, alertingCfg)
 			scans := scanningCfg.Service(state)
+			removed := zone.NewService(zone.Deps{
+				Records: state.BaseRecords(),
+				Sink:    state.Sink(),
+			})
 			go sweep.Run(context.Background(), every, state.Router,
 				sweep.Task{
 					Name: "correlate incidents",
@@ -179,6 +183,13 @@ func options() app.Options {
 					Name: "evaluate alert policies",
 					Run: func(ctx context.Context, rc *permission.RequestContext) error {
 						_, err := alerts.Evaluate(ctx, rc)
+						return err
+					},
+				},
+				sweep.Task{
+					Name: "purge removed zones",
+					Run: func(ctx context.Context, rc *permission.RequestContext) error {
+						_, err := removed.PurgeRemoved(ctx, rc, time.Now().UTC())
 						return err
 					},
 				},

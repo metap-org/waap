@@ -10,12 +10,20 @@ const (
 	ZoneStatusActive    = "active"
 	ZoneStatusPaused    = "paused"
 	ZoneStatusSuspended = "suspended"
+	// ZoneStatusRemoved: removed by its account (ADR-0055); restorable for ZoneRestoreWindowDays.
+	ZoneStatusRemoved = "removed"
 
 	ZoneActivate = "activate"
 	ZonePause    = "pause"
 	ZoneResume   = "resume"
 	ZoneSuspend  = "suspend"
+	// ZoneRemove and ZoneRestore are run by the actions of the same name only.
+	ZoneRemove  = "remove"
+	ZoneRestore = "restore"
 )
+
+// ZoneRestoreWindowDays is how long a removed zone keeps its configuration and can be restored.
+const ZoneRestoreWindowDays = 30
 
 // waf.scan_jobs (StateField "status"). Not terminal: a job can run again.
 const (

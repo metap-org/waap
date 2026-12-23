@@ -123,3 +123,15 @@ func TestAListSettingSentBackUnchangedIsNotAChange(t *testing.T) {
 	f.records.Stored[f.zone].Data[model.FieldTrustedRanges] = []byte(`{`)
 	assert.Equal(t, 409, check(`[]`), "stored value not JSON: changed")
 }
+
+// A removed zone takes no change, whichever way it would come (ADR-0055).
+func TestARemovedZoneTakesNoChange(t *testing.T) {
+	f := newFixture()
+	f.records.Store(model.Zones, f.zone, map[string]any{"status": model.ZoneStatusRemoved})
+	_, err := guard.ChangeControl(t.Context(), f.records, f.zone, f.who)
+	assert.Equal(t, 409, actiontest.Status(err))
+
+	removed := model.ZoneStatusRemoved
+	assert.Error(t, guard.RefuseRemoved(action.Record{Status: &removed}), "the framework column")
+	assert.NoError(t, guard.RefuseRemoved(action.Record{}))
+}

@@ -34,7 +34,8 @@ func IsPublishing(ctx context.Context) bool { v, _ := ctx.Value(publishingKey{})
 // ChangeControl is how a change reaches the zone: its account's setting. uuid.Nil asks about the
 // global records, which reach every zone: the strictest setting of any open account. It is off
 // when the zone has no account or does not exist (the write is then refused for its own reason). The zone and account are
-// read as admin: the answer must not depend on what the caller may see.
+// read as admin: the answer must not depend on what the caller may see. A removed zone takes no
+// change at all (ADR-0055): asking about one is refused with RemovedZone.
 func ChangeControl(
 	ctx context.Context,
 	backend action.Backend,
@@ -49,6 +50,9 @@ func ChangeControl(
 	if err != nil {
 		return offWhenMissing(err)
 	}
+	if err := RefuseRemoved(zone.Record); err != nil {
+		return "", err
+	}
 	raw, _ := jx.AsString(zone.Record.Data[model.FieldAccountID])
 	accountID, err := uuid.Parse(raw)
 	if err != nil {
@@ -62,6 +66,25 @@ func ChangeControl(
 		return mode, nil
 	}
 	return model.ChangeControlOff, nil
+}
+
+// RefuseRemoved refuses a change to a removed zone or to its policy (ADR-0055): it is restored first.
+func RefuseRemoved(zone action.Record) error {
+	if StatusOf(zone) == model.ZoneStatusRemoved {
+		return action.Conflict(model.ErrZoneRemoved, "This zone is removed: restore it first.")
+	}
+	return nil
+}
+
+// StatusOf is a record's workflow state: its status field, else the framework column.
+func StatusOf(r action.Record) string {
+	if s, _ := jx.AsString(r.Data[model.FieldStatus]); s != "" {
+		return s
+	}
+	if r.Status != nil {
+		return *r.Status
+	}
+	return ""
 }
 
 // strictness orders the settings, so the strictest of several accounts can be taken.

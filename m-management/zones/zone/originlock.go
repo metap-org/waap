@@ -39,7 +39,7 @@ func (s *Service) CheckOriginLock(
 	id uuid.UUID,
 ) (OriginLockView, error) {
 	// 1. The zone, its origin and the key the edge sends.
-	zone, err := s.store.zone(ctx, who, id)
+	zone, err := s.liveZone(ctx, who, id)
 	if err != nil {
 		return OriginLockView{}, err
 	}
@@ -113,7 +113,7 @@ func (s *Service) SkipOriginLock(
 		return OriginLockView{}, action.Invalid("note",
 			"Say why the origin stays open (at most 500 characters).")
 	}
-	zone, err := s.store.zone(ctx, who, id)
+	zone, err := s.liveZone(ctx, who, id)
 	if err != nil {
 		return OriginLockView{}, err
 	}

@@ -65,7 +65,7 @@ management (zone, DDoS policy or firewall rule changed in the portal)
   -> edge reads Redis directly (many edge nodes share one key)
 ```
 
-**Declared actions** (each routed in its domain's `routes.go`, same URL `POST /api/{entity}[/{id}]/actions/{action}`): `verifyDns`/`testOrigin`/`syncConfigState` (waf.zones), `verifyDns`
+**Declared actions** (each routed in its domain's `routes.go`, same URL `POST /api/{entity}[/{id}]/actions/{action}`): `verifyDns`/`testOrigin`/`syncConfigState`/`remove`/`restore` (waf.zones), `verifyDns`
 (waf.domains), `run` (waf.scan_jobs), `test`/`evaluate` (waf.alert_policies), `correlate` (waf.incidents), `enableUnderAttack`/
 `disableUnderAttack`, change-request actions. Each declares `Requires`, `Roles` or `AnyMember`.
 
@@ -176,6 +176,10 @@ Zone), Developer (owns ScanFinding remediation only, no DdosPolicy/FirewallRule 
   is written only by `enableUnderAttack`/`disableUnderAttack` (emergency channel: no change request). The edge gate
   runs after IP access lists and never replaces rule evaluation. A `challenge` hands out a clearance only for a
   solved proof of work. Rule-set schema is 7 (`originAuth` ADR-0051, a rule's `logOnly` ADR-0053, a zone's `clientIp` ADR-0054): deploy the edge before the control plane.
+- **Removing a zone** (2026-12-23, ADR-0055, `docs/delivery/management/11-go-zone.md`): `remove`/`restore` are actions,
+  never plain transitions. A removed zone holds `<id>.removed.invalid` as its hostname (the real one in `removedHostname`),
+  takes no write (`guard.RefuseRemoved`, also through `guard.ChangeControl`), is not counted in the plan, and is purged
+  with its policy 30 days later by the sweep.
 - **What a client may not write** (`zones/guard/ownership.go`): `hasConfig` and the ownership proof.
   Apex grouping uses the Public Suffix List (`zones/rules/apexdomain.go`); the HTTP-file proof is
   read from the apex only. `e-edge` believes `CLIENT_IP_HEADER` only from `TRUSTED_PROXIES`.

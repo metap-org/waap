@@ -205,6 +205,15 @@ func (q Quota) checkQuota(
 	if err != nil {
 		return err
 	}
+	if entity == model.Zones {
+		// A removed zone holds no place in the plan (ADR-0055); restoring it takes one again.
+		removed, err := jx.Count(ctx, q.Records, entity,
+			append(filters, [2]string{model.FieldStatus, model.ZoneStatusRemoved}), rc)
+		if err != nil {
+			return err
+		}
+		used -= removed
+	}
 	if used >= int64(limit) {
 		return action.Conflict(
 			model.ErrPlanLimitReached,

@@ -114,7 +114,7 @@ func (s *Service) zoneToSwitch(
 	who *permission.RequestContext,
 	id uuid.UUID,
 ) (action.Record, error) {
-	zone, err := s.store.zone(ctx, who, id)
+	zone, err := s.liveZone(ctx, who, id)
 	if err != nil {
 		return action.Record{}, err
 	}

@@ -132,3 +132,30 @@ func TestQuotaLocksInProcessByDefault(t *testing.T) {
 	assert.NoError(t, err)
 	assert.True(t, ran)
 }
+
+func TestARemovedZoneHoldsNoPlaceInThePlan(t *testing.T) {
+	f := newFixture()
+	inAccount := map[string]any{"accountId": f.account.String()}
+	f.records.Store(model.Zones, uuid.New(), map[string]any{
+		"accountId": f.account.String(),
+		"status":    model.ZoneStatusRemoved,
+	})
+	assert.Equal(t, 200, f.quota(t, limits(2), model.Zones, inAccount))
+	assert.Equal(t, 409, f.quota(t, limits(1), model.Zones, inAccount))
+}
+
+func TestQuotaFailsWhenRemovedZonesCannotBeCounted(t *testing.T) {
+	f := newFixture()
+	lists := 0
+	f.records.FailRead = func(op, entity string) error {
+		if op == "list" && entity == model.Zones {
+			if lists++; lists == 2 {
+				return actiontest.ErrDown
+			}
+		}
+		return nil
+	}
+	assert.Equal(t, 500, f.quota(t, limits(1), model.Zones, map[string]any{
+		"accountId": f.account.String(),
+	}))
+}

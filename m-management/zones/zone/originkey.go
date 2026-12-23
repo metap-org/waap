@@ -41,7 +41,7 @@ func (s *Service) NewOriginKey(
 	id uuid.UUID,
 ) (OriginKeyView, error) {
 	// 1. The zone, and which slot is free.
-	zone, err := s.store.zone(ctx, who, id)
+	zone, err := s.liveZone(ctx, who, id)
 	if err != nil {
 		return OriginKeyView{}, err
 	}

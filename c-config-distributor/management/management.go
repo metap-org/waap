@@ -145,6 +145,8 @@ var (
 		model.FieldClientIPHeader,
 		model.FieldTrustedRanges,
 		model.FieldCDNOnly,
+		// A removed zone's own hostname, to take its rule-set down (ADR-0055).
+		model.FieldRemovedHostname,
 	}
 	ddosFields = []string{
 		model.FieldEnabled,

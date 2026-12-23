@@ -61,7 +61,7 @@ sau 30 ngày: sweep xoá mềm zone và rule, DDoS policy, IP list của nó
 - **Management:** gỡ từ từng trạng thái; hostname được giải phóng (zone mới cùng hostname tạo được); domain về `unverified` chỉ khi
   là zone cuối; change request đang chờ bị huỷ; zone đã gỡ không sửa được và rule của nó không ghi được; khôi phục trong và sau 30
   ngày, khi hostname đã bị dùng; hạn mức không đếm zone đã gỡ; sweep dọn đúng zone quá hạn; integration trên Postgres.
-- **Control:** zone `removed` không xuất bản (đã đúng; thêm test).
+- **Control:** zone `removed` không xuất bản và rule-set dưới hostname cũ bị gỡ.
 - **Portal:** typecheck, lint; chủ dự án kiểm trên trình duyệt.
 
 ## 7. Kế hoạch PR
@@ -72,7 +72,27 @@ sau 30 ngày: sweep xoá mềm zone và rule, DDoS policy, IP list của nó
 
 ## 8. Tiến độ
 
-Chưa làm.
+**PR 1 (management) xong.**
+
+- `model`: trạng thái `removed`, transition `remove`/`restore`, trường `removedAt`/`removedHostname`, mã lỗi `zone_removed`,
+  `hostname_taken`, `restore_expired`. Migration `0012_zone_removal` (hai cột và index trên `removedAt`).
+- `zones/zone/remove.go`: action `remove` (`Requires: delete`) và `restore` (`Requires: update`), route trong `zone.Mount`.
+  `remove` chạy trong một `Step`: chuyển trạng thái, đổi hostname, huỷ change request `draft`/`pendingReview` và trả domain về
+  `unverified` với token mới khi là zone cuối của apex (hai việc sau làm dưới danh nghĩa hệ thống, `versions.AsAdmin`).
+  `restore` kiểm hạn 30 ngày, hostname còn trống, rồi đi qua hạn mức gói như tạo zone mới.
+- Chặn (D10) ở một chỗ, `guard.RefuseRemoved`: cập nhật và transition của zone (`Service.beforeChange`), mọi action ghi lên zone
+  (`liveZone`: `verifyDns`, `testOrigin`, `syncConfigState`, khoá origin, Under Attack), mọi ghi rule/DDoS policy/IP list và
+  rollback (`guard.ChangeControl` từ chối zone đã gỡ), đề xuất change request (`changes.Propose`). Gọi transition `remove`/`restore`
+  trực tiếp trả 400. Hành động chỉ đọc (`validatePolicy`) vẫn chạy.
+- Hạn mức (D8): `guard.Quota` trừ số zone `removed` của account.
+- Sweep (D7): tác vụ "purge removed zones" trong `sweep` của `management-service` (`Service.PurgeRemoved`), mỗi lượt xoá mềm tối đa
+  50 zone quá hạn cũ nhất cùng rule, DDoS policy, IP list của chúng trong một transaction, ghi audit `zone.purged`.
+- Control: `sync.Zone` gỡ rule-set dưới `removedHostname` khi zone không được xuất bản (`management` đọc thêm trường này); resync vẫn
+  dọn rule-set mồ côi nếu sự kiện bị lỡ.
+- Test: unit (gỡ, khôi phục, từ chối, hạn mức, sweep, lỗi ở từng bước) và integration Postgres
+  (`TestRemovingAndRestoringAZone`).
+
+**PR 2 (portal):** chưa làm.
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 
