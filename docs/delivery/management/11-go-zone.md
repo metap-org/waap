@@ -92,7 +92,14 @@ sau 30 ngày: sweep xoá mềm zone và rule, DDoS policy, IP list của nó
 - Test: unit (gỡ, khôi phục, từ chối, hạn mức, sweep, lỗi ở từng bước) và integration Postgres
   (`TestRemovingAndRestoringAZone`).
 
-**PR 2 (portal):** chưa làm.
+**PR 2 (portal) xong** (chủ dự án kiểm trên trình duyệt):
+
+- `components/ZoneRemoval.tsx`: nút "Gỡ zone" trên trang zone, hỏi xác nhận và cảnh báo khi DNS còn trỏ về edge
+  (`dnsRoutingStatus` là `routed`), xong quay về danh sách; zone đã gỡ hiện banner với số ngày còn khôi phục được và nút
+  "Khôi phục" (hết hạn thì chỉ báo sắp bị xoá).
+- Trang zone đã gỡ lấy tiêu đề từ `removedHostname`, không hiện nút chuyển trạng thái; `remove`/`restore` không bao giờ hiện như
+  transition thường (cả trong hộp "Visualize workflow").
+- Danh sách zone: zone đã gỡ hiện hostname thật kèm nhãn "Đã gỡ · còn N ngày"; lọc theo trạng thái `removed` để chỉ xem chúng.
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 

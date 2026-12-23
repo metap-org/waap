@@ -9,7 +9,13 @@ import { Link } from "react-router-dom";
 import { Badge, Button } from "@metap/ui";
 import { GeneratedList } from "@metap/platform-ui";
 import { useTranslation } from "react-i18next";
-import { ENTITIES, onboardingDone } from "../api/waf";
+import {
+  ENTITIES,
+  onboardingDone,
+  restoreDaysLeft,
+  zoneHostname,
+  type ZoneData,
+} from "../api/waf";
 
 export function ZonesPage() {
   const { t } = useTranslation();
@@ -27,7 +33,14 @@ export function ZonesPage() {
       cellRenderers={{
         hostname: (zone) => (
           <span>
-            {String(zone.data.hostname ?? "")}
+            {zoneHostname(zone.data as ZoneData)}
+            {zone.data.status === "removed" ? (
+              <Badge variant="outline" className="ml-2">
+                {t("waf.zoneDetail.removal.daysLeft", {
+                  count: restoreDaysLeft(zone.data.removedAt as string | null),
+                })}
+              </Badge>
+            ) : null}
             {Array.isArray(zone.data.tags)
               ? (zone.data.tags as string[]).map((tag) => (
                   <Badge key={tag} variant="secondary" className="ml-2">

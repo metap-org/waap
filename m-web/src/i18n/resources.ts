@@ -199,6 +199,27 @@ export const wafEn = {
     },
     zoneDetail: {
       backToZones: "← Zones",
+      removal: {
+        remove: "Remove zone",
+        confirmTitle: "Remove {{hostname}}?",
+        confirmBody:
+          "Protection stops at once and the hostname is freed. Pending change requests are cancelled. You can restore the zone for 30 days; after that it is deleted with its rules, DDoS policies and IP lists. Scans, incidents and the audit trail are kept.",
+        dnsWarning:
+          "DNS for {{hostname}} still points at the edge: its visitors will get an error until you point it elsewhere.",
+        removed: "Zone removed",
+        restore: "Restore",
+        restoreBody:
+          "{{hostname}} comes back as pending: check DNS and activate it again. It counts against your plan.",
+        restored: "Zone restored",
+        bannerRestorable_one:
+          "This zone is removed. {{hostname}} can be restored for 1 more day.",
+        bannerRestorable_other:
+          "This zone is removed. {{hostname}} can be restored for {{count}} more days.",
+        bannerExpired:
+          "This zone is removed and can no longer be restored; it will be deleted shortly.",
+        daysLeft_one: "Removed · 1 day left",
+        daysLeft_other: "Removed · {{count}} days left",
+      },
       defaultTitle: "Zone",
       notFound: "Zone not found.",
       originConfig: "Origin {{origin}} · config v{{version}}",
@@ -1520,6 +1541,27 @@ export const wafVi = {
     },
     zoneDetail: {
       backToZones: "← Zone",
+      removal: {
+        remove: "Gỡ zone",
+        confirmTitle: "Gỡ {{hostname}}?",
+        confirmBody:
+          "Zone ngừng được bảo vệ ngay và hostname được giải phóng. Change request đang chờ bị huỷ. Bạn có thể khôi phục trong 30 ngày; sau đó zone bị xoá cùng rule, DDoS policy và IP list. Scan, incident và nhật ký được giữ lại.",
+        dnsWarning:
+          "DNS của {{hostname}} vẫn trỏ về edge: khách truy cập sẽ gặp lỗi cho đến khi bạn trỏ DNS đi nơi khác.",
+        removed: "Đã gỡ zone",
+        restore: "Khôi phục",
+        restoreBody:
+          "{{hostname}} quay lại ở trạng thái chờ: kiểm tra DNS và kích hoạt lại. Zone được tính vào hạn mức gói.",
+        restored: "Đã khôi phục zone",
+        bannerRestorable_one:
+          "Zone này đã gỡ. {{hostname}} còn khôi phục được trong 1 ngày.",
+        bannerRestorable_other:
+          "Zone này đã gỡ. {{hostname}} còn khôi phục được trong {{count}} ngày.",
+        bannerExpired:
+          "Zone này đã gỡ và không còn khôi phục được; zone sẽ sớm bị xoá.",
+        daysLeft_one: "Đã gỡ · còn 1 ngày",
+        daysLeft_other: "Đã gỡ · còn {{count}} ngày",
+      },
       defaultTitle: "Zone",
       notFound: "Không tìm thấy zone.",
       originConfig: "Origin {{origin}} · config v{{version}}",
