@@ -97,6 +97,9 @@ export type ZoneData = {
   clientIpHeader?: string | null;
   trustedRanges?: string[] | null;
   cdnOnly?: boolean | null;
+  /** A removed zone (ADR-0055): when, and the hostname it gave up (its own is then a placeholder). */
+  removedAt?: string | null;
+  removedHostname?: string | null;
 };
 
 export type ClientIPSource = "direct" | "cdn";
@@ -206,6 +209,44 @@ export function disableUnderAttack(zoneId: string) {
     "disableUnderAttack",
     { id: zoneId },
   );
+}
+
+/** What remove and restore answer (UC-33). */
+export type RemovedView = {
+  status: string;
+  hostname: string;
+  removedAt?: string;
+  restoreUntil?: string;
+  cancelledChanges?: number;
+  domainReleased?: boolean;
+};
+
+/** How long a removed zone can be restored (ADR-0055). */
+export const RESTORE_WINDOW_DAYS = 30;
+
+/** Days left to restore a zone removed at `removedAt`; 0 once the window has passed. */
+export function restoreDaysLeft(removedAt: string | null | undefined): number {
+  if (!removedAt) return 0;
+  const end =
+    new Date(removedAt).getTime() + RESTORE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  return Math.max(0, Math.ceil((end - Date.now()) / (24 * 60 * 60 * 1000)));
+}
+
+/** The hostname a person knows the zone by: a removed zone's own is a placeholder. */
+export function zoneHostname(data: ZoneData): string {
+  return (
+    (data.status === "removed" ? data.removedHostname : data.hostname) ?? ""
+  );
+}
+
+/** UC-33: the zone stops being protected and gives up its hostname; restorable for 30 days. */
+export function removeZone(zoneId: string) {
+  return act<RemovedView>(ENTITIES.zones, "remove", { id: zoneId });
+}
+
+/** Brings a removed zone back as pending, if its hostname is still free. */
+export function restoreZone(zoneId: string) {
+  return act<RemovedView>(ENTITIES.zones, "restore", { id: zoneId });
 }
 
 /** Routing-only now — see `DomainVerifyResult`/`verifyDomainDns` for ownership, moved to `Domain`

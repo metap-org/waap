@@ -40,8 +40,10 @@ import {
   useInvalidateWaf,
   useRecord,
   verifyDomainDns,
+  zoneHostname,
   type ZoneData,
 } from "../api/waf";
+import { RemovedZoneBanner, RemoveZoneButton } from "../components/ZoneRemoval";
 import { StatusBadge } from "../components/primitives";
 import { ZoneOverviewTab } from "./zone/ZoneOverviewTab";
 import { ZoneDdosTab } from "./zone/ZoneDdosTab";
@@ -63,6 +65,9 @@ const TRANSITIONS: Record<string, { action: string }[]> = {
   paused: [{ action: "resume" }, { action: "suspend" }],
   suspended: [{ action: "activate" }],
 };
+
+/** Removing and restoring are actions of their own (ZoneRemoval), never a plain transition. */
+const OWN_ACTIONS = new Set(["remove", "restore"]);
 
 const ZONE_ACTION_TOAST_KEY: Record<string, string> = {
   activate: "waf.zoneDetail.toastActivate",
@@ -106,8 +111,11 @@ export function ZoneDetailPage() {
   const record = zone.data;
   const status = record.data.status ?? record.status ?? "pending";
   const workflow = entity.data?.workflow;
+  const removed = status === "removed";
   const availableTransitions = workflow
-    ? workflow.transitions.filter((t) => t.from === status)
+    ? workflow.transitions.filter(
+        (t) => t.from === status && !OWN_ACTIONS.has(t.action),
+      )
     : [];
   // What the server says about each transition of this record (permission + guard), so a blocked
   // action is disabled with its reason before anyone clicks it; an action the server doesn't list
@@ -183,7 +191,7 @@ export function ZoneDetailPage() {
         </Link>
       </div>
       <PageHeader
-        title={record.data.hostname ?? t("waf.zoneDetail.defaultTitle")}
+        title={zoneHostname(record.data) || t("waf.zoneDetail.defaultTitle")}
         description={t("waf.zoneDetail.originConfig", {
           origin: record.data.originAddress ?? "—",
           version: record.data.configVersion ?? 0,
@@ -192,7 +200,7 @@ export function ZoneDetailPage() {
           <>
             <StatusBadge value={status} />
             <StatusBadge value={record.data.protectionMode} />
-            {record.data.verificationStatus !== "verified" ? (
+            {!removed && record.data.verificationStatus !== "verified" ? (
               <Button
                 size="sm"
                 variant="outline"
@@ -235,6 +243,7 @@ export function ZoneDetailPage() {
                 <span key={transition.action}>{button}</span>
               );
             })}
+            {removed ? null : <RemoveZoneButton zone={record} />}
             {workflow ? (
               <WorkflowVisualizeDialog
                 label={t("workflow.visualize")}
@@ -250,6 +259,8 @@ export function ZoneDetailPage() {
           </>
         }
       />
+
+      {removed ? <RemovedZoneBanner zone={record} /> : null}
 
       {/* Why an action is blocked, said once where it is seen (the button's tooltip repeats it). */}
       {blockedReasons.length > 0 ? (
@@ -301,35 +312,39 @@ export function ZoneDetailPage() {
             </TabsTrigger>
           ) : null}
         </TabsList>
-        <TabsContent value="overview">
-          <ZoneOverviewTab zone={record} />
-        </TabsContent>
-        <TabsContent value="ddos">
-          <ZoneDdosTab zoneId={record.id} />
-        </TabsContent>
-        <TabsContent value="rules">
-          <ZoneRulesTab zoneId={record.id} />
-        </TabsContent>
-        <TabsContent value="accessLists">
-          <ZoneAccessListTab zoneId={record.id} />
-        </TabsContent>
-        <TabsContent value="scans">
-          <ZoneScansTab zoneId={record.id} />
-        </TabsContent>
-        <TabsContent value="events">
-          <ZoneEventsTab zoneId={record.id} />
-        </TabsContent>
-        <TabsContent value="changes">
-          <ChangeRequestList zoneId={record.id} />
-        </TabsContent>
-        <TabsContent value="versions">
-          <ZoneVersionsTab zoneId={record.id} />
-        </TabsContent>
-        {entity.data?.audit?.enabled ? (
-          <TabsContent value="audit">
-            <ZoneAuditTab zoneId={record.id} />
+        {/* A removed zone is read only until restored (the server refuses every write): every
+            button and field in its tabs is disabled; the tabs themselves still switch. */}
+        <fieldset disabled={removed} className="contents">
+          <TabsContent value="overview">
+            <ZoneOverviewTab zone={record} />
           </TabsContent>
-        ) : null}
+          <TabsContent value="ddos">
+            <ZoneDdosTab zoneId={record.id} />
+          </TabsContent>
+          <TabsContent value="rules">
+            <ZoneRulesTab zoneId={record.id} />
+          </TabsContent>
+          <TabsContent value="accessLists">
+            <ZoneAccessListTab zoneId={record.id} />
+          </TabsContent>
+          <TabsContent value="scans">
+            <ZoneScansTab zoneId={record.id} />
+          </TabsContent>
+          <TabsContent value="events">
+            <ZoneEventsTab zoneId={record.id} />
+          </TabsContent>
+          <TabsContent value="changes">
+            <ChangeRequestList zoneId={record.id} />
+          </TabsContent>
+          <TabsContent value="versions">
+            <ZoneVersionsTab zoneId={record.id} />
+          </TabsContent>
+          {entity.data?.audit?.enabled ? (
+            <TabsContent value="audit">
+              <ZoneAuditTab zoneId={record.id} />
+            </TabsContent>
+          ) : null}
+        </fieldset>
       </Tabs>
     </div>
   );
