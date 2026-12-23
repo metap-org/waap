@@ -33,3 +33,7 @@ public_app_url: http://localhost:8081
 # edge:
 #   egress_addresses: [198.51.100.0/24]
 #   egress_changed_at: "2026-12-17"
+
+# The CDN providers a zone can sit behind (ADR-0054): headers and ranges, the operator's. Fill the
+# ranges in that file before a customer names a provider.
+cdn_presets_file: /etc/waap/cdn-presets.yaml

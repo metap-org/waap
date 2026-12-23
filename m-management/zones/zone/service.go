@@ -27,6 +27,8 @@ type Deps struct {
 	Net     Network
 	Reports Reports
 	Presets Presets
+	// CDN are the operator's CDN presets (ADR-0054); nil: none, a zone behind a CDN declares its own.
+	CDN model.CDNPresetLookup
 }
 
 // Service is how a person's change to a zone is written: the HTTP handlers call it, and so do the
@@ -41,6 +43,7 @@ type Service struct {
 	net     Network
 	reports Reports
 	presets Presets
+	cdn     model.CDNPresetLookup
 }
 
 func NewService(d Deps) *Service {
@@ -52,6 +55,7 @@ func NewService(d Deps) *Service {
 		net:     d.Net,
 		reports: d.Reports,
 		presets: d.Presets,
+		cdn:     d.CDN,
 	}
 }
 
@@ -77,6 +81,10 @@ func (s *Service) Create(
 		}
 		// 3. A new zone starts unproved, whatever the client claims.
 		if data, err = guard.RefuseOwnershipClaims(model.Zones, data); err != nil {
+			return err
+		}
+		// 4. What it says about a CDN in front of it holds together (ADR-0054).
+		if err = s.checkClientIP(nil, data); err != nil {
 			return err
 		}
 		if named {
@@ -115,8 +123,8 @@ func (s *Service) Update(
 	if err := s.guards.CheckChange(ctx, id, data, who); err != nil {
 		return action.Record{}, err
 	}
-	// 3. When it went to monitor is the server's to say.
-	if data, err = s.stampMonitorSince(ctx, who, id, data); err != nil {
+	// 3. When it went to monitor is the server's to say; what it says about its CDN holds together.
+	if data, err = s.beforeChange(ctx, who, id, data); err != nil {
 		return action.Record{}, err
 	}
 	return s.store.save(ctx, who, id, version, data, reason)
@@ -136,28 +144,32 @@ func (s *Service) Transition(
 	if err := s.guards.CheckChange(ctx, id, data, who); err != nil {
 		return action.Record{}, err
 	}
-	data, err := s.stampMonitorSince(ctx, who, id, data)
+	data, err := s.beforeChange(ctx, who, id, data)
 	if err != nil {
 		return action.Record{}, err
 	}
 	return s.store.move(ctx, who, id, name, version, data, reason)
 }
 
-// stampMonitorSince returns data with the zone's monitorSince set by the server (ADR-0053). The
-// stored zone is read only when data sets the protection mode.
-func (s *Service) stampMonitorSince(
+// beforeChange returns data with the zone's monitorSince set by the server (ADR-0053), after
+// checking the client IP settings it leaves the zone with (ADR-0054). The stored zone is read only
+// when data sets the protection mode or a client IP setting.
+func (s *Service) beforeChange(
 	ctx context.Context,
 	who *permission.RequestContext,
 	id uuid.UUID,
 	data action.Object,
 ) (action.Object, error) {
 	var before action.Object
-	if guard.NamesMode(model.Zones, data) {
+	if guard.NamesMode(model.Zones, data) || namesClientIP(data) {
 		current, err := s.store.zone(ctx, who, id)
 		if err != nil {
 			return nil, err
 		}
 		before = current.Data
+	}
+	if err := s.checkClientIP(before, data); err != nil {
+		return nil, err
 	}
 	return guard.StampMonitorSince(before, data, time.Now()), nil
 }

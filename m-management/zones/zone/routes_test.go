@@ -80,13 +80,14 @@ func TestEveryActionCallsItsMethod(t *testing.T) {
 // Routes, as main calls it, serves every declared action of the entity.
 func TestEveryDeclaredActionIsRouted(t *testing.T) {
 	app := webtest.New(t, entities.ZoneEntity())
-	app.Mount(zone.Routes(netcheck.Config{},
+	app.Mount(zone.Routes(netcheck.Config{}, nil,
 		func(*web.State) model.PlanLookup { return nil },
 		func(*web.State) *guard.Backend { return nil }))
 	elsewhere := map[string]bool{
 		model.ActionCreateChange:      true, // package changes
 		model.ActionReadiness:         true, // package enforcement
 		model.ActionEnableEnforcement: true,
+		model.ActionCDNPresets:        true, // package cdn
 	}
 	for _, a := range entities.ZoneEntity().Actions {
 		if !elsewhere[a.Name] {

@@ -1,0 +1,28 @@
+# The CDN providers a zone can sit behind (ADR-0054, docs/delivery/management/10-nguon-ip-client.md):
+# the header each writes the client's address in, and the ranges it connects from. Management reads
+# this file at start (cdn_presets_file, CDN_PRESETS_FILE) and refuses to start when a value does not
+# check out; the control plane merges a provider's ranges into the rule-set of every zone naming it,
+# at the next resync (within a minute of a management restart).
+#
+# The ranges are EMPTY on purpose: copy them from each provider's published list (the source below)
+# and set updatedAt to the day you did. Until a provider has ranges, a zone naming it must declare
+# its own (management refuses it otherwise), and the edge believes that zone's header from those only.
+# Providers change their lists: re-check them on a schedule.
+presets:
+  - name: cloudflare
+    header: CF-Connecting-IP
+    source: https://www.cloudflare.com/ips/
+    updatedAt: ""
+    ranges: []
+  - name: fastly
+    header: Fastly-Client-IP
+    source: https://api.fastly.com/public-ip-list
+    updatedAt: ""
+    ranges: []
+  - name: cloudfront
+    # CloudFront adds the viewer's address to X-Forwarded-For (or CloudFront-Viewer-Address when the
+    # distribution forwards it).
+    header: X-Forwarded-For
+    source: https://d7uri8nf7uskq.cloudfront.net/tools/list-cloudfront-ips
+    updatedAt: ""
+    ranges: []

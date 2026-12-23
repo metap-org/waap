@@ -45,6 +45,7 @@ func TestASweepStopsAtTheFirstFailure(t *testing.T) {
 		}, at(0))
 		src.EXPECT().GlobalRulesFor(mock.Anything).Return(nil, at(1)).Maybe()
 		src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, at(2)).Maybe()
+		src.EXPECT().CDNPresets(mock.Anything).Return(nil, nil).Maybe()
 		src.EXPECT().DdosPoliciesFor(mock.Anything, "z1").Return(nil, at(3)).Maybe()
 		src.EXPECT().RulesFor(mock.Anything, "z1").Return(nil, at(4)).Maybe()
 		src.EXPECT().IPAccessListsFor(mock.Anything, "z1").Return(nil, at(5)).Maybe()
@@ -70,6 +71,7 @@ func TestAZoneThatCannotBeNamedIsSkipped(t *testing.T) {
 		Return([]management.Record{zone(map[string]any{"status": "active"})}, nil)
 	src.EXPECT().GlobalRulesFor(mock.Anything).Return(nil, nil)
 	src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, nil)
+	src.EXPECT().CDNPresets(mock.Anything).Return(nil, nil).Maybe()
 	sink.EXPECT().PublishedHostnames(mock.Anything).Return(nil, nil)
 	sink.EXPECT().BumpEpoch(mock.Anything).Return(1, nil)
 

@@ -25,7 +25,7 @@ func TestLoadConfig(t *testing.T) {
 // Every guarded entity is wired to the service that guards it: each refuses its own case.
 func TestGuardedWiresEveryEntity(t *testing.T) {
 	records := &actiontest.Records{}
-	backend, who := zones.Guarded(records, nil, nil), actiontest.Caller("admin")
+	backend, who := zones.Guarded(records, nil, nil, nil), actiontest.Caller("admin")
 	claim := action.Object{model.FieldVerificationStatus: []byte(`"verified"`)}
 	for entity, data := range map[string]action.Object{
 		model.Zones:          claim,

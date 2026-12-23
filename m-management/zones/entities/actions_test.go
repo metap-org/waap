@@ -41,6 +41,7 @@ waf.change_requests submit read
 waf.config_versions rollback read
 waf.domains verifyDns update
 waf.zones applyPreset read
+waf.zones cdnPresets read
 waf.zones checkOriginLock update
 waf.zones createChangeRequest read
 waf.zones disableUnderAttack read

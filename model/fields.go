@@ -53,8 +53,14 @@ const (
 	// A firewall rule's own mode (model.RuleMode*, ADR-0053).
 	FieldRuleMode = "mode"
 	// When a rule went to logOnly, and when a zone went to monitor; written by the server only.
-	FieldLogOnlySince     = "logOnlySince"
-	FieldMonitorSince     = "monitorSince"
+	FieldLogOnlySince = "logOnlySince"
+	FieldMonitorSince = "monitorSince"
+	// Where a zone's client address comes from (ADR-0054).
+	FieldClientIPSource   = "clientIpSource"
+	FieldCDNProvider      = "cdnProvider"
+	FieldClientIPHeader   = "clientIpHeader"
+	FieldTrustedRanges    = "trustedRanges"
+	FieldCDNOnly          = "cdnOnly"
 	FieldScanJobID        = "scanJobId"
 	FieldScanType         = "scanType"
 	FieldSchedule         = "schedule"

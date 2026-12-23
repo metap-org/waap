@@ -70,7 +70,7 @@ func zoneService(state *web.State, plans model.PlanLookup) *zone.Service {
 		},
 		Presets: presets.Applier{
 			State:   state,
-			Guarded: func(s *web.State) *guard.Backend { return zones.Guarded(s.Crud, plans, s.Router) },
+			Guarded: func(s *web.State) *guard.Backend { return zones.Guarded(s.Crud, plans, s.Router, nil) },
 		},
 	})
 }
@@ -200,7 +200,7 @@ func TestSuspendedZoneCanBeActivatedAgain(t *testing.T) {
 		)
 	})
 
-	backend := zones.Guarded(state.Crud, nil, nil)
+	backend := zones.Guarded(state.Crud, nil, nil, nil)
 	zone, err := backend.Create(ctx, "waf.zones", action.Object{
 		"hostname": jsonMarshal(
 			t,
@@ -321,7 +321,7 @@ func TestConcurrentCreatesDoNotOvershootThePlan(t *testing.T) {
 			},
 		}, nil
 	})
-	backend := zones.Guarded(state.Crud, client, nil)
+	backend := zones.Guarded(state.Crud, client, nil, nil)
 
 	var wg sync.WaitGroup
 	var created atomic.Int32
@@ -391,7 +391,7 @@ func TestPlanLimitLockDoesNotStarveASmallPool(t *testing.T) {
 			},
 		}, nil
 	})
-	backend := zones.Guarded(state.Crud, plans, state.Router)
+	backend := zones.Guarded(state.Crud, plans, state.Router, nil)
 	newZone := func(ctx context.Context, name string) error {
 		_, err := backend.Create(
 			ctx,
@@ -482,7 +482,7 @@ func TestApplyPresetThatHitsAPlanLimitLeavesNothingBehind(t *testing.T) {
 		)
 	})
 
-	zone, err := zones.Guarded(state.Crud, nil, nil).
+	zone, err := zones.Guarded(state.Crud, nil, nil, nil).
 		Create(ctx, "waf.zones", action.Object{"hostname": jsonMarshal(t, "a."+apex), "originAddress": jsonMarshal(t, "1.2.3.4"), "protectionMode": jsonMarshal(t, "monitor")}, rc, nil)
 	require.NoError(t, err)
 

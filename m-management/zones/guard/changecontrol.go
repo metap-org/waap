@@ -4,6 +4,7 @@ package guard
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"slices"
 	"strings"
@@ -128,6 +129,9 @@ var ZoneTrafficSettings = []string{
 	model.FieldOriginPort, model.FieldOriginHostHeader,
 	// Which origin key the edge sends (ADR-0051): switching it can lock the edge out of the origin.
 	model.FieldOriginKeySlot,
+	// Where the client's address comes from (ADR-0054): every IP rule, limit and list follows it.
+	model.FieldClientIPSource, model.FieldCDNProvider, model.FieldClientIPHeader,
+	model.FieldTrustedRanges, model.FieldCDNOnly,
 }
 
 // changedSettings lists the traffic settings data would set to something else than current has.
@@ -135,7 +139,7 @@ var ZoneTrafficSettings = []string{
 func changedSettings(current, data action.Object) []string {
 	var out []string
 	for _, field := range ZoneTrafficSettings {
-		if next, sent := data[field]; sent && !sameValue(current[field], next) {
+		if next, sent := data[field]; sent && !sameSetting(current[field], next) {
 			out = append(out, field)
 		}
 	}
@@ -242,4 +246,20 @@ func (g *changeControlGuard) Delete(
 
 func errChangeRequestReadOnly() error {
 	return action.Forbidden("A change request is written only by its actions.")
+}
+
+// sameSetting compares two values of a traffic setting whatever their spelling (spaces, key order),
+// lists too (a zone's CDN ranges): a form that sends a setting back unchanged changes nothing. An
+// absent value equals null.
+func sameSetting(a, b json.RawMessage) bool {
+	var x, y any
+	if a != nil && json.Unmarshal(a, &x) != nil {
+		return false
+	}
+	if b != nil && json.Unmarshal(b, &y) != nil {
+		return false
+	}
+	cx, _ := json.Marshal(x) // decoded JSON: cannot fail
+	cy, _ := json.Marshal(y)
+	return string(cx) == string(cy)
 }

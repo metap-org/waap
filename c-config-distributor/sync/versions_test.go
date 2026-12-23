@@ -27,6 +27,7 @@ func source(t *testing.T, ruleName string) *portsmock.ConfigSource {
 	src.EXPECT().Zone(mock.Anything, "z1").Return(&z, nil)
 	src.EXPECT().GlobalRulesFor(mock.Anything).Return(nil, nil)
 	src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, nil)
+	src.EXPECT().CDNPresets(mock.Anything).Return(nil, nil).Maybe()
 	src.EXPECT().DdosPoliciesFor(mock.Anything, "z1").Return(nil, nil)
 	src.EXPECT().
 		RulesFor(mock.Anything, "z1").
@@ -125,6 +126,7 @@ func TestAnOriginKeyReachesTheEdgeButNotTheVersion(t *testing.T) {
 	src.EXPECT().Zone(mock.Anything, "z1").Return(&z, nil)
 	src.EXPECT().GlobalRulesFor(mock.Anything).Return(nil, nil)
 	src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, nil)
+	src.EXPECT().CDNPresets(mock.Anything).Return(nil, nil).Maybe()
 	src.EXPECT().DdosPoliciesFor(mock.Anything, "z1").Return(nil, nil)
 	src.EXPECT().RulesFor(mock.Anything, "z1").Return(nil, nil)
 	src.EXPECT().IPAccessListsFor(mock.Anything, "z1").Return(nil, nil)

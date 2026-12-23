@@ -40,6 +40,7 @@ func TestRunOncePublishesEveryLiveZoneRemovesOrphansAndBumpsTheEpoch(t *testing.
 	}, nil)
 	src.EXPECT().GlobalRulesFor(mock.Anything).Return(nil, nil)
 	src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, nil)
+	src.EXPECT().CDNPresets(mock.Anything).Return(nil, nil).Maybe()
 	for _, id := range []string{"z1", "z2"} {
 		src.EXPECT().DdosPoliciesFor(mock.Anything, id).Return(nil, nil)
 		src.EXPECT().RulesFor(mock.Anything, id).Return(nil, nil)

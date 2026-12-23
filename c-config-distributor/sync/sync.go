@@ -99,6 +99,8 @@ func Zone(
 type Global struct {
 	Rules       []management.Record
 	AccessLists []management.Record
+	// CDNPresets are the CDN providers' headers and ranges, by name (ADR-0054).
+	CDNPresets map[string]model.CDNPreset
 }
 
 // ReadGlobal fetches it. The sweep reads it once for all zones.
@@ -111,9 +113,14 @@ func ReadGlobal(ctx context.Context, dp ports.ConfigSource) (Global, error) {
 	if err != nil {
 		return Global{}, err
 	}
+	presets, err := dp.CDNPresets(ctx)
+	if err != nil {
+		return Global{}, err
+	}
 	return Global{
 		Rules:       rules,
 		AccessLists: accessLists,
+		CDNPresets:  presets,
 	}, nil
 }
 
@@ -146,6 +153,7 @@ func Compile(
 		append(append([]management.Record(nil), rules...), global.Rules...),
 		append(append([]management.Record(nil), accessLists...), global.AccessLists...),
 	)
+	compiled.ClientIP = compile.ClientIP(zone, global.CDNPresets)
 	sources = Sources{
 		Zone:                sourceOf(zone),
 		DdosPolicies:        sourcesOf(ddosPolicies),

@@ -11,6 +11,7 @@ import (
 	"github.com/metap-org/waap/c-config-distributor/distribute"
 	"github.com/metap-org/waap/c-config-distributor/management"
 	"github.com/metap-org/waap/c-config-distributor/ruleset"
+	"github.com/metap-org/waap/model"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -108,6 +109,68 @@ func (_c *ConfigSource_AllZones_Call) Return(records []management.Record, err er
 }
 
 func (_c *ConfigSource_AllZones_Call) RunAndReturn(run func(ctx context.Context) ([]management.Record, error)) *ConfigSource_AllZones_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CDNPresets provides a mock function for the type ConfigSource
+func (_mock *ConfigSource) CDNPresets(ctx context.Context) (map[string]model.CDNPreset, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CDNPresets")
+	}
+
+	var r0 map[string]model.CDNPreset
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (map[string]model.CDNPreset, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) map[string]model.CDNPreset); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(map[string]model.CDNPreset)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ConfigSource_CDNPresets_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CDNPresets'
+type ConfigSource_CDNPresets_Call struct {
+	*mock.Call
+}
+
+// CDNPresets is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *ConfigSource_Expecter) CDNPresets(ctx any) *ConfigSource_CDNPresets_Call {
+	return &ConfigSource_CDNPresets_Call{Call: _e.mock.On("CDNPresets", ctx)}
+}
+
+func (_c *ConfigSource_CDNPresets_Call) Run(run func(ctx context.Context)) *ConfigSource_CDNPresets_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *ConfigSource_CDNPresets_Call) Return(stringToCDNPreset map[string]model.CDNPreset, err error) *ConfigSource_CDNPresets_Call {
+	_c.Call.Return(stringToCDNPreset, err)
+	return _c
+}
+
+func (_c *ConfigSource_CDNPresets_Call) RunAndReturn(run func(ctx context.Context) (map[string]model.CDNPreset, error)) *ConfigSource_CDNPresets_Call {
 	_c.Call.Return(run)
 	return _c
 }

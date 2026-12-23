@@ -55,6 +55,7 @@ services:
     volumes:
       - ./keys:/app/keys:ro
       - ./config/management.yaml:/etc/waap/management.yaml:ro
+      - ./config/cdn-presets.yaml:/etc/waap/cdn-presets.yaml:ro
     healthcheck: &health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
       interval: 5s

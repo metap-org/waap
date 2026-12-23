@@ -47,6 +47,7 @@ func TestAnIncrementalPublishCarriesTheGlobalEntries(t *testing.T) {
 		Return([]management.Record{record("global-rule", nil)}, nil)
 	src.EXPECT().GlobalIPAccessListsFor(mock.Anything).
 		Return([]management.Record{block("global-ip", "10.0.0.2")}, nil)
+	src.EXPECT().CDNPresets(mock.Anything).Return(nil, nil).Maybe()
 	src.EXPECT().DdosPoliciesFor(mock.Anything, "z1").Return(nil, nil)
 	src.EXPECT().RulesFor(mock.Anything, "z1").
 		Return([]management.Record{record("own-rule", nil)}, nil)
@@ -79,6 +80,7 @@ func TestAnyFailedReadPublishesNothing(t *testing.T) {
 			Return(zone(map[string]any{"status": "active", "hostname": "a.test"}), nil)
 		src.EXPECT().GlobalRulesFor(mock.Anything).Return(nil, at(0))
 		src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, at(1)).Maybe()
+		src.EXPECT().CDNPresets(mock.Anything).Return(nil, nil).Maybe()
 		src.EXPECT().DdosPoliciesFor(mock.Anything, "z1").Return(nil, at(2)).Maybe()
 		src.EXPECT().RulesFor(mock.Anything, "z1").Return(nil, at(3)).Maybe()
 		src.EXPECT().IPAccessListsFor(mock.Anything, "z1").Return(nil, at(4)).Maybe()
@@ -111,6 +113,7 @@ func TestAZoneWithoutAHostname(t *testing.T) {
 		src.EXPECT().Zone(mock.Anything, "z1").Return(zone(map[string]any{"status": "active"}), nil)
 		src.EXPECT().GlobalRulesFor(mock.Anything).Return(nil, nil)
 		src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, nil)
+		src.EXPECT().CDNPresets(mock.Anything).Return(nil, nil).Maybe()
 		src.EXPECT().DdosPoliciesFor(mock.Anything, "z1").Return(nil, nil)
 		src.EXPECT().RulesFor(mock.Anything, "z1").Return(nil, nil)
 		src.EXPECT().IPAccessListsFor(mock.Anything, "z1").Return(nil, nil)
@@ -126,6 +129,7 @@ func TestARenameThatCannotRemoveTheOldNameDoesNotPublish(t *testing.T) {
 		Return(zone(map[string]any{"status": "active", "hostname": "new.test"}), nil)
 	src.EXPECT().GlobalRulesFor(mock.Anything).Return(nil, nil)
 	src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, nil)
+	src.EXPECT().CDNPresets(mock.Anything).Return(nil, nil).Maybe()
 	src.EXPECT().DdosPoliciesFor(mock.Anything, "z1").Return(nil, nil)
 	src.EXPECT().RulesFor(mock.Anything, "z1").Return(nil, nil)
 	src.EXPECT().IPAccessListsFor(mock.Anything, "z1").Return(nil, nil)

@@ -13,6 +13,7 @@ import (
 	"github.com/metap-org/waap/c-config-distributor/management"
 	"github.com/metap-org/waap/c-config-distributor/ports/portsmock"
 	"github.com/metap-org/waap/c-config-distributor/ruleset"
+	"github.com/metap-org/waap/model"
 )
 
 func record(id string, fields map[string]any) management.Record {
@@ -46,6 +47,7 @@ func expectNoChildren(src *portsmock.ConfigSource) {
 	src.EXPECT().IPAccessListsFor(mock.Anything, "z1").Return(nil, nil)
 	src.EXPECT().GlobalRulesFor(mock.Anything).Return(nil, nil)
 	src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, nil)
+	src.EXPECT().CDNPresets(mock.Anything).Return(nil, nil).Maybe()
 }
 
 func TestActiveZoneIsCompiledAndPublished(t *testing.T) {
@@ -114,8 +116,43 @@ func TestADataPlaneErrorAbortsWithoutTouchingTheEdge(t *testing.T) {
 	src.EXPECT().Zone(mock.Anything, "z1").Return(zone("active", "shop.example.com"), nil)
 	src.EXPECT().GlobalRulesFor(mock.Anything).Return(nil, nil)
 	src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, nil)
+	src.EXPECT().CDNPresets(mock.Anything).Return(nil, nil).Maybe()
 	src.EXPECT().DdosPoliciesFor(mock.Anything, "z1").Return(nil, boom)
 
 	err := Zone(context.Background(), src, sink, "z1", "t1", nil, nil)
 	assert.ErrorIs(t, err, boom)
+}
+
+func TestAZoneBehindACDNGetsTheProvidersRanges(t *testing.T) {
+	src := portsmock.NewConfigSource(t)
+	z := record("z1", map[string]any{
+		"status":         "active",
+		"hostname":       "a.test",
+		"clientIpSource": "cdn",
+		"cdnProvider":    "cloudflare",
+	})
+	src.EXPECT().DdosPoliciesFor(mock.Anything, "z1").Return(nil, nil)
+	src.EXPECT().RulesFor(mock.Anything, "z1").Return(nil, nil)
+	src.EXPECT().IPAccessListsFor(mock.Anything, "z1").Return(nil, nil)
+	compiled, _, ok, err := Compile(context.Background(), src, z, "t1", Global{
+		CDNPresets: map[string]model.CDNPreset{"cloudflare": {
+			Name:   "cloudflare",
+			Header: "CF-Connecting-IP",
+			Ranges: []string{"173.245.48.0/20"},
+		}},
+	})
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.NotNil(t, compiled.ClientIP)
+	assert.Equal(t, []string{"173.245.48.0/20"}, compiled.ClientIP.Trusted)
+}
+
+func TestTheCDNPresetsUnreadableStopTheSweep(t *testing.T) {
+	src := portsmock.NewConfigSource(t)
+	down := errors.New("management is down")
+	src.EXPECT().GlobalRulesFor(mock.Anything).Return(nil, nil)
+	src.EXPECT().GlobalIPAccessListsFor(mock.Anything).Return(nil, nil)
+	src.EXPECT().CDNPresets(mock.Anything).Return(nil, down)
+	_, err := ReadGlobal(context.Background(), src)
+	assert.ErrorIs(t, err, down)
 }

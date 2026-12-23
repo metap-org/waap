@@ -86,6 +86,26 @@ func ZoneEntity() metadata.EntityDefinition {
 				WithWidget(metadata.WidgetRadio),
 			// When the zone went to monitor (ADR-0053); written by the server, empty while it enforces.
 			metadata.NewField(model.FieldMonitorSince, "Monitor since", metadata.KindDatetime),
+			// Where the client's address comes from (ADR-0054): the address that connected, or the
+			// header of the customer's own CDN, believed only from its ranges (the provider's preset
+			// plus trustedRanges). Traffic settings: under change control.
+			metadata.EnumField(
+				model.FieldClientIPSource,
+				"Client IP source",
+				model.ClientIPDirect,
+				model.ClientIPCDN,
+			),
+			metadata.EnumField(
+				model.FieldCDNProvider,
+				"CDN",
+				model.CDNCloudflare,
+				model.CDNFastly,
+				model.CDNCloudFront,
+				model.CDNCustom,
+			),
+			metadata.NewField(model.FieldClientIPHeader, "Client IP header", metadata.KindString),
+			metadata.NewField(model.FieldTrustedRanges, "CDN ranges", metadata.KindJSON),
+			metadata.NewField(model.FieldCDNOnly, "Only through the CDN", metadata.KindBoolean),
 			metadata.NewField(model.FieldConfigVersion, "Config Version", metadata.KindNumber).
 				Sort(),
 			// Under Attack mode is on until this time (UC-50). Written only by its two actions.
@@ -235,6 +255,13 @@ func ZoneEntity() metadata.EntityDefinition {
 			RedactedFields: []string{model.FieldOriginKeyA, model.FieldOriginKeyB},
 		},
 		Actions: []metadata.EntityAction{
+			{
+				Name:        model.ActionCDNPresets,
+				Label:       "CDN presets",
+				Description: "The CDN providers a zone can sit behind, with their header and ranges.",
+				Scope:       metadata.ActionScopeEntity,
+				Requires:    "read",
+			},
 			// Staged enforcement (ADR-0053). The report reads events as the caller; enabling writes
 			// through a change request (or at once without change control), checked as the caller.
 			{
