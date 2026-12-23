@@ -88,6 +88,10 @@ func (s *Service) Create(
 		if err = s.checkClientIP(nil, data); err != nil {
 			return err
 		}
+		// And about TLS (ADR-0056).
+		if err = checkTLS(nil, data); err != nil {
+			return err
+		}
 		if named {
 			// 4. It goes under the domain of its apex, verified if that domain already is.
 			if data, err = s.assignDomain(ctx, who, data); err != nil {
@@ -159,7 +163,7 @@ func (s *Service) Transition(
 }
 
 // beforeChange returns data with the zone's monitorSince set by the server (ADR-0053), after
-// checking the client IP settings it leaves the zone with (ADR-0054). A removed zone is refused
+// checking the client IP (ADR-0054) and TLS (ADR-0056) settings it leaves the zone with. A removed zone is refused
 // (ADR-0055).
 func (s *Service) beforeChange(
 	ctx context.Context,
@@ -172,10 +176,13 @@ func (s *Service) beforeChange(
 		return nil, err
 	}
 	var before action.Object
-	if guard.NamesMode(model.Zones, data) || namesClientIP(data) {
+	if guard.NamesMode(model.Zones, data) || namesClientIP(data) || namesTLS(data) {
 		before = current.Data
 	}
 	if err := s.checkClientIP(before, data); err != nil {
+		return nil, err
+	}
+	if err := checkTLS(before, data); err != nil {
 		return nil, err
 	}
 	return guard.StampMonitorSince(before, data, time.Now()), nil

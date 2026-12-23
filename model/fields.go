@@ -61,6 +61,13 @@ const (
 	FieldClientIPHeader = "clientIpHeader"
 	FieldTrustedRanges  = "trustedRanges"
 	FieldCDNOnly        = "cdnOnly"
+	// TLS settings of a zone (ADR-0056).
+	FieldOriginTLSMode         = "originTlsMode"
+	FieldOriginTLSNote         = "originTlsNote"
+	FieldHSTSMaxAge            = "hstsMaxAge"
+	FieldHSTSIncludeSubdomains = "hstsIncludeSubdomains"
+	FieldHSTSPreload           = "hstsPreload"
+	FieldHTTPSRedirect         = "httpsRedirect"
 	// A removed zone (ADR-0055): when, and the hostname it gave up.
 	FieldRemovedAt        = "removedAt"
 	FieldRemovedHostname  = "removedHostname"

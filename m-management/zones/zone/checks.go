@@ -103,6 +103,7 @@ func (s *Service) ProbeOrigin(
 		Protocol:   in.OriginProtocol,
 		Port:       in.OriginPort,
 		HostHeader: in.OriginHostHeader,
+		NoVerify:   in.OriginTLSMode == model.OriginTLSNoVerify,
 	}
 	if spec.HostHeader == "" {
 		spec.HostHeader = in.Hostname
@@ -116,6 +117,8 @@ type ProbeOriginInput struct {
 	OriginProtocol   string `json:"originProtocol"`
 	OriginPort       int    `json:"originPort"`
 	OriginHostHeader string `json:"originHostHeader"`
+	// OriginTLSMode: noVerify leaves an https origin's certificate unchecked (ADR-0056).
+	OriginTLSMode string `json:"originTlsMode"`
 	// Hostname is the zone's name, used as the host header when none is given.
 	Hostname string `json:"hostname"`
 }

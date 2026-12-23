@@ -57,7 +57,12 @@ func ZoneEntity() metadata.EntityDefinition {
 				Require(),
 			// How the edge reaches the origin (UC-24). Empty protocol means https, empty port the
 			// protocol's own, empty host header the zone's hostname.
-			metadata.EnumField(model.FieldOriginProtocol, "Origin Protocol", "http", "https"),
+			metadata.EnumField(
+				model.FieldOriginProtocol,
+				"Origin Protocol",
+				model.OriginHTTP,
+				model.OriginHTTPS,
+			),
 			metadata.NewField(model.FieldOriginPort, "Origin Port", metadata.KindNumber),
 			metadata.NewField(
 				model.FieldOriginHostHeader,
@@ -118,6 +123,28 @@ func ZoneEntity() metadata.EntityDefinition {
 			metadata.NewField(model.FieldClientIPHeader, "Client IP header", metadata.KindString),
 			metadata.NewField(model.FieldTrustedRanges, "CDN ranges", metadata.KindJSON),
 			metadata.NewField(model.FieldCDNOnly, "Only through the CDN", metadata.KindBoolean),
+			// TLS settings (ADR-0056): whether an https origin's certificate is checked (noVerify
+			// needs a reason), HSTS (absent: none) and the redirect to https. Traffic settings: under
+			// change control.
+			metadata.EnumField(
+				model.FieldOriginTLSMode,
+				"Origin TLS",
+				model.OriginTLSStrict,
+				model.OriginTLSNoVerify,
+			),
+			metadata.NewField(
+				model.FieldOriginTLSNote,
+				"Why the origin is not checked",
+				metadata.KindString,
+			),
+			metadata.NewField(model.FieldHSTSMaxAge, "HSTS max-age", metadata.KindNumber),
+			metadata.NewField(
+				model.FieldHSTSIncludeSubdomains,
+				"HSTS includes subdomains",
+				metadata.KindBoolean,
+			),
+			metadata.NewField(model.FieldHSTSPreload, "HSTS preload", metadata.KindBoolean),
+			metadata.NewField(model.FieldHTTPSRedirect, "Always use HTTPS", metadata.KindBoolean),
 			metadata.NewField(model.FieldConfigVersion, "Config Version", metadata.KindNumber).
 				Sort(),
 			// Under Attack mode is on until this time (UC-50). Written only by its two actions.

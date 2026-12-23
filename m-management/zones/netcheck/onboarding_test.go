@@ -17,7 +17,7 @@ func TestOriginTargetBuildsTheURLFromWhatWasTyped(t *testing.T) {
 		url, host  string
 		wantFailed bool
 	}{
-		{OriginSpec{Address: "203.0.113.10"}, "https://203.0.113.10/", "203.0.113.10", false},
+		{OriginSpec{Address: "203.0.113.10"}, "http://203.0.113.10/", "203.0.113.10", false},
 		{OriginSpec{
 			Address:  "origin.example.com",
 			Protocol: "http",
@@ -29,8 +29,9 @@ func TestOriginTargetBuildsTheURLFromWhatWasTyped(t *testing.T) {
 			false,
 		},
 		{
+			// No protocol and no scheme typed: http, as the edge reaches it (ADR-0056).
 			OriginSpec{Address: "origin.example.com:8443"},
-			"https://origin.example.com:8443/",
+			"http://origin.example.com:8443/",
 			"origin.example.com",
 			false,
 		},
@@ -42,7 +43,13 @@ func TestOriginTargetBuildsTheURLFromWhatWasTyped(t *testing.T) {
 		{OriginSpec{
 			Address: "2001:db8::1",
 			Port:    8080,
-		}, "https://[2001:db8::1]:8080/", "2001:db8::1", false},
+		}, "http://[2001:db8::1]:8080/", "2001:db8::1", false},
+		{OriginSpec{
+			Address:  "2001:db8::1",
+			Protocol: "https",
+		}, "https://[2001:db8::1]/", "2001:db8::1", false},
+		{OriginSpec{Address: "origin.example.com:x"}, "", "", true},
+		{OriginSpec{Address: "https://[]:443"}, "", "", true},
 		{OriginSpec{Address: "ftp://origin.example.com"}, "", "", true},
 		{OriginSpec{Address: ""}, "", "", true},
 		{OriginSpec{
@@ -192,4 +199,21 @@ func TestTheLockGuideNamesTheHeaderAndTheEdgesAddresses(t *testing.T) {
 	}.LockGuide()
 	assert.Equal(t, []string{"198.51.100.0/24"}, guide.EgressAddresses)
 	assert.Equal(t, "2026-12-01", guide.EgressChangedAt)
+}
+
+// An https origin with a certificate nobody vouches for fails the check, unless the zone chose
+// noVerify, as the edge does (ADR-0056).
+func TestProbeOriginChecksTheCertificateUnlessTheZoneSaysNot(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	t.Cleanup(srv.Close)
+	spec := OriginSpec{Address: srv.URL, HostHeader: "example.com"}
+	cfg := Config{AllowPrivateTargets: true}
+
+	res := cfg.ProbeOrigin(context.Background(), spec)
+	assert.Equal(t, false, res["reachable"])
+	assert.Contains(t, res["error"], "certificate")
+
+	spec.NoVerify = true
+	res = cfg.ProbeOrigin(context.Background(), spec)
+	assert.Equal(t, true, res["reachable"], "%v", res)
 }

@@ -97,6 +97,26 @@ visitor --HTTPS--> lớp TLS phía trước (X-Forwarded-Proto: https) --HTTP-->
 - HSTS đặt trên mọi response HTTPS của zone (cả trang của edge), thay header của origin. Chuyển hướng 301 sau phần máy quét và
   `cdnOnly`, trước khi đánh giá rule; đường sức khoẻ và báo chặn nhầm đi trước nên không bị chuyển.
 
+**PR 2 (management + control) xong:**
+
+- `model.ParseOrigin`: một cách đọc origin (giao thức, rồi scheme gõ trong địa chỉ, rồi `http`; cổng, rồi cổng gõ trong địa chỉ)
+  cho cả `testOrigin`/`probeOrigin` và control. Giao thức trống nay là `http` ở cả hai nơi (trước đây kiểm origin dùng `https`).
+- `waf.zones`: `originTlsMode` (`strict`, `noVerify`), `originTlsNote`, `hstsMaxAge`, `hstsIncludeSubdomains`, `hstsPreload`,
+  `httpsRedirect` (migration `0013_zone_tls`); năm trường cài đặt vào `ZoneTrafficSettings` (lý do thì không).
+- Kiểm giá trị (`zone/tls.go`, trên cài đặt zone sẽ có sau khi ghi): `noVerify` cần lý do; HSTS max-age số giây nguyên 0 đến 2 năm;
+  includeSubdomains hay preload cần có max-age; preload cần includeSubdomains và ít nhất 1 năm.
+- Kiểm origin với `noVerify` bỏ kiểm chứng chỉ như edge (đặt trên client `safehttp` vừa tạo; `probeOrigin` nhận `originTlsMode`).
+- Control điền `origin` cho mọi zone đọc được địa chỉ (`compile.Origin`: `tlsMode` chỉ khi https) và `https` khi zone bật chuyển hướng
+  hoặc có max-age (`compile.HTTPS`; trống là không HSTS, 0 là gửi `max-age=0` để gỡ).
+
+**Ghi chú triển khai (PR 2):** sau khi control mới chạy, mọi zone được biên dịch lại một lần (nội dung rule-set đổi vì có `origin`).
+Zone khai `https` từ đây được gọi bằng https thật, kiểm chứng chỉ theo host header hoặc hostname khách: origin chứng chỉ tự ký sẽ lỗi
+502 cho tới khi chọn `noVerify`. Nên chạy `testOrigin` cho các zone `https` trước khi đưa control lên. Chạy `migrate up` (0013) trước
+management mới.
+
+**PR 3 (portal):** chưa làm.
+
+
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 
 - **Q1.** Làm phần không cần chứng chỉ (D1 đến D7) bây giờ, để phần cert, phiên bản tối thiểu, cipher ngoài v1 (D8)? **Đề xuất: có.**

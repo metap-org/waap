@@ -3158,6 +3158,38 @@
             "Backfilled": true
           }
         },
+        "hstsIncludeSubdomains": {
+          "SQLType": "boolean",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "hstsMaxAge": {
+          "SQLType": "double precision",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "hstsPreload": {
+          "SQLType": "boolean",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "httpsRedirect": {
+          "SQLType": "boolean",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
         "id": {
           "SQLType": "uuid",
           "Nullable": false,
@@ -3288,6 +3320,22 @@
         },
         "originReachable": {
           "SQLType": "boolean",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "originTlsMode": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "originTlsNote": {
+          "SQLType": "text",
           "Nullable": true,
           "Origin": {
             "Kind": 1,
