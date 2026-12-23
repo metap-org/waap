@@ -114,7 +114,10 @@ Zone khai `https` từ đây được gọi bằng https thật, kiểm chứng 
 502 cho tới khi chọn `noVerify`. Nên chạy `testOrigin` cho các zone `https` trước khi đưa control lên. Chạy `migrate up` (0013) trước
 management mới.
 
-**PR 3 (portal):** chưa làm.
+**PR 3 (portal) xong** (chủ dự án kiểm trên trình duyệt): thẻ "TLS" ở tab Tổng quan (`components/ZoneTLS.tsx`): chế độ chứng
+chỉ origin khi origin là HTTPS, cảnh báo và ô lý do cho `noVerify`; HSTS chọn thời hạn (tắt, gỡ bằng `max-age=0`, 5 phút đến 2 năm),
+subdomain, preload (chỉ bật được khi đủ điều kiện); luôn dùng HTTPS. Lưu đi qua kiểm soát thay đổi như thẻ Nguồn IP client. Form
+thêm zone ghi đúng mặc định mới: giao thức trống là HTTP.
 
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)

@@ -97,12 +97,21 @@ export type ZoneData = {
   clientIpHeader?: string | null;
   trustedRanges?: string[] | null;
   cdnOnly?: boolean | null;
+  /** TLS settings (ADR-0056); traffic settings, under change control except the note. */
+  originTlsMode?: OriginTLSMode | null;
+  originTlsNote?: string | null;
+  /** Absent: no HSTS; 0 sends max-age=0 to take a policy back. */
+  hstsMaxAge?: number | null;
+  hstsIncludeSubdomains?: boolean | null;
+  hstsPreload?: boolean | null;
+  httpsRedirect?: boolean | null;
   /** A removed zone (ADR-0055): when, and the hostname it gave up (its own is then a placeholder). */
   removedAt?: string | null;
   removedHostname?: string | null;
 };
 
 export type ClientIPSource = "direct" | "cdn";
+export type OriginTLSMode = "strict" | "noVerify";
 export type CDNProvider = "cloudflare" | "fastly" | "cloudfront" | "custom";
 
 /** A CDN provider as the operator configured it: its header and ranges (may be empty). */
@@ -313,6 +322,7 @@ export type OriginSpec = {
   originProtocol?: string;
   originPort?: number;
   originHostHeader?: string;
+  originTlsMode?: OriginTLSMode;
   hostname?: string;
 };
 
