@@ -379,6 +379,48 @@ export const wafEn = {
             "A change request was drafted. Submit it from Changes for approval.",
           toastNothing: "Nothing to change: the zone is already like this.",
         },
+        clientIp: {
+          title: "Client IP source",
+          description:
+            "Behind your own CDN, every visitor reaches the edge from the CDN's addresses. Say which CDN, so the edge reads the visitor's address from its header (believed only from the CDN's ranges).",
+          source: { direct: "Reached directly", cdn: "Behind my CDN" },
+          sourceLabel: "Visitors reach the edge",
+          cdnOnlyOn: "Only through the CDN",
+          provider: "CDN",
+          providers: {
+            cloudflare: "Cloudflare",
+            fastly: "Fastly",
+            cloudfront: "Amazon CloudFront",
+            custom: "Other (my own ranges)",
+          },
+          presetRanges_one:
+            "The operator keeps {{count}} range of this CDN (updated {{date}}). Add more below if needed.",
+          presetRanges_other:
+            "The operator keeps {{count}} ranges of this CDN (updated {{date}}). Add more below if needed.",
+          presetEmpty:
+            "The operator has not configured this CDN's ranges yet: list them below.",
+          header: "Header with the visitor's address",
+          ranges: "CDN ranges (one per line)",
+          rangesHint:
+            "Public addresses or CIDR ranges, no wider than /8 (IPv4) or /16 (IPv6). The header is believed only from these.",
+          cdnOnly: "Refuse requests that do not come through the CDN",
+          cdnOnlyHint:
+            "Requests from any other address get 403. Turn it on once the check below shows traffic through the CDN, or a missing range takes the site down.",
+          save: "Save",
+          check: "Check the last day",
+          verdict: {
+            direct: "The zone is reached directly: nothing to check.",
+            noEvents: "No event in the last day to judge by.",
+            ok: "{{share}}% of {{events}} recent events carry a CDN address: the header is read.",
+            headerNotRead:
+              "{{share}}% of {{events}} recent events still carry a CDN address: the header is not read. Check the header name and the ranges.",
+            unknown:
+              "You may not see request data, so addresses cannot be checked.",
+          },
+          originNote:
+            "Your origin receives the visitor's address in X-Forwarded-For, set by the edge.",
+          toastSaved: "Saved. The edge gets it at the next publish.",
+        },
         originLock: {
           title: "Origin lock",
           description:
@@ -1656,6 +1698,48 @@ export const wafVi = {
           toastChangeRequest:
             "Đã soạn change request. Gửi duyệt ở trang Thay đổi.",
           toastNothing: "Không có gì để đổi: zone đã đúng như vậy.",
+        },
+        clientIp: {
+          title: "Nguồn IP client",
+          description:
+            "Đứng sau CDN của bạn thì mọi khách tới edge từ địa chỉ của CDN. Chọn CDN để edge đọc địa chỉ khách từ header của nó (chỉ tin khi request đến từ dải của CDN).",
+          source: { direct: "Truy cập trực tiếp", cdn: "Sau CDN của tôi" },
+          sourceLabel: "Khách tới edge",
+          cdnOnlyOn: "Chỉ nhận qua CDN",
+          provider: "CDN",
+          providers: {
+            cloudflare: "Cloudflare",
+            fastly: "Fastly",
+            cloudfront: "Amazon CloudFront",
+            custom: "Khác (tự khai dải)",
+          },
+          presetRanges_one:
+            "Vận hành giữ {{count}} dải của CDN này (cập nhật {{date}}). Thêm dải bên dưới nếu cần.",
+          presetRanges_other:
+            "Vận hành giữ {{count}} dải của CDN này (cập nhật {{date}}). Thêm dải bên dưới nếu cần.",
+          presetEmpty:
+            "Vận hành chưa cấu hình dải của CDN này: khai dải bên dưới.",
+          header: "Header chứa địa chỉ khách",
+          ranges: "Dải của CDN (mỗi dòng một dải)",
+          rangesHint:
+            "Địa chỉ hoặc dải CIDR công khai, không rộng hơn /8 (IPv4) hay /16 (IPv6). Header chỉ được tin khi request đến từ các dải này.",
+          cdnOnly: "Từ chối request không đi qua CDN",
+          cdnOnlyHint:
+            "Request từ địa chỉ khác nhận 403. Chỉ bật khi phần kiểm bên dưới cho thấy traffic đã qua CDN, kẻo thiếu một dải là sập site.",
+          save: "Lưu",
+          check: "Kiểm 24 giờ qua",
+          verdict: {
+            direct: "Zone truy cập trực tiếp: không có gì để kiểm.",
+            noEvents: "Chưa có event nào trong 24 giờ qua để kiểm.",
+            ok: "{{share}}% trong {{events}} event gần đây mang địa chỉ CDN: header đã được đọc.",
+            headerNotRead:
+              "{{share}}% trong {{events}} event gần đây vẫn mang địa chỉ CDN: header chưa được đọc. Kiểm lại tên header và các dải.",
+            unknown:
+              "Bạn không có quyền xem dữ liệu request nên không kiểm được địa chỉ.",
+          },
+          originNote:
+            "Origin của bạn nhận địa chỉ khách trong X-Forwarded-For do edge đặt.",
+          toastSaved: "Đã lưu. Edge nhận ở lần publish kế tiếp.",
         },
         originLock: {
           title: "Khoá origin",

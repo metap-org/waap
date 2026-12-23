@@ -91,6 +91,32 @@ export type ZoneData = {
   originLock?: OriginLockState | null;
   originLockCheckedAt?: string | null;
   originLockNote?: string | null;
+  /** Where the client's address comes from (ADR-0054); traffic settings, under change control. */
+  clientIpSource?: ClientIPSource | null;
+  cdnProvider?: CDNProvider | null;
+  clientIpHeader?: string | null;
+  trustedRanges?: string[] | null;
+  cdnOnly?: boolean | null;
+};
+
+export type ClientIPSource = "direct" | "cdn";
+export type CDNProvider = "cloudflare" | "fastly" | "cloudfront" | "custom";
+
+/** A CDN provider as the operator configured it: its header and ranges (may be empty). */
+export type CDNPreset = {
+  name: Exclude<CDNProvider, "custom">;
+  header: string;
+  ranges: string[];
+  source?: string;
+  updatedAt?: string;
+};
+
+export type ClientIPCheck = {
+  verdict: "direct" | "noEvents" | "ok" | "headerNotRead" | "unknown";
+  events: number;
+  fromCdn: number;
+  share: number;
+  ranges: number;
 };
 
 export type OriginKeySlot = "a" | "b";
@@ -296,6 +322,23 @@ export function skipOriginLock(zoneId: string, note: string) {
     id: zoneId,
     input: { note },
   });
+}
+
+/** The CDN providers a zone can sit behind (the operator's presets). */
+export function useCDNPresets() {
+  const { status } = useAuth();
+  return useQuery({
+    queryKey: ["records", "cdn-presets"],
+    queryFn: () =>
+      invokeAction<{ presets: CDNPreset[] }>(ENTITIES.zones, "cdnPresets"),
+    enabled: status === "authenticated",
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** Whether the last day's events still carry the CDN's addresses (the header is not read). */
+export function checkClientIP(zoneId: string) {
+  return act<ClientIPCheck>(ENTITIES.zones, "clientIpCheck", { id: zoneId });
 }
 
 /** The header the edge sends and the addresses it comes from, for the origin's settings. */

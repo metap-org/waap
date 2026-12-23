@@ -88,6 +88,7 @@ func TestEveryDeclaredActionIsRouted(t *testing.T) {
 		model.ActionReadiness:         true, // package enforcement
 		model.ActionEnableEnforcement: true,
 		model.ActionCDNPresets:        true, // package cdn
+		model.ActionClientIPCheck:     true,
 	}
 	for _, a := range entities.ZoneEntity().Actions {
 		if !elsewhere[a.Name] {

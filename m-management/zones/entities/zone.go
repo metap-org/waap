@@ -262,6 +262,13 @@ func ZoneEntity() metadata.EntityDefinition {
 				Scope:       metadata.ActionScopeEntity,
 				Requires:    "read",
 			},
+			{
+				Name:        model.ActionClientIPCheck,
+				Label:       "Check client IP source",
+				Description: "Whether the last day's events still carry the CDN's addresses.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "read",
+			},
 			// Staged enforcement (ADR-0053). The report reads events as the caller; enabling writes
 			// through a change request (or at once without change control), checked as the caller.
 			{

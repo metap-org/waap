@@ -43,6 +43,7 @@ waf.domains verifyDns update
 waf.zones applyPreset read
 waf.zones cdnPresets read
 waf.zones checkOriginLock update
+waf.zones clientIpCheck read
 waf.zones createChangeRequest read
 waf.zones disableUnderAttack read
 waf.zones enableEnforcement update
