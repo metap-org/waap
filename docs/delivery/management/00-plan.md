@@ -109,7 +109,7 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 | 29 Bật chặn theo bậc | Xong | theo từng rule (`mode` `logOnly`), DDoS và IP list chặn cả khi `monitor`, event có `enforced`, báo cáo log-only (số ngày, 10.000 request đếm ở edge) và bật chặn một bước qua kiểm soát thay đổi, nhắc hằng tuần (alert `enforcementPending`), portal ([09-bat-chan-theo-bac](09-bat-chan-theo-bac.md), ADR-0053) | |
 | 30, 31 Khoá origin, hoàn tất onboarding | Một phần | header bí mật theo zone (edge gắn, origin kiểm), hai ô khoá đổi không gián đoạn qua kiểm soát thay đổi, kiểm lộ origin từ management, bỏ qua kèm lý do, dải IP edge để hướng dẫn; onboarding hoàn tất khi DNS trỏ edge và origin đã khoá hoặc bỏ qua ([08](08-khoa-origin.md), ADR-0051). Chưa có mTLS; chưa kiểm trên trình duyệt | mã |
 | 32 Tạm dừng, mở lại | Có | workflow `active`, `paused` | mã |
-| 33 Gỡ zone | Một phần | xoá có chặn khi còn scan job hay incident; trạng thái `removed` (giải phóng hostname và domain, khôi phục 30 ngày): thiết kế chờ duyệt ([11-go-zone](11-go-zone.md)) | duyệt thiết kế, mã |
+| 33 Gỡ zone | Một phần | xoá có chặn khi còn scan job hay incident; trạng thái `removed` (giải phóng hostname và domain, khôi phục 30 ngày): thiết kế đã chốt ([11-go-zone](11-go-zone.md), ADR-0055), chưa có mã | mã |
 | 34 Tag, nhóm zone | Một phần | tag tự do trên zone (hiện ở danh sách, sửa ở trang tổng quan); chưa có nhóm zone để phân quyền | mã |
 
 ### S2 Policy và thay đổi

@@ -1,6 +1,7 @@
 # Gỡ zone: thiết kế (2026-12-23)
 
-**Trạng thái: chờ duyệt.** Các câu hỏi cần chốt ở mục 9.
+**Trạng thái: đã chốt 2026-12-23** — chủ dự án đồng ý các đề xuất; Q1 đến Q5 theo đề xuất, ghi ở
+[ADR-0055](../../architecture/09-adr/0055-zone-removal.md).
 
 Use case: UC-33 (gỡ zone). Đặc tả: F2.4.3, FR-2-13, BR-16 trong [02-requirements](../../requirements/02-requirements.md), mục A
 của [07-offboarding](../../requirements/03-business-analysis/07-offboarding.md) (KB7-A1, KB7-A2, KB7-A5), vòng đời
@@ -73,7 +74,7 @@ sau 30 ngày: sweep xoá mềm zone và rule, DDoS policy, IP list của nó
 
 Chưa làm.
 
-## 9. Câu hỏi cần chốt
+## 9. Câu hỏi đã chốt (đều theo đề xuất)
 
 - **Q1.** Giải phóng hostname bằng cách đổi sang `<zoneId>.removed.invalid` và giữ bản gốc ở `removedHostname` (D2)? **Đề xuất: có.**
   Cách khác: đổi index unique của metap để bỏ qua zone đã gỡ (phải sửa metap).
