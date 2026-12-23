@@ -1,6 +1,7 @@
 package clientip
 
 import (
+	"crypto/tls"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -146,4 +147,31 @@ func TestAnAddressThatDoesNotParseIsNotFromTheCDN(t *testing.T) {
 	ip, via := direct.OfZone(r, cdn("CF-Connecting-IP", "0.0.0.0/0"))
 	assert.Nil(t, ip)
 	assert.False(t, via)
+}
+
+// The visitor's scheme comes from the TLS terminator in front, never from the client (ADR-0056).
+func TestProtoIsBelievedOnlyFromATrustedProxy(t *testing.T) {
+	r, err := New("", []string{"10.0.0.0/8"})
+	require.NoError(t, err)
+	req := func(peer, proto string) *http.Request {
+		q := httptest.NewRequest("GET", "/", nil)
+		q.RemoteAddr = peer + ":5555"
+		if proto != "" {
+			q.Header.Set("X-Forwarded-Proto", proto)
+		}
+		return q
+	}
+	assert.Equal(t, "https", r.Proto(req("10.0.0.2", "https")))
+	assert.Equal(
+		t,
+		"https",
+		r.Proto(req("10.0.0.2", "HTTPS, http")),
+		"the first hop is the visitor's",
+	)
+	assert.Equal(t, "http", r.Proto(req("10.0.0.2", "")))
+	assert.Equal(t, "http", r.Proto(req("10.0.0.2", "http, https")))
+	assert.Equal(t, "http", r.Proto(req("203.0.113.9", "https")), "a client's own claim")
+	tlsReq := req("203.0.113.9", "")
+	tlsReq.TLS = &tls.ConnectionState{}
+	assert.Equal(t, "https", r.Proto(tlsReq))
 }

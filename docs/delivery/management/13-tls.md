@@ -38,7 +38,7 @@ không cần chứng chỉ (sửa một lỗi có thật, thêm HSTS và chế �
 | # | Chủ đề | Đề xuất | Lý do |
 |---|---|---|---|
 | D1 | Origin trong rule-set | Control biên dịch `origin`: `{scheme, host, port, hostHeader, tlsMode}` từ các trường đã có, theo cùng cách `netcheck.ProbeOrigin` đang ghép (một hàm dùng chung trong `model` hoặc `zones/rules`, để kiểm origin và traffic thật không lệch nhau). `originAddress` có scheme sẵn vẫn được hiểu như cũ; giao thức trống theo một mặc định duy nhất (Q2). Rule-set schema 8 | Sửa lỗi 1; một nguồn sự thật cho "origin là gì" |
-| D2 | Chế độ TLS tới origin | Trường zone `originTlsMode`: `strict` (mặc định khi `https`: kiểm chứng chỉ theo `originHostHeader`, hoặc host origin nếu trống, làm SNI), `noVerify` (mã hoá, không kiểm: chứng chỉ tự ký). Với `http` thì không áp dụng. Không có chế độ "TLS phía khách, http tới origin" riêng: đó là `originProtocol: http` | Như Full / Full (strict) của các WAAP; tên nói đúng điều nó làm |
+| D2 | Chế độ TLS tới origin | Trường zone `originTlsMode`: `strict` (mặc định khi `https`: kiểm chứng chỉ theo `originHostHeader`, hoặc hostname khách truy cập nếu trống, làm SNI; sửa khi làm PR 1), `noVerify` (mã hoá, không kiểm: chứng chỉ tự ký). Với `http` thì không áp dụng. Không có chế độ "TLS phía khách, http tới origin" riêng: đó là `originProtocol: http` | Như Full / Full (strict) của các WAAP; tên nói đúng điều nó làm |
 | D3 | `noVerify` có điều kiện | Chọn `noVerify` cần ghi lý do (`originTlsNote`), portal cảnh báo "kẻ đứng giữa mạng tới origin đọc được traffic" | Hạ an toàn có chủ ý, có dấu vết |
 | D4 | Biết request tới bằng HTTPS | Edge đọc `X-Forwarded-Proto` chỉ từ `TRUSTED_PROXIES` (như IP client); ngoài đó coi là `http`. Edge gửi origin đúng giao thức khách đã dùng (thay cho `http` cố định) | HSTS và chuyển hướng cần biết; origin cũng cần biết |
 | D5 | HSTS | Trường zone `hsts`: `{maxAge, includeSubdomains, preload}`, mặc định tắt. Edge thêm `Strict-Transport-Security` vào response **chỉ khi request tới bằng HTTPS** (RFC 6797), ghi đè header origin đã gửi. `maxAge` từ 0 (gỡ) tới 2 năm; `preload` cần `includeSubdomains` và `maxAge` ít nhất 1 năm | Đúng chuẩn; bật nhầm HSTS khó gỡ nên mặc định tắt |
@@ -83,7 +83,19 @@ visitor --HTTPS--> lớp TLS phía trước (X-Forwarded-Proto: https) --HTTP-->
 
 ## 8. Tiến độ
 
-Chưa làm.
+**PR 1 (edge) xong:**
+
+- Rule-set schema 8 ở cả hai phía (`CompiledZone.origin`: `scheme`, `host`, `port`, `hostHeader`, `tlsMode`; `CompiledZone.https`:
+  `redirect`, `hsts`), golden cập nhật. Control đã ghi `schemaVersion` 8 nhưng chưa điền hai trường mới (PR 2). Edge đọc được 7 và 8:
+  thiếu `origin` thì đi `originAddress` như cũ.
+- `proxy`: `Upstream` (gốc URL, Host header, bỏ kiểm cert) và `Hop` (IP, hostname, giao thức của khách, khoá origin). Host header
+  trống là hostname khách truy cập (như trước); qua https đó cũng là tên kiểm chứng chỉ và SNI (origin là IP không có chứng chỉ
+  cho IP, nên không lấy host origin như bản thiết kế ghi lúc đầu; D2 và ADR-0056 đã sửa; `testOrigin` theo ở PR 2). Mỗi cặp (tên, chế độ kiểm) một client
+  riêng, kết nối mở cho tên này không dùng lại cho tên khác. TLS 1.2 trở lên tới origin.
+- `clientip.Resolver.Proto`: `https` khi request đến qua TLS hoặc proxy tin cậy ghi `X-Forwarded-Proto: https`; còn lại `http`.
+  Edge gửi origin giao thức thật thay cho `http` cố định.
+- HSTS đặt trên mọi response HTTPS của zone (cả trang của edge), thay header của origin. Chuyển hướng 301 sau phần máy quét và
+  `cdnOnly`, trước khi đánh giá rule; đường sức khoẻ và báo chặn nhầm đi trước nên không bị chuyển.
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 

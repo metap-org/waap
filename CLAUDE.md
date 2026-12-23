@@ -175,7 +175,7 @@ Zone), Developer (owns ScanFinding remediation only, no DdosPolicy/FirewallRule 
 - **Under Attack mode** (2026-11-29, `docs/delivery/management/04-under-attack.md`): `waf.zones.underAttackUntil`
   is written only by `enableUnderAttack`/`disableUnderAttack` (emergency channel: no change request). The edge gate
   runs after IP access lists and never replaces rule evaluation. A `challenge` hands out a clearance only for a
-  solved proof of work. Rule-set schema is 7 (`originAuth` ADR-0051, a rule's `logOnly` ADR-0053, a zone's `clientIp` ADR-0054): deploy the edge before the control plane.
+  solved proof of work. Rule-set schema is 8 (`originAuth` ADR-0051, a rule's `logOnly` ADR-0053, a zone's `clientIp` ADR-0054, `origin` and `https` ADR-0056): deploy the edge before the control plane. The edge believes `X-Forwarded-Proto` only from `TRUSTED_PROXIES`.
 - **Removing a zone** (2026-12-23, ADR-0055, `docs/delivery/management/11-go-zone.md`): `remove`/`restore` are actions,
   never plain transitions. A removed zone holds `<id>.removed.invalid` as its hostname (the real one in `removedHostname`),
   takes no write (`guard.RefuseRemoved`, also through `guard.ChangeControl`), is not counted in the plan, and is purged

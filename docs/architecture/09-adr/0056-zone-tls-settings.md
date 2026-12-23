@@ -15,7 +15,7 @@ chứng chỉ nằm ngoài v1.
 1. **Origin trong rule-set** (schema 8): `{scheme, host, port, hostHeader, tlsMode}`, ghép bằng một hàm dùng chung với `testOrigin`.
    `originAddress` có scheme sẵn giữ nguyên nghĩa; giao thức trống là `http` ở cả hai nơi. Zone đang khai `https` từ đây được gọi bằng
    https thật.
-2. **Chế độ TLS tới origin** `originTlsMode`: `strict` (mặc định với `https`, kiểm chứng chỉ theo host header hoặc host origin, cũng
+2. **Chế độ TLS tới origin** `originTlsMode`: `strict` (mặc định với `https`, kiểm chứng chỉ theo host header hoặc, khi trống, hostname khách truy cập (origin thường là IP, không có chứng chỉ cho IP), cũng
    là SNI) hoặc `noVerify` (mã hoá, không kiểm), `noVerify` bắt buộc có lý do `originTlsNote`.
 3. **Giao thức của khách** lấy từ `X-Forwarded-Proto` chỉ khi đến từ `TRUSTED_PROXIES`, ngoài ra là `http`; edge gửi origin giao thức
    thật thay cho `http` cố định.

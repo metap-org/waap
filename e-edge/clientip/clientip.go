@@ -65,6 +65,24 @@ func (r Resolver) Of(req *http.Request) net.IP {
 	return net.ParseIP(peer)
 }
 
+// Proto is the scheme the visitor used: "https" when the request came over TLS, or when a trusted
+// proxy (the TLS terminator in front) says so in X-Forwarded-Proto; "http" otherwise. A caller
+// cannot claim https by sending the header itself (ADR-0056).
+func (r Resolver) Proto(req *http.Request) string {
+	if req.TLS != nil {
+		return "https"
+	}
+	if !r.trusts(peerOf(req)) {
+		return "http"
+	}
+	// A chain of proxies may list one scheme per hop: the first is the visitor's.
+	first, _, _ := strings.Cut(req.Header.Get("X-Forwarded-Proto"), ",")
+	if strings.EqualFold(strings.TrimSpace(first), "https") {
+		return "https"
+	}
+	return "http"
+}
+
 func (r Resolver) trusts(peer string) bool {
 	addr, err := netip.ParseAddr(peer)
 	return err == nil && contains(r.trusted, addr)

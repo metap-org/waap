@@ -95,7 +95,10 @@ reporting it.
 
 Each of these is a real gap, not a rough edge that will quietly work out:
 
-- **HTTP only** — TLS termination belongs in front of this node.
+- **HTTP only** — TLS termination belongs in front of this node. The visitor's scheme is read from
+  `X-Forwarded-Proto`, believed only from `TRUSTED_PROXIES`; it drives a zone's HSTS header and
+  HTTPS redirect and is passed to the origin. The origin is reached as the rule-set says (scheme,
+  port, Host header, certificate checked or not; ADR-0056).
 - **Buffered request bodies**, not streamed. Fine for a mitigation demo, wrong for large uploads.
 - **No origin health checking or failover.** One origin per zone, and if it is down the visitor
   gets a 502 page.

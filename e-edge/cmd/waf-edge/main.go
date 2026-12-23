@@ -65,7 +65,7 @@ type edge struct {
 	cache     *cache.RuleSetCache
 	limiter   *ratelimit.RateLimiter
 	telemetry *telemetry.Telemetry
-	client    *http.Client
+	clients   *proxy.Clients
 	clientIPs clientip.Resolver
 	scanner   scannerpass.Verifier
 	reports   report.Sender
@@ -150,7 +150,7 @@ func main() {
 		cache:     ruleCache,
 		limiter:   limiter,
 		telemetry: tel,
-		client:    proxy.BuildClient(),
+		clients:   proxy.NewClients(),
 		clientIPs: clientIPs,
 		scanner:   scannerpass.New(cfg.ScannerBypassKeys),
 		reports: report.Sender{
@@ -217,6 +217,12 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// HSTS (ADR-0056) on every https response of the zone, the edge's own pages included.
+	proto := e.clientIPs.Proto(r)
+	if hsts := zone.HSTSHeader(); hsts != "" && proto == "https" {
+		w.Header().Set(proxy.HeaderHSTS, hsts)
+	}
+
 	ip, fromCDN := e.clientIP(r, zone)
 	ipText := ip.String()
 
@@ -248,6 +254,12 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 	}
 	// A real request of the zone, counted for its log-only period (the scanner's are not).
 	e.requests.Add(zone.ZoneID)
+	// A plain http request of a zone that wants https goes there before any rule is evaluated
+	// (ADR-0056); the scanner's pass and the CDN-only refusal above come first.
+	if proto == "http" && zone.RedirectsToHTTPS() {
+		http.Redirect(w, r, "https://"+r.Host+r.URL.RequestURI(), http.StatusMovedPermanently)
+		return
+	}
 	country := ""
 	if e.config.GeoCountryHeader != nil {
 		country = r.Header.Get(*e.config.GeoCountryHeader)
@@ -492,14 +504,22 @@ func (e *edge) passThrough(
 	zone *ruleset.CompiledZone,
 	clientIP, host string,
 ) {
+	base, hostHeader, noVerify := zone.Upstream()
 	if err := proxy.Forward(
-		e.client,
+		e.clients,
 		w,
 		r,
-		zone.OriginAddress,
-		clientIP,
-		host,
-		zone.OriginAuth,
+		proxy.Upstream{
+			Base:       base,
+			HostHeader: hostHeader,
+			NoVerify:   noVerify,
+		},
+		proxy.Hop{
+			ClientIP:   clientIP,
+			Host:       host,
+			Proto:      e.clientIPs.Proto(r),
+			OriginAuth: zone.OriginAuth,
+		},
 		e.config.MaxRequestBodyBytes,
 	); err != nil {
 		var perr *proxy.Error
@@ -512,7 +532,7 @@ func (e *edge) passThrough(
 			"hostname",
 			zone.Hostname,
 			"origin",
-			zone.OriginAddress,
+			base,
 			standard.LogError,
 			err,
 		)

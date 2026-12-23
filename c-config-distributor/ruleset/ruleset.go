@@ -26,7 +26,7 @@ import (
 
 // RulesetSchemaVersion is bumped whenever this file's shape changes incompatibly. The edge
 // refuses anything higher than the version it was built against.
-const RulesetSchemaVersion uint32 = 7
+const RulesetSchemaVersion uint32 = 8
 
 // ZoneKey is the Redis key holding one zone's compiled rule-set, keyed by hostname (what the
 // edge has in hand from the Host header — no lookup table needed on the hot path).
@@ -252,8 +252,44 @@ type CompiledZone struct {
 	OriginAuth string `json:"originAuth,omitempty"`
 	// ClientIP: the zone sits behind the customer's own CDN (ADR-0054); nil when it is reached
 	// directly. Schema 7.
-	ClientIP   *ClientIPSource `json:"clientIp,omitempty"`
-	Ddos       []CompiledDdos  `json:"ddos"`
-	Rules      []CompiledRule  `json:"rules"`
-	CompiledAt string          `json:"compiledAt"`
+	ClientIP *ClientIPSource `json:"clientIp,omitempty"`
+	// Origin: how the edge reaches the origin (ADR-0056); nil leaves it to OriginAddress, http
+	// unless that names a scheme. Schema 8.
+	Origin *Origin `json:"origin,omitempty"`
+	// HTTPS: redirect to https and the HSTS policy (ADR-0056); nil when the zone sets neither.
+	// Schema 8.
+	HTTPS      *HTTPSSettings `json:"https,omitempty"`
+	Ddos       []CompiledDdos `json:"ddos"`
+	Rules      []CompiledRule `json:"rules"`
+	CompiledAt string         `json:"compiledAt"`
+}
+
+// Origin is how the edge reaches a zone's origin: scheme, host and port, the Host header sent
+// (empty: the visitor's hostname; over https also the name the certificate is checked against and
+// the SNI), and the certificate check (TLSStrict, or TLSNoVerify).
+type Origin struct {
+	Scheme     string `json:"scheme"`
+	Host       string `json:"host"`
+	Port       int    `json:"port,omitempty"`
+	HostHeader string `json:"hostHeader,omitempty"`
+	TLSMode    string `json:"tlsMode,omitempty"`
+}
+
+// TLS modes toward the origin (ADR-0056).
+const (
+	TLSStrict   = "strict"
+	TLSNoVerify = "noVerify"
+)
+
+// HTTPSSettings: redirect plain http requests to https, and the HSTS policy of https responses.
+type HTTPSSettings struct {
+	Redirect bool  `json:"redirect,omitempty"`
+	HSTS     *HSTS `json:"hsts,omitempty"`
+}
+
+// HSTS is a Strict-Transport-Security policy (RFC 6797).
+type HSTS struct {
+	MaxAge            int64 `json:"maxAge"`
+	IncludeSubdomains bool  `json:"includeSubdomains,omitempty"`
+	Preload           bool  `json:"preload,omitempty"`
 }
