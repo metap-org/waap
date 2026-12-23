@@ -89,7 +89,13 @@ portal: clientIpCheck -> "N% event 24 giờ qua vẫn mang địa chỉ CDN" -> 
 
 ## 8. Tiến độ
 
-Chưa làm.
+- **PR 1, xong:** rule-set schema 7 ở control và edge (`CompiledZone.clientIp`: `header`, `trusted`, `cdnOnly`; golden đã cập nhật).
+  Edge parse dải một lần khi nạp (`ClientIPSource.Prepare`; dải hỏng thì giữ rule-set cũ của zone), giải IP hai bước
+  (`clientip.Resolver.OfZone`), từ chối request không qua CDN khi `cdnOnly` (403 kèm Ray ID, event `triggeredBy=cdnOnly`, không
+  có form báo chặn nhầm, không tính vào số request của zone). Form báo chặn nhầm kiểm token với cùng IP đã giải theo zone. a-api và
+  read model management nhận `triggeredBy=cdnOnly`. Control chưa điền `clientIp` (PR 2), nên chưa zone nào đổi hành vi.
+  **Thứ tự triển khai:** a-api, edge, rồi control.
+- PR 2, 3: chưa làm.
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 

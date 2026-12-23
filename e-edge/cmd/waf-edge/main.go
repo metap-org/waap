@@ -34,6 +34,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"strconv"
@@ -209,19 +210,14 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Strip the port: a zone is keyed by hostname, and example.com:8080 is the same zone.
-	host, _, found := strings.Cut(r.Host, ":")
-	if !found {
-		host = r.Host
-	}
-
+	host := hostOf(r)
 	zone, ok := e.cache.ZoneFor(host)
 	if !ok {
 		pages.UnknownHost(w)
 		return
 	}
 
-	ip := e.clientIPs.Of(r)
+	ip, fromCDN := e.clientIP(r, zone)
 	ipText := ip.String()
 
 	// The product's own scanner, testing this zone: passed to the origin as is, neither judged nor
@@ -231,6 +227,23 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 	r.Header.Del(scannerpass.Header)
 	if e.scanner.Valid(pass, host, time.Now()) {
 		e.passThrough(w, r, zone, ipText, host)
+		return
+	}
+	// A zone that takes requests only through its CDN refuses one that went around it (ADR-0054).
+	if zone.ClientIP != nil && zone.ClientIP.CDNOnly && !fromCDN && zone.Status == "active" {
+		ray := pages.RayID()
+		e.record(
+			zone,
+			triggeredByCDNOnly,
+			zone.ZoneID,
+			"Only through the zone's CDN",
+			ruleset.ActionBlock,
+			true,
+			ipText,
+			r.URL.Path,
+			ray,
+		)
+		pages.Blocked(w, ray, "")
 		return
 	}
 	// A real request of the zone, counted for its log-only period (the scanner's are not).
@@ -319,6 +332,31 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// triggeredByCDNOnly names the events of requests refused for not coming through the zone's CDN.
+const triggeredByCDNOnly = "cdnOnly"
+
+// hostOf is the request's hostname without the port: a zone is keyed by hostname, and
+// example.com:8080 is the same zone.
+func hostOf(r *http.Request) string {
+	host, _, found := strings.Cut(r.Host, ":")
+	if !found {
+		return r.Host
+	}
+	return host
+}
+
+// clientIP is who is calling, for zone (nil: no zone): behind the zone's own CDN, the address its
+// header names when the request came through the CDN (ADR-0054). fromCDN says it did.
+func (e *edge) clientIP(r *http.Request, zone *ruleset.CompiledZone) (ip net.IP, fromCDN bool) {
+	if zone == nil || zone.ClientIP == nil {
+		return e.clientIPs.Of(r), false
+	}
+	return e.clientIPs.OfZone(r, &clientip.Zone{
+		Header:  zone.ClientIP.Header,
+		Trusted: zone.ClientIP.Prefixes(),
+	})
+}
+
 // record queues a SecurityEvent. It never blocks: a full buffer drops the event, not the request.
 func (e *edge) record(
 	zone *ruleset.CompiledZone,
@@ -363,7 +401,13 @@ func (e *edge) report(w http.ResponseWriter, r *http.Request) {
 		pages.ReportRefused(w, http.StatusBadRequest, "The form could not be read.")
 		return
 	}
-	ip := e.clientIPs.Of(r).String()
+	// The address the block page signed the token for: the same zone-aware one.
+	var zone *ruleset.CompiledZone
+	if z, ok := e.cache.ZoneFor(hostOf(r)); ok {
+		zone = z
+	}
+	resolved, _ := e.clientIP(r, zone)
+	ip := resolved.String()
 	claims, ok := report.Verify(e.config.ClearanceSecret, r.PostForm.Get("token"), ip, time.Now())
 	if !ok {
 		pages.ReportRefused(

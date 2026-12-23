@@ -44,6 +44,11 @@ func TestValidate(t *testing.T) {
 	require.Equal(t, "18a2", e.RayID, "the ray id a blocked visitor reports")
 	require.Nil(t, e.Enforced, "an edge that does not say leaves it unknown")
 
+	refused := validIncoming()
+	refused.TriggeredBy = "cdnOnly"
+	_, err = refused.Validate(now)
+	require.NoError(t, err, "a request that went around the zone's CDN")
+
 	held := validIncoming()
 	held.Enforced = new(bool)
 	e, err = held.Validate(now)

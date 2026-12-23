@@ -17,12 +17,15 @@ package ruleset
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/netip"
+	"strings"
 	"time"
 )
 
 // SchemaVersion is the highest rule-set schema this binary can read.
-const SchemaVersion uint32 = 6
+const SchemaVersion uint32 = 7
 
 const ZoneIndexKey = "waf:zones"
 const EpochKey = "waf:ruleset-epoch"
@@ -291,12 +294,64 @@ type CompiledZone struct {
 	UnderAttackUntil *time.Time `json:"underAttackUntil,omitempty"`
 	// OriginAuth: the zone's origin lock secret (ADR-0051), sent to the origin as
 	// X-Waf-Origin-Auth (package proxy). Empty: the zone has no lock. Schema 5.
-	OriginAuth string         `json:"originAuth,omitempty"`
-	Ddos       []CompiledDdos `json:"ddos"`
-	Rules      []CompiledRule `json:"rules"`
+	OriginAuth string `json:"originAuth,omitempty"`
+	// ClientIP: the zone sits behind the customer's own CDN (ADR-0054). Nil: the address that
+	// connected is the client. Schema 7.
+	ClientIP *ClientIPSource `json:"clientIp,omitempty"`
+	Ddos     []CompiledDdos  `json:"ddos"`
+	Rules    []CompiledRule  `json:"rules"`
 	// CompiledAt: when the control-plane compiled this zone. Not read today; kept for the same
 	// reason as TenantID above.
 	CompiledAt string `json:"compiledAt"`
+}
+
+// ClientIPSource is a zone behind its own CDN: the header the CDN writes the client's address in,
+// the CDN's ranges (the provider's and the customer's, merged by the control plane), and whether a
+// request that did not come through them is refused.
+type ClientIPSource struct {
+	Header  string   `json:"header"`
+	Trusted []string `json:"trusted"`
+	CDNOnly bool     `json:"cdnOnly,omitempty"`
+
+	prefixes []netip.Prefix
+}
+
+// Prepare parses Trusted once, when the rule-set is loaded, so a request never parses a range. A
+// range that does not parse fails the whole zone: half the ranges would believe the header from
+// fewer CDN nodes than the customer declared, or the cache keeps the previous rule-set instead.
+func (s *ClientIPSource) Prepare() error {
+	if s == nil {
+		return nil
+	}
+	if strings.TrimSpace(s.Header) == "" {
+		return errors.New("clientIp: no header")
+	}
+	s.prefixes = make([]netip.Prefix, 0, len(s.Trusted))
+	for _, raw := range s.Trusted {
+		p, err := parsePrefix(raw)
+		if err != nil {
+			return fmt.Errorf("clientIp: trusted range %q: %w", raw, err)
+		}
+		s.prefixes = append(s.prefixes, p)
+	}
+	return nil
+}
+
+// Prefixes are the parsed Trusted ranges (after Prepare).
+func (s *ClientIPSource) Prefixes() []netip.Prefix { return s.prefixes }
+
+func parsePrefix(raw string) (netip.Prefix, error) {
+	raw = strings.TrimSpace(raw)
+	if strings.Contains(raw, "/") {
+		p, err := netip.ParsePrefix(raw)
+		return p.Masked(), err
+	}
+	a, err := netip.ParseAddr(raw)
+	if err != nil {
+		return netip.Prefix{}, err
+	}
+	a = a.Unmap()
+	return netip.PrefixFrom(a, a.BitLen()), nil
 }
 
 // Enforcing: whether the zone's own firewall rules act (ADR-0053). Monitor mode means "evaluate and

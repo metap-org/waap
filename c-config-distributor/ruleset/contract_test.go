@@ -55,7 +55,12 @@ func contractZone() CompiledZone {
 		// Far ahead on purpose: the consumer test checks that the mode applies.
 		UnderAttackUntil: timep("2099-01-01T00:00:00Z"),
 		OriginAuth:       "c2VjcmV0LW9mLXRoZS16b25l",
-		CompiledAt:       "2026-11-07T00:00:00Z",
+		ClientIP: &ClientIPSource{
+			Header:  "CF-Connecting-IP",
+			Trusted: []string{"198.51.100.0/24", "2001:db8::/32"},
+			CDNOnly: true,
+		},
+		CompiledAt: "2026-11-07T00:00:00Z",
 		Ddos: []CompiledDdos{
 			{
 				ID:                   "d1",

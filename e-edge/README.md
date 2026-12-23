@@ -110,6 +110,12 @@ Each of these is a real gap, not a rough edge that will quietly work out:
   `TRUSTED_PROXIES` (the node refuses to start otherwise), and the header is believed only from
   those addresses. `X-Forwarded-For` is read from the right, past the trusted proxies, so what a
   caller puts at the front of the list is never used.
+- **A zone behind the customer's own CDN** (`clientIp` in its rule-set, ADR-0054) is resolved after
+  that: when the address that connected is in the zone's CDN ranges, the zone's header names the
+  client (`X-Forwarded-For` again read from the right, past this node's proxies and the CDN's).
+  Otherwise the connecting address is the client, or, with `cdnOnly`, the request is refused (403
+  and a `cdnOnly` event). The ranges are parsed once when the rule-set loads; a zone whose ranges
+  do not parse keeps its previous rule-set.
 
 ## Running it
 
