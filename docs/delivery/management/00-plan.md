@@ -98,7 +98,7 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 | UC | Trạng thái | Ghi chú | Nguồn |
 |---|---|---|---|
 | 20 Thêm zone | Có | hostname được chuẩn hoá và kiểm (bỏ scheme, đường dẫn, cổng; từ chối IP, tên một nhãn, ký tự lạ; chấp nhận `*.domain`); gõ xong hiện tên đang trỏ về đâu, gợi ý origin, cảnh báo nếu tra không ra; tự tạo domain theo apex; chưa kiểm danh sách đen domain | mã |
-| 21 Xác minh domain | Có | chọn TXT `_waf-verify` hoặc file `/.well-known/waf-verify/<token>` (host phải là domain hoặc tên dưới nó; chỉ kết nối tới địa chỉ công khai). Lỗi đã thấy: domain dùng chung mọi account, khách (vai trò theo account) không tạo được zone và account thừa hưởng xác minh của nhau; thiết kế chờ chốt ([12-domain-theo-account](12-domain-theo-account.md)) | mã |
+| 21 Xác minh domain | Có | chọn TXT `_waf-verify` hoặc file `/.well-known/waf-verify/<token>` (host phải là domain hoặc tên dưới nó; chỉ kết nối tới địa chỉ công khai). Domain thuộc từng account ([12-domain-theo-account](12-domain-theo-account.md), ADR-0057): khách tự tạo zone được, mỗi account tự chứng minh apex bằng token riêng | mã |
 | 22 Hướng dẫn trỏ DNS | Một phần | bản ghi CNAME cần thêm hiện ngay ở bước kết nối kèm nút sao chép, kiểm tra định tuyến chỉ để biết, không chặn; chưa có hướng dẫn riêng cho A/AAAA hay theo nhà cung cấp DNS | mã |
 | 23 Hostname | Một phần | wildcard `*.domain` được chấp nhận (một zone cho mọi subdomain); mỗi zone vẫn một hostname, chưa có nhiều hostname trong một zone | mã |
 | 24 Origin | Có | địa chỉ, giao thức, cổng, Host header (cũng là tên TLS); kiểm tra origin ngay ở form trước khi tạo zone và lưu lần kiểm tra gần nhất; chỉ kết nối tới địa chỉ công khai (tắt được cho dev) | mã |

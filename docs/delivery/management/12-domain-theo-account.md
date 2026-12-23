@@ -1,6 +1,7 @@
 # Domain theo account: thiết kế (2026-12-23)
 
-**Trạng thái: đề xuất, chờ chủ dự án chốt** (câu hỏi ở mục 9).
+**Trạng thái: đã chốt 2026-12-23** — chủ dự án để tự chọn; Q1 đến Q4 theo đề xuất, ghi ở
+[ADR-0057](../../architecture/09-adr/0057-domain-per-account.md).
 
 Use case: UC-21 (xác minh domain), UC-20 (tạo zone, onboarding). Đặc tả: KB1-K5 (cùng org đã xác minh apex thì subdomain không
 cần xác minh lại), KB1-K6 (zone sang org khác phải xác minh lại), KB1-H3 (chủ mới không thừa hưởng của chủ cũ), F2.1.13
@@ -73,9 +74,22 @@ zone khác của B dưới example.com -> nhận verified ngay (KB1-K5)
 
 ## 8. Tiến độ
 
-Chưa làm.
+**Management xong (một PR):**
 
-## 9. Câu hỏi cần chốt
+- `waf.domains`: `accountId` (scope `account`), `claimKey` (unique), `apexDomain` thôi unique; filter `accountId`, `claimKey`
+  (migration `0014_domain_per_account`).
+- Dữ liệu cũ (D6): migration viết tay `0015_domain_per_account_data` (một transaction): domain giao cho account của zone cũ nhất còn
+  sống; account khác nhận domain mới `unverified`, zone của họ trỏ sang và về `unverified`; domain không zone giao account `default`
+  (tạo nếu chưa có); mọi domain có `claimKey`. `.down.sql` không đảo được dữ liệu. Test trên Postgres với dữ liệu kiểu cũ.
+- Tạo zone: chọn account trước, rồi tìm hoặc tạo domain theo `claimKey` dưới danh nghĩa hệ thống (`zone.ClaimKey`); chỉ thừa hưởng
+  `verified` của domain cùng account.
+- Client không tạo domain (`domain.Service.Create` trả 400); `accountId`, `claimKey` của domain và `accountId` của zone không đổi được
+  (chuyển zone sang account khác là UC-82, chưa làm, cần xác minh lại).
+- Test integration: admin chỉ có vai trò trong account tạo được zone (trước là 403), chỉ thấy domain của account mình, không thừa
+  hưởng xác minh của account khác.
+- Portal: không đổi (không có chỗ tạo domain; bước xác minh đọc domain của zone).
+
+## 9. Câu hỏi đã chốt (đều theo đề xuất)
 
 - **Q1.** Domain thuộc từng account, một dòng cho mỗi (account, apex) (D1)? **Đề xuất: có.** Cách khác: giữ một dòng mỗi apex, gắn
   một account sở hữu duy nhất, account khác không được tạo zone dưới apex đó (chặt hơn, nhưng công ty có nhiều account bị chặn).

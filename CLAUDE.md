@@ -180,6 +180,9 @@ Zone), Developer (owns ScanFinding remediation only, no DdosPolicy/FirewallRule 
   never plain transitions. A removed zone holds `<id>.removed.invalid` as its hostname (the real one in `removedHostname`),
   takes no write (`guard.RefuseRemoved`, also through `guard.ChangeControl`), is not counted in the plan, and is purged
   with its policy 30 days later by the sweep.
+- **Domains belong to an account** (2026-12-23, ADR-0057): one `waf.domains` row per account and apex (`claimKey`
+  unique, scope `account`); a zone gets its own account's domain (made by the system with the zone), never another
+  account's proof. Clients do not create domains, and a zone's `accountId` does not change.
 - **What a client may not write** (`zones/guard/ownership.go`): `hasConfig` and the ownership proof.
   Apex grouping uses the Public Suffix List (`zones/rules/apexdomain.go`); the HTTP-file proof is
   read from the apex only. `e-edge` believes `CLIENT_IP_HEADER` only from `TRUSTED_PROXIES`.

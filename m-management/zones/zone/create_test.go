@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/metap-org/waap/m-management/zones/zone"
 	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -28,12 +29,15 @@ func TestCreateMakesTheDomainAndDefaultAccountOnce(t *testing.T) {
 
 	assert.Equal(
 		t,
-		[]string{"create waf.domains", "create waf.accounts", "create waf.zones"},
+		[]string{"create waf.accounts", "create waf.domains", "create waf.zones"},
 		f.records.Log(),
 	)
 	domain, created := f.records.Written(model.Domains), f.records.Written(model.Zones)
 	assert.Equal(t, "example.org", domain["apexDomain"])
 	assert.Equal(t, "unverified", domain["verificationStatus"])
+	account := created["accountId"].(string)
+	assert.Equal(t, account, domain["accountId"], "the zone's account's domain")
+	assert.Equal(t, account+"/example.org", domain["claimKey"])
 	assert.Equal(t, "api.example.org", created["hostname"])
 	assert.Equal(t, []any{"a"}, created["tags"])
 
@@ -46,14 +50,47 @@ func TestCreateTakesTheDomainsVerification(t *testing.T) {
 	for status, want := range map[string]any{"verified": "verified", "unverified": nil} {
 		f := newFixture(t)
 		f.quotaAllows()
+		account := uuid.New()
+		f.records.Store(model.Accounts, account, map[string]any{"status": "active"})
 		f.records.Store(
 			model.Domains,
 			uuid.New(),
-			map[string]any{"apexDomain": "example.org", "verificationStatus": status},
+			map[string]any{
+				"apexDomain":         "example.org",
+				"accountId":          account.String(),
+				"claimKey":           zone.ClaimKey(account.String(), "example.org"),
+				"verificationStatus": status,
+			},
 		)
-		require.NoError(t, f.create(t, map[string]any{"hostname": "www.example.org"}))
+		require.NoError(t, f.create(t, map[string]any{
+			"hostname":  "www.example.org",
+			"accountId": account.String(),
+		}))
 		assert.Equal(t, want, f.records.Written(model.Zones)["verificationStatus"], status)
 	}
+}
+
+// Another account's proof of the same apex counts for nothing (ADR-0057): the zone gets its own
+// account's domain, unproved.
+func TestAnotherAccountsVerificationIsNotInherited(t *testing.T) {
+	f := newFixture(t)
+	f.quotaAllows()
+	mine, theirs := uuid.New(), uuid.New()
+	f.records.Store(model.Accounts, mine, map[string]any{"status": "active"})
+	f.records.Store(model.Domains, uuid.New(), map[string]any{
+		"apexDomain":         "example.org",
+		"accountId":          theirs.String(),
+		"claimKey":           zone.ClaimKey(theirs.String(), "example.org"),
+		"verificationStatus": "verified",
+	})
+	require.NoError(t, f.create(t, map[string]any{
+		"hostname":  "shop.example.org",
+		"accountId": mine.String(),
+	}))
+	assert.Nil(t, f.records.Written(model.Zones)["verificationStatus"])
+	domain := f.records.Written(model.Domains)
+	assert.Equal(t, mine.String(), domain["accountId"])
+	assert.Equal(t, "unverified", domain["verificationStatus"])
 }
 
 func TestCreateInANamedAccount(t *testing.T) {

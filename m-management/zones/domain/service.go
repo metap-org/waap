@@ -10,7 +10,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/permission"
-	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/model"
 )
 
@@ -41,19 +40,17 @@ func NewService(d Deps) *Service {
 	}
 }
 
-// Create adds a domain. It starts unproved, whatever the client claims, with the server's own token.
+// Create is refused: a domain is made with the first zone of its account under its apex, which
+// says whose it is (ADR-0057).
 func (s *Service) Create(
-	ctx context.Context,
-	who *permission.RequestContext,
-	data action.Object,
-	reason *string,
+	context.Context,
+	*permission.RequestContext,
+	action.Object,
+	*string,
 ) (action.Record, error) {
-	// 1. No claim of ownership; the token is the server's.
-	data, err := guard.RefuseOwnershipClaims(model.Domains, data)
-	if err != nil {
-		return action.Record{}, err
-	}
-	return s.records.Create(ctx, model.Domains, data, who, reason)
+	return action.Record{}, action.BadRequest(
+		"A domain is created with its account's first zone under it: add the zone instead.",
+	)
 }
 
 // Update changes a domain's fields.
