@@ -1,6 +1,7 @@
 # TLS của zone: thiết kế (2026-12-23)
 
-**Trạng thái: đề xuất, chờ chủ dự án chốt** (câu hỏi ở mục 9).
+**Trạng thái: đã chốt 2026-12-23** — chủ dự án để tự chọn; Q1 đến Q4 theo đề xuất, ghi ở
+[ADR-0056](../../architecture/09-adr/0056-zone-tls-settings.md).
 
 Use case: UC-25, phần TLS (phần nguồn IP client đã xong: [10-nguon-ip-client](10-nguon-ip-client.md), ADR-0054). Đặc tả: F2.3.4
 (TLS tối thiểu, cipher, HSTS, chế độ TLS tới origin), F2.2.2 (origin: giao thức, cổng, SNI, header host), F2.3.1 đến F2.3.3 (cấp cert
@@ -84,7 +85,7 @@ visitor --HTTPS--> lớp TLS phía trước (X-Forwarded-Proto: https) --HTTP-->
 
 Chưa làm.
 
-## 9. Câu hỏi cần chốt
+## 9. Câu hỏi đã chốt (đều theo đề xuất)
 
 - **Q1.** Làm phần không cần chứng chỉ (D1 đến D7) bây giờ, để phần cert, phiên bản tối thiểu, cipher ngoài v1 (D8)? **Đề xuất: có.**
 - **Q2.** Sửa lỗi 1 bằng cách đưa giao thức, cổng, host header vào rule-set (D1)? Hành vi đổi cho zone đang khai `https`: edge gọi
