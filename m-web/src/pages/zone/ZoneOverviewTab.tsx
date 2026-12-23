@@ -18,6 +18,7 @@ import { ZoneTags } from "../../components/ZoneTags";
 import { ZoneUnderAttack } from "../../components/ZoneUnderAttack";
 import { ZoneOriginLock } from "../../components/ZoneOriginLock";
 import { ZoneEnforcement } from "../../components/ZoneEnforcement";
+import { ZoneClientIP } from "../../components/ZoneClientIP";
 
 export function ZoneOverviewTab({ zone }: { zone: Zone }) {
   const { t } = useTranslation();
@@ -79,6 +80,7 @@ export function ZoneOverviewTab({ zone }: { zone: Zone }) {
       <ZoneUnderAttack zone={zone} />
       <ZoneEnforcement zone={zone} />
       <ZoneOriginLock zone={zone} />
+      <ZoneClientIP zone={zone} />
 
       <ZoneTags zone={zone} />
 

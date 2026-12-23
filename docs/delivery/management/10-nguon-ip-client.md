@@ -107,7 +107,13 @@ portal: clientIpCheck -> "N% event 24 giờ qua vẫn mang địa chỉ CDN" -> 
   dịch như truy cập trực tiếp và ghi log).
   **Dải của preset trong file ship đang để trống**: session này không truy cập được trang công bố của Cloudflare, Fastly, CloudFront.
   Vận hành chép dải từ nguồn ghi trong file trước khi khách chọn nhà cung cấp; tới lúc đó zone phải tự khai dải.
-- PR 3: chưa làm.
+- **PR 3, xong (portal chưa kiểm trên trình duyệt):** action `clientIpCheck` (record scope, `Requires: read`, `zones/cdn/check.go`):
+  trong 24 giờ qua, đọc 500 địa chỉ nhiều event nhất của zone, đếm event có địa chỉ thuộc dải CDN (preset gộp dải zone); từ 50% trở
+  lên là `headerNotRead` (ngưỡng chọn khi viết mã, đặc tả không nêu), ít hơn là `ok`, không có event là `noEvents`, không có quyền
+  xem dữ liệu request là `unknown`, zone truy cập trực tiếp là `direct`. Portal: thẻ "Nguồn IP client" ở tab tổng quan zone (trực
+  tiếp hay sau CDN, nhà cung cấp từ `cdnPresets` kèm cảnh báo khi vận hành chưa có dải, header, dải thêm, `cdnOnly` kèm lời nhắc chỉ
+  bật sau khi kiểm), nút "Kiểm 24 giờ qua", lời nhắc origin đọc IP từ `X-Forwarded-For` (CB6). Lưu đi qua change request khi
+  account bật kiểm soát thay đổi.
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 
