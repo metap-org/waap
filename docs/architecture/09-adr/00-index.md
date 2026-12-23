@@ -59,5 +59,6 @@ cân nhắc. Quyết định bị thay thế giữ lại với trạng thái "B�
 | [0052](0052-request-data-permission.md) | Quyền riêng "xem dữ liệu request" (`waf.request_data`), mặc định operator và admin của account; che IP, path, liên hệ, địa chỉ trong tiêu đề incident ở management; không lọc/gộp theo trường bị che khi không có quyền | Chấp nhận |
 | [0053](0053-staged-enforcement-per-rule.md) | Bật chặn theo bậc bằng `mode` của từng firewall rule (`enforce`/`logOnly`), `protectionMode` là công tắc tổng cho rule của khách; DDoS và IP list luôn chặn khi zone `active`; event có `enforced`; OG3 chỉ cảnh báo | Chấp nhận |
 | [0054](0054-client-ip-behind-customer-cdn.md) | IP client khi zone đứng sau CDN của khách: dải tin cậy và header theo zone, preset Cloudflare/Fastly/CloudFront do vận hành giữ trong management, edge giải sau proxy của chính nó (schema 7), `cdnOnly` mặc định tắt, `clientIpCheck`; TLS ngoài v1 | Chấp nhận |
+| [0055](0055-zone-removal.md) | Gỡ zone bằng trạng thái `removed`: hostname giải phóng ngay (`<id>.removed.invalid`), zone cuối của apex đặt lại xác minh domain, huỷ change request đang chờ, edge "unknown host", khôi phục 30 ngày về `pending`, sau đó xoá mềm cấu hình | Chấp nhận |
 
 Quyết định đang chờ: xem [11. Risks and Technical Debt](../11-risks/00-index.md#113-quyết-định-còn-mở).
