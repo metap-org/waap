@@ -36,6 +36,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -257,8 +258,12 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 	// A plain http request of a zone that wants https goes there before any rule is evaluated
 	// (ADR-0056); the scanner's pass and the CDN-only refusal above come first.
 	if proto == "http" && zone.RedirectsToHTTPS() {
-		http.Redirect(w, r, "https://"+r.Host+r.URL.RequestURI(), http.StatusMovedPermanently)
-		return
+		if target, ok := httpsURL(host, r.URL); ok {
+			// The host is the zone's, checked to be a plain hostname: never another site's.
+			// nosemgrep: go.lang.security.injection.open-redirect.open-redirect
+			http.Redirect(w, r, target, http.StatusMovedPermanently)
+			return
+		}
 	}
 	country := ""
 	if e.config.GeoCountryHeader != nil {
@@ -346,6 +351,25 @@ func (e *edge) handle(w http.ResponseWriter, r *http.Request) {
 
 // triggeredByCDNOnly names the events of requests refused for not coming through the zone's CDN.
 const triggeredByCDNOnly = "cdnOnly"
+
+// httpsURL is the https address of a plain http request: the zone's hostname (port dropped: https
+// has its own), the same path and query. A host that is not plain hostname characters gets none,
+// so a Host header such as "shop.test:@evil.test" can never send the visitor to another site.
+func httpsURL(host string, u *url.URL) (string, bool) {
+	plain := func(c rune) bool {
+		return !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '.' || c == '-')
+	}
+	if host == "" || strings.IndexFunc(host, plain) >= 0 {
+		return "", false
+	}
+	target := url.URL{
+		Scheme:   "https",
+		Host:     host,
+		Path:     u.Path,
+		RawQuery: u.RawQuery,
+	}
+	return target.String(), true
+}
 
 // hostOf is the request's hostname without the port: a zone is keyed by hostname, and
 // example.com:8080 is the same zone.
