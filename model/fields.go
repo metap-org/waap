@@ -6,9 +6,11 @@ package model
 // in model.go.
 
 const (
-	FieldAction               = "action"
-	FieldAlertPolicyID        = "alertPolicyId"
-	FieldApexDomain           = "apexDomain"
+	FieldAction        = "action"
+	FieldAlertPolicyID = "alertPolicyId"
+	FieldApexDomain    = "apexDomain"
+	// A domain's account and apex as one unique key, written by the server (ADR-0057).
+	FieldClaimKey             = "claimKey"
 	FieldAssignedTo           = "assignedTo"
 	FieldBurstWindow          = "burstWindow"
 	FieldCategory             = "category"

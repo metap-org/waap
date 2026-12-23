@@ -10,18 +10,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestANewDomainStartsUnprovedWithTheServersToken(t *testing.T) {
+// A domain is made with its account's first zone under it (ADR-0057), never by a client.
+func TestAClientDoesNotCreateADomain(t *testing.T) {
 	f := newFixture(t)
-	_, err := f.Backend().
-		Create(t.Context(), model.Domains, action.Object{model.FieldVerificationToken: []byte(`"mine"`)}, f.who, nil)
-	require.NoError(t, err)
-	written := f.records.Written(model.Domains)
-	assert.Equal(t, "unverified", written["verificationStatus"])
-	assert.NotEqual(t, "mine", written["verificationToken"])
-
-	_, err = f.Backend().
-		Create(t.Context(), model.Domains, action.Object{model.FieldVerificationStatus: []byte(`"verified"`)}, f.who, nil)
-	assert.Equal(t, 422, actiontest.Status(err))
+	for _, data := range []action.Object{
+		{model.FieldApexDomain: []byte(`"example.org"`)},
+		{model.FieldVerificationStatus: []byte(`"verified"`)},
+	} {
+		_, err := f.Backend().Create(t.Context(), model.Domains, data, f.who, nil)
+		assert.Equal(t, 400, actiontest.Status(err))
+	}
+	assert.Empty(t, f.records.Log())
 }
 
 func TestChangesAreCheckedBeforeTheyAreWritten(t *testing.T) {

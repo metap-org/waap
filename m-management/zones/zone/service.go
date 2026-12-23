@@ -93,12 +93,13 @@ func (s *Service) Create(
 			return err
 		}
 		if named {
-			// 4. It goes under the domain of its apex, verified if that domain already is.
-			if data, err = s.assignDomain(ctx, who, data); err != nil {
+			// 5. It goes into an open account,
+			if data, err = s.assignAccount(ctx, who, data); err != nil {
 				return err
 			}
-			// 5. And into an open account.
-			if data, err = s.assignAccount(ctx, who, data); err != nil {
+			// and under its account's domain for its apex, verified if that domain already is
+			// (ADR-0057).
+			if data, err = s.assignDomain(ctx, who, data); err != nil {
 				return err
 			}
 		}

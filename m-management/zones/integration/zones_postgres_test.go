@@ -81,8 +81,9 @@ func setupRegistry(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegistry 
 	ctx := context.Background()
 	registry := metadata.NewMetadataRegistry()
 	defs := []metadata.EntityDefinition{
-		entities.DomainEntity(),
+		// A domain belongs to an account (ADR-0057): the account table first.
 		entities.AccountEntity(),
+		entities.DomainEntity(),
 		entities.ZoneEntity(),
 		entities.DdosPolicyEntity(),
 		entities.FirewallRuleEntity(),

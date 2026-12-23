@@ -61,5 +61,6 @@ cân nhắc. Quyết định bị thay thế giữ lại với trạng thái "B�
 | [0054](0054-client-ip-behind-customer-cdn.md) | IP client khi zone đứng sau CDN của khách: dải tin cậy và header theo zone, preset Cloudflare/Fastly/CloudFront do vận hành giữ trong management, edge giải sau proxy của chính nó (schema 7), `cdnOnly` mặc định tắt, `clientIpCheck`; TLS ngoài v1 | Chấp nhận |
 | [0055](0055-zone-removal.md) | Gỡ zone bằng trạng thái `removed`: hostname giải phóng ngay (`<id>.removed.invalid`), zone cuối của apex đặt lại xác minh domain, huỷ change request đang chờ, edge "unknown host", khôi phục 30 ngày về `pending`, sau đó xoá mềm cấu hình | Chấp nhận |
 | [0056](0056-zone-tls-settings.md) | TLS của zone: giao thức, cổng, host header origin vào rule-set (schema 8), chế độ TLS tới origin `strict`/`noVerify` có lý do, HSTS và luôn dùng HTTPS mặc định tắt, giao thức khách chỉ tin từ proxy tin cậy; chứng chỉ, TLS tối thiểu, cipher ngoài v1 | Chấp nhận |
+| [0057](0057-domain-per-account.md) | Domain thuộc từng account: một dòng mỗi (account, apex), scope account, `claimKey` unique; zone chỉ thừa hưởng xác minh của domain cùng account; client không tạo domain; dữ liệu cũ giao cho account của zone cũ nhất | Chấp nhận |
 
 Quyết định đang chờ: xem [11. Risks and Technical Debt](../11-risks/00-index.md#113-quyết-định-còn-mở).

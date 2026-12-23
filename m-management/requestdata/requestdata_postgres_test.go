@@ -67,8 +67,11 @@ func TestWhoSeesRequestDataOnARealDatabase(t *testing.T) {
 		model.FieldSlug: raw(t, "shop-"+uuid.NewString()[:8]),
 	}, admin, nil)
 	require.NoError(t, err)
+	apex := uuid.NewString()[:8] + ".test"
 	domain, err := crud.Create(ctx, model.Domains, action.Object{
-		model.FieldApexDomain:         raw(t, uuid.NewString()[:8]+".test"),
+		model.FieldApexDomain:         raw(t, apex),
+		model.FieldAccountID:          raw(t, account.ID.String()),
+		model.FieldClaimKey:           raw(t, account.ID.String()+"/"+apex),
 		model.FieldVerificationToken:  raw(t, "tok"),
 		model.FieldVerificationMethod: raw(t, model.VerificationMethodDNSTxt),
 		model.FieldVerificationStatus: raw(t, model.VerificationUnverified),

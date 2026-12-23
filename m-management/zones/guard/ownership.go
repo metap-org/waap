@@ -67,10 +67,16 @@ var protectedFields = map[string][]string{
 		model.FieldVerificationStatus,
 		model.FieldVerificationToken,
 		model.FieldApexDomain,
+		// Whose proof it is (ADR-0057).
+		model.FieldAccountID,
+		model.FieldClaimKey,
 	},
 	model.Zones: {
 		model.FieldVerificationStatus,
 		model.FieldDomainID,
+		// A zone's domain is its account's (ADR-0057): moving a zone to another account (UC-82)
+		// needs a new proof, so it is not a plain field change.
+		model.FieldAccountID,
 		model.FieldHostname,
 		model.FieldHasConfig,
 		model.FieldUnderAttackUntil,

@@ -1104,7 +1104,23 @@
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
+        "accountId": {
+          "SQLType": "uuid",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
         "apexDomain": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "claimKey": {
           "SQLType": "text",
           "Nullable": true,
           "Origin": {
@@ -1210,6 +1226,20 @@
         }
       },
       "Indexes": {
+        "idx_waf_domains_accountId": {
+          "Expression": "\"accountId\"",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
+        "idx_waf_domains_apexDomain": {
+          "Expression": "\"apexDomain\"",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
         "idx_waf_domains_verificationMethod": {
           "Expression": "\"verificationMethod\"",
           "Unique": false,
@@ -1231,15 +1261,23 @@
           "Valid": true,
           "WhereClause": ""
         },
-        "uniq_waf_domains_apexDomain": {
-          "Expression": "\"apexDomain\"",
+        "uniq_waf_domains_claimKey": {
+          "Expression": "\"claimKey\"",
           "Unique": true,
           "Using": "",
           "Valid": true,
           "WhereClause": "deleted = false"
         }
       },
-      "ForeignKeys": {},
+      "ForeignKeys": {
+        "fk_waf_domains_accountId": {
+          "Column": "accountId",
+          "RefTable": "waf_accounts",
+          "RefColumn": "id",
+          "OnDelete": 0,
+          "Validated": true
+        }
+      },
       "Uniques": {}
     },
     "waf_false_positive_reports": {
