@@ -95,7 +95,19 @@ portal: clientIpCheck -> "N% event 24 giờ qua vẫn mang địa chỉ CDN" -> 
   có form báo chặn nhầm, không tính vào số request của zone). Form báo chặn nhầm kiểm token với cùng IP đã giải theo zone. a-api và
   read model management nhận `triggeredBy=cdnOnly`. Control chưa điền `clientIp` (PR 2), nên chưa zone nào đổi hành vi.
   **Thứ tự triển khai:** a-api, edge, rồi control.
-- PR 2, 3: chưa làm.
+- **PR 2, xong:** `waf.zones` có `clientIpSource`, `cdnProvider`, `clientIpHeader`, `trustedRanges`, `cdnOnly` (migration
+  `0011_client_ip_source`), cả năm là cài đặt traffic (kiểm soát thay đổi, rollback; danh sách dải so sánh theo giá trị nên lưu lại
+  form không đổi gì không bị coi là thay đổi). Kiểm lúc ghi (`zones/rules/clientip.go`, `zone/clientip.go`): header hợp lệ và không
+  nhạy cảm; dải là CIDR công khai, không chồng lên dải riêng hay dải đặc biệt, không rộng hơn /8 hoặc /16, tối đa 200; sau CDN thì cần
+  nhà cung cấp, header (của zone hoặc preset) và ít nhất một dải (của preset hoặc của zone). Kiểm trên giá trị sau khi ghi (gộp giá
+  trị đã lưu), áp cho tạo, sửa, transition và change request. Preset là cấu hình vận hành (`zones/cdn`, `cdn_presets_file` /
+  `CDN_PRESETS_FILE`, file `m-deploy/config/cdn-presets.yaml`); file hỏng thì management không khởi động. Action `cdnPresets`
+  (entity scope, `Requires: read`). Control đọc preset mỗi lần đọc phần chung (`ReadGlobal`; đọc lỗi thì lượt đó dừng, rule-set cũ giữ
+  nguyên) và điền `clientIp` (`compile.ClientIP`: header của zone hoặc preset, dải preset gộp dải zone; thiếu header hay dải thì biên
+  dịch như truy cập trực tiếp và ghi log).
+  **Dải của preset trong file ship đang để trống**: session này không truy cập được trang công bố của Cloudflare, Fastly, CloudFront.
+  Vận hành chép dải từ nguồn ghi trong file trước khi khách chọn nhà cung cấp; tới lúc đó zone phải tự khai dải.
+- PR 3: chưa làm.
 
 ## 9. Câu hỏi đã chốt (đều theo đề xuất)
 

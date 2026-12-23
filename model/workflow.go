@@ -165,6 +165,22 @@ const (
 	TriggeredByCDNOnly = "cdnOnly"
 )
 
+// Where a zone's client address comes from (waf.zones.clientIpSource, ADR-0054): the address that
+// connected, or the header of the customer's own CDN.
+const (
+	ClientIPDirect = "direct"
+	ClientIPCDN    = "cdn"
+)
+
+// The CDN in front of a zone (waf.zones.cdnProvider). The ranges of each named one are the
+// operator's (CDNPreset); custom has only the ranges the customer declares.
+const (
+	CDNCloudflare = "cloudflare"
+	CDNFastly     = "fastly"
+	CDNCloudFront = "cloudfront"
+	CDNCustom     = "custom"
+)
+
 // A zone's protection mode (waf.zones.protectionMode): monitor holds back every firewall rule of the
 // customer; enforce lets each rule's own mode decide. DDoS policies and IP lists act in both.
 const (

@@ -20,6 +20,7 @@ import (
 // events and attachments.
 func Routes(
 	cfg netcheck.Config,
+	cdn model.CDNPresetLookup,
 	plans func(*web.State) model.PlanLookup,
 	guarded func(*web.State) *guard.Backend,
 ) web.Mount {
@@ -44,6 +45,7 @@ func Routes(
 				State:   state,
 				Guarded: guarded,
 			},
+			CDN: cdn,
 		}))
 	}
 }

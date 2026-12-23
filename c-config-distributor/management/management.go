@@ -139,6 +139,12 @@ var (
 		model.FieldOriginKeySlot,
 		model.FieldOriginKeyA,
 		model.FieldOriginKeyB,
+		// Where the client's address comes from (ADR-0054).
+		model.FieldClientIPSource,
+		model.FieldCDNProvider,
+		model.FieldClientIPHeader,
+		model.FieldTrustedRanges,
+		model.FieldCDNOnly,
 	}
 	ddosFields = []string{
 		model.FieldEnabled,
@@ -370,4 +376,25 @@ func (d *Client) MarkRolledOut(
 		return false, fmt.Errorf("marking config version %s rolled out: %w", version.ID, err)
 	}
 	return true, nil
+}
+
+// CDNPresets are the CDN providers' headers and ranges management is configured with (ADR-0054),
+// by name.
+func (d *Client) CDNPresets(ctx context.Context) (map[string]model.CDNPreset, error) {
+	out, err := d.records.Invoke(ctx, action.Call{
+		Entity: model.Zones,
+		Name:   model.ActionCDNPresets,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("cdn presets: %w", err)
+	}
+	var list []model.CDNPreset
+	if err := json.Unmarshal(out["presets"], &list); err != nil {
+		return nil, fmt.Errorf("cdn presets: %w", err)
+	}
+	byName := make(map[string]model.CDNPreset, len(list))
+	for _, p := range list {
+		byName[p.Name] = p
+	}
+	return byName, nil
 }

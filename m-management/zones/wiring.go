@@ -8,6 +8,7 @@ import (
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/kit/env"
 	"github.com/metap-org/waap/m-management/zones/account"
+	"github.com/metap-org/waap/m-management/zones/cdn"
 	"github.com/metap-org/waap/m-management/zones/domain"
 	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/m-management/zones/netcheck"
@@ -33,12 +34,24 @@ func LoadConfig() Config {
 	}
 }
 
+// LoadCDNPresets reads the operator's CDN presets (ADR-0054) from CDN_PRESETS_FILE; unset: none,
+// and a zone behind a CDN declares its own ranges.
+func LoadCDNPresets() (cdn.Presets, error) {
+	return cdn.Load(env.String("CDN_PRESETS_FILE", ""))
+}
+
 // Guarded is the backend every write in this process goes through: each entity by the service that
 // writes it (packages zone, rule, domain, account), a change request by nobody (only its actions).
 // The one place it is built. plans may be nil (no limits); locks is what serialises the plan-limit
 // count-then-create (the tenant router in production, nil for the in-process default).
-func Guarded(inner action.Backend, plans model.PlanLookup, locks guard.Locker) *guard.Backend {
-	return GuardedWith(inner, plans, locks, nil)
+// cdn are the operator's CDN presets a zone is checked against (nil: none).
+func Guarded(
+	inner action.Backend,
+	plans model.PlanLookup,
+	locks guard.Locker,
+	cdn model.CDNPresetLookup,
+) *guard.Backend {
+	return GuardedWith(inner, plans, locks, nil, cdn)
 }
 
 // GuardedWith is Guarded with a count of who could approve, for switching an account to four-eyes
@@ -48,6 +61,7 @@ func GuardedWith(
 	plans model.PlanLookup,
 	locks guard.Locker,
 	approvers guard.ApproverCounter,
+	cdn model.CDNPresetLookup,
 ) *guard.Backend {
 	b := guard.New(inner).
 		WithEntity(model.Zones, zone.NewService(zone.Deps{
@@ -57,6 +71,7 @@ func GuardedWith(
 				Plans:   plans,
 				Locks:   locks,
 			},
+			CDN: cdn,
 		}).Backend()).
 		WithEntity(model.Domains, domain.NewService(domain.Deps{
 			Records: inner,

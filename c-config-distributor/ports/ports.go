@@ -10,6 +10,7 @@ package ports
 
 import (
 	"context"
+	"github.com/metap-org/waap/model"
 	"time"
 
 	"github.com/metap-org/waap/c-config-distributor/analytics"
@@ -27,6 +28,8 @@ type ConfigSource interface {
 	GlobalRulesFor(ctx context.Context) ([]management.Record, error)
 	IPAccessListsFor(ctx context.Context, zoneID string) ([]management.Record, error)
 	GlobalIPAccessListsFor(ctx context.Context) ([]management.Record, error)
+	// CDNPresets are the CDN providers' headers and ranges, by name (ADR-0054).
+	CDNPresets(ctx context.Context) (map[string]model.CDNPreset, error)
 }
 
 // EventSink writes edge telemetry into the Analytics plane, one batch per call. It returns how

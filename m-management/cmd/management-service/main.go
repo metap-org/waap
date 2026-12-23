@@ -17,6 +17,10 @@ package main
 
 import (
 	"context"
+	"github.com/metap-org/metap/pkg/kit/standard"
+	"github.com/metap-org/waap/m-management/zones/cdn"
+	"log/slog"
+	"os"
 	"time"
 
 	"github.com/google/uuid"
@@ -64,6 +68,13 @@ func main() {
 func options() app.Options {
 	zonesCfg, billingCfg := zones.LoadConfig(), billing.LoadConfig()
 	scanningCfg, alertingCfg := scanning.LoadConfig(), alerting.LoadConfig()
+	// The CDN providers' headers and ranges (ADR-0054): a file that does not check out stops the
+	// start, since a wrong range would let anybody choose their address.
+	cdnPresets, err := zones.LoadCDNPresets()
+	if err != nil {
+		slog.Error("loading the CDN presets", standard.LogError, err)
+		os.Exit(1)
+	}
 
 	return app.Options{
 		Name: "management-service",
@@ -84,6 +95,7 @@ func options() app.Options {
 					billingCfg.PlanSource(state.BaseRecords()),
 					state.Locks(),
 					approvers.From(state),
+					cdnPresets,
 				).
 					WithEntity(model.ScanJobs, zoneaccount.New(state.BaseRecords(), model.ScanJobs)).
 
@@ -112,8 +124,11 @@ func options() app.Options {
 			plans := func(s *web.State) model.PlanLookup {
 				return billingCfg.PlanSource(s.BaseRecords())
 			}
-			guarded := func(s *web.State) *guard.Backend { return zones.Guarded(s.Crud, plans(s), s.Router) }
-			zone.Routes(zonesCfg, plans, guarded)(r, state)
+			guarded := func(s *web.State) *guard.Backend {
+				return zones.Guarded(s.Crud, plans(s), s.Router, cdnPresets)
+			}
+			zone.Routes(zonesCfg, cdnPresets, plans, guarded)(r, state)
+			cdn.Routes(cdnPresets)(r, state)
 			rule.Routes(r, state)
 			domain.Routes(zonesCfg)(r, state)
 			account.Routes(r, state)

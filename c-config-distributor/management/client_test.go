@@ -252,3 +252,26 @@ func TestARolloutMarkManagementRefusesIsAnError(t *testing.T) {
 	_, err := c.MarkRolledOut(context.Background(), zoneID, 42, 1, time.Now())
 	assert.Error(t, err)
 }
+
+func TestTheCDNPresetsAreReadFromTheirAction(t *testing.T) {
+	a := &api{answers: map[string]string{
+		"/api/waf.zones/actions/cdnPresets": `{"data":{"presets":[` +
+			`{"name":"cloudflare","header":"CF-Connecting-IP","ranges":["173.245.48.0/20"]},` +
+			`{"name":"fastly","header":"Fastly-Client-IP","ranges":[]}]}}`,
+	}}
+	presets, err := a.client(t).CDNPresets(context.Background())
+	require.NoError(t, err)
+	require.Len(t, presets, 2)
+	assert.Equal(t, []string{"173.245.48.0/20"}, presets["cloudflare"].Ranges)
+
+	bad := &api{
+		answers: map[string]string{
+			"/api/waf.zones/actions/cdnPresets": `{"data":{"presets":"no"}}`,
+		},
+	}
+	_, err = bad.client(t).CDNPresets(context.Background())
+	assert.ErrorContains(t, err, "cdn presets")
+	down := &api{status: http.StatusBadGateway}
+	_, err = down.client(t).CDNPresets(context.Background())
+	assert.ErrorContains(t, err, "cdn presets")
+}

@@ -2,6 +2,7 @@ package guard_test
 
 import (
 	"context"
+	"encoding/json"
 	"github.com/metap-org/metap/pkg/action"
 	"testing"
 
@@ -101,4 +102,24 @@ func TestChangeRequestsAreWrittenOnlyByTheirActions(t *testing.T) {
 	_, err = backend.Delete(ctx, model.ChangeRequests, id, 1, f.who, nil)
 	assert.Equal(t, 403, actiontest.Status(err))
 	assert.Empty(t, f.records.Log())
+}
+
+// A zone's CDN ranges are a list: sent back unchanged, whatever the spelling, they change nothing.
+func TestAListSettingSentBackUnchangedIsNotAChange(t *testing.T) {
+	f := newFixture()
+	f.records.Stored[f.zone].Data[model.FieldTrustedRanges] = []byte(
+		`["198.51.100.0/24", "2001:db8::/32"]`,
+	)
+	f.setAccount(model.ChangeControlReview)
+	check := func(raw string) int {
+		data := action.Object{model.FieldTrustedRanges: json.RawMessage(raw)}
+		return actiontest.Status(
+			guard.ZoneChecks{Records: f.records}.CheckChange(t.Context(), f.zone, data, f.who),
+		)
+	}
+	assert.Equal(t, 200, check(`["198.51.100.0/24","2001:db8::/32"]`))
+	assert.Equal(t, 409, check(`["198.51.100.0/24"]`), "a range less")
+	assert.Equal(t, 409, check(`{`), "not JSON: changed")
+	f.records.Stored[f.zone].Data[model.FieldTrustedRanges] = []byte(`{`)
+	assert.Equal(t, 409, check(`[]`), "stored value not JSON: changed")
 }

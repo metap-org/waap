@@ -63,6 +63,7 @@ const (
 	ActionPlanUsage          = "planUsage"                 // zones (entity scope): the account's plan and what it uses
 	ActionReadiness          = "enforcementReadiness"      // zones: what the held-back rules would have done (ADR-0053)
 	ActionEnableEnforcement  = "enableEnforcement"         // zones: enforce the zone and choose which rules block
+	ActionCDNPresets         = "cdnPresets"                // zones (entity scope): the CDN providers' headers and ranges (ADR-0054)
 	ActionRequestPlan        = "requestPlanChange"         // plan_change_requests (entity scope): an account asks for another plan
 	ActionMyPlanRequests     = "myPlanRequests"            // plan_change_requests (entity scope): the caller's own requests
 	ActionDecidePlan         = "decide"                    // plan_change_requests (record scope): approve or reject

@@ -25,3 +25,7 @@ public_app_url: http://localhost:5173
 # The dev portal is plain http, also from other machines on the network, where a browser would drop
 # Secure cookies. Never set this in a deployment: without it the session cookies are Secure.
 cookie_secure: false
+
+# The CDN providers a zone can sit behind (ADR-0054): headers and ranges, the operator's. Fill the
+# ranges in that file before a customer names a provider.
+cdn_presets_file: /workspace/waap/m-deploy/config/cdn-presets.yaml

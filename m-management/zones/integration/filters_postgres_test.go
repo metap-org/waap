@@ -43,7 +43,7 @@ func TestVerifyingADomainLeavesOtherDomainsZonesUnverified(t *testing.T) {
 	tenantID, userID := uuid.New(), uuid.New()
 	seedAdmin(t, pool, tenantID, userID)
 	state, _ := newTestState(t, pool, registry)
-	api := zones.Guarded(state.Crud, nil, state.Router)
+	api := zones.Guarded(state.Crud, nil, state.Router, nil)
 	rc := adminContext(tenantID, userID)
 	ctx := context.Background()
 	zone := func(host string) action.Record {
@@ -188,7 +188,7 @@ func newOwnershipFixture(t *testing.T) ownershipFixture {
 	tenantID, userID := uuid.New(), uuid.New()
 	seedAdmin(t, pool, tenantID, userID)
 	state, _ := newTestState(t, pool, registry)
-	api := zones.Guarded(state.Crud, nil, state.Router)
+	api := zones.Guarded(state.Crud, nil, state.Router, nil)
 	rc := adminContext(tenantID, userID)
 	object := func(data map[string]any) action.Object {
 		out := action.Object{}

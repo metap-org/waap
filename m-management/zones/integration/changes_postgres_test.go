@@ -52,7 +52,7 @@ func newChangeFixture(t *testing.T) *changeFixture {
 		state:   state,
 		pool:    pool,
 		ctx:     context.Background(),
-		backend: zones.Guarded(state.Crud, nil, state.Router),
+		backend: zones.Guarded(state.Crud, nil, state.Router, nil),
 		admin:   adminContext(tenantID, userID),
 		second:  adminContext(tenantID, secondID),
 		viewer: &permission.RequestContext{
@@ -412,7 +412,7 @@ func TestTheEmergencyChannelDoesNotRenew(t *testing.T) {
 func TestFourEyesNeedsTwoPeopleWhoCanApprove(t *testing.T) {
 	f := newChangeFixture(t)
 	tenant := uuid.MustParse(f.admin.TenantID)
-	f.backend = zones.GuardedWith(f.state.Crud, nil, f.state.Router, approvers.From(f.state))
+	f.backend = zones.GuardedWith(f.state.Crud, nil, f.state.Router, approvers.From(f.state), nil)
 	member := func(roles ...string) uuid.UUID {
 		m, _, err := identity.AddMember(f.ctx, f.pool, identity.NewMember{
 			TenantID: tenant,
