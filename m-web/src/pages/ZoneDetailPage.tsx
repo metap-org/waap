@@ -312,35 +312,39 @@ export function ZoneDetailPage() {
             </TabsTrigger>
           ) : null}
         </TabsList>
-        <TabsContent value="overview">
-          <ZoneOverviewTab zone={record} />
-        </TabsContent>
-        <TabsContent value="ddos">
-          <ZoneDdosTab zoneId={record.id} />
-        </TabsContent>
-        <TabsContent value="rules">
-          <ZoneRulesTab zoneId={record.id} />
-        </TabsContent>
-        <TabsContent value="accessLists">
-          <ZoneAccessListTab zoneId={record.id} />
-        </TabsContent>
-        <TabsContent value="scans">
-          <ZoneScansTab zoneId={record.id} />
-        </TabsContent>
-        <TabsContent value="events">
-          <ZoneEventsTab zoneId={record.id} />
-        </TabsContent>
-        <TabsContent value="changes">
-          <ChangeRequestList zoneId={record.id} />
-        </TabsContent>
-        <TabsContent value="versions">
-          <ZoneVersionsTab zoneId={record.id} />
-        </TabsContent>
-        {entity.data?.audit?.enabled ? (
-          <TabsContent value="audit">
-            <ZoneAuditTab zoneId={record.id} />
+        {/* A removed zone is read only until restored (the server refuses every write): every
+            button and field in its tabs is disabled; the tabs themselves still switch. */}
+        <fieldset disabled={removed} className="contents">
+          <TabsContent value="overview">
+            <ZoneOverviewTab zone={record} />
           </TabsContent>
-        ) : null}
+          <TabsContent value="ddos">
+            <ZoneDdosTab zoneId={record.id} />
+          </TabsContent>
+          <TabsContent value="rules">
+            <ZoneRulesTab zoneId={record.id} />
+          </TabsContent>
+          <TabsContent value="accessLists">
+            <ZoneAccessListTab zoneId={record.id} />
+          </TabsContent>
+          <TabsContent value="scans">
+            <ZoneScansTab zoneId={record.id} />
+          </TabsContent>
+          <TabsContent value="events">
+            <ZoneEventsTab zoneId={record.id} />
+          </TabsContent>
+          <TabsContent value="changes">
+            <ChangeRequestList zoneId={record.id} />
+          </TabsContent>
+          <TabsContent value="versions">
+            <ZoneVersionsTab zoneId={record.id} />
+          </TabsContent>
+          {entity.data?.audit?.enabled ? (
+            <TabsContent value="audit">
+              <ZoneAuditTab zoneId={record.id} />
+            </TabsContent>
+          ) : null}
+        </fieldset>
       </Tabs>
     </div>
   );
