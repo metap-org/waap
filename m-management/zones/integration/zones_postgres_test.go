@@ -33,6 +33,7 @@ import (
 	"github.com/metap-org/metap/pkg/tenancy"
 	"github.com/metap-org/metap/pkg/testkit"
 	"github.com/metap-org/metap/pkg/web"
+	scanentities "github.com/metap-org/waap/m-management/scanning/entities"
 	"github.com/metap-org/waap/m-management/zones"
 	"github.com/metap-org/waap/m-management/zones/entities"
 	"github.com/metap-org/waap/m-management/zones/guard"
@@ -62,8 +63,9 @@ func zoneService(state *web.State, plans model.PlanLookup) *zone.Service {
 			Plans:   plans,
 			Locks:   state.Router,
 		},
-		Editors: zone.RuleEditors{Permissions: state.Permissions},
-		Sink:    action.NewSink(state.Router),
+		Editors:  zone.RuleEditors{Permissions: state.Permissions},
+		Creators: zone.RuleEditors{Permissions: state.Permissions},
+		Sink:     action.NewSink(state.Router),
 		Reports: policy.Reports{
 			Records: state.Crud,
 			Plans:   plans,
@@ -91,6 +93,8 @@ func setupRegistry(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegistry 
 		entities.PolicyVersionEntity(),
 		entities.ConfigVersionEntity(),
 		entities.ChangeRequestEntity(),
+		// A transfer stops the old account's scheduled scans of the zone (ADR-0058).
+		scanentities.ScanJobEntity(),
 	}
 	for _, def := range defs {
 		require.NoError(t, registry.Register(def), "register %s", def.Name)

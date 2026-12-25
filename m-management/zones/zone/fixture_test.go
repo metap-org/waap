@@ -37,6 +37,16 @@ type fixture struct {
 type editors struct {
 	allowed bool
 	err     error
+	// creates answers MayCreateZoneIn (transfer); refused for every account when false.
+	creates bool
+}
+
+func (e *editors) MayCreateZoneIn(
+	context.Context,
+	uuid.UUID,
+	*permission.RequestContext,
+) (bool, error) {
+	return e.creates, e.err
 }
 
 func (e *editors) MayEditRules(
@@ -52,7 +62,7 @@ func newFixture(t *testing.T) *fixture {
 	f := &fixture{
 		records: &actiontest.Records{},
 		sink:    &actiontest.Sink{},
-		editors: &editors{allowed: true},
+		editors: &editors{allowed: true, creates: true},
 		guards:  zonemock.NewGuards(t),
 		net:     zonemock.NewNetwork(t),
 		reports: zonemock.NewReports(t),
@@ -61,13 +71,14 @@ func newFixture(t *testing.T) *fixture {
 		id:      uuid.New(),
 	}
 	f.Service = zone.NewService(zone.Deps{
-		Records: f.records,
-		Sink:    f.sink,
-		Editors: f.editors,
-		Guards:  f.guards,
-		Net:     f.net,
-		Reports: f.reports,
-		Presets: f.presets,
+		Records:  f.records,
+		Sink:     f.sink,
+		Editors:  f.editors,
+		Creators: f.editors,
+		Guards:   f.guards,
+		Net:      f.net,
+		Reports:  f.reports,
+		Presets:  f.presets,
 	})
 	f.store(
 		map[string]any{

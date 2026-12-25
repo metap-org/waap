@@ -64,11 +64,19 @@ func (s *Service) Remove(
 		RestoreUntil: restoreDeadline(now).Format(standard.TimestampMillis),
 	}
 	err = unit.Step(ctx, "remove", func(ctx context.Context) error {
-		if _, err := s.store.move(ctx, who, id, model.ZoneRemove, zone.Version, action.Object{
-			model.FieldHostname:        jx.String(removedHostname(id)),
-			model.FieldRemovedHostname: jx.String(hostname),
-			model.FieldRemovedAt:       jx.String(out.RemovedAt),
-		}, nil); err != nil {
+		data := noTransfer() // a pending transfer offer ends with the zone
+		data[model.FieldHostname] = jx.String(removedHostname(id))
+		data[model.FieldRemovedHostname] = jx.String(hostname)
+		data[model.FieldRemovedAt] = jx.String(out.RemovedAt)
+		if _, err := s.store.move(
+			ctx,
+			who,
+			id,
+			model.ZoneRemove,
+			zone.Version,
+			data,
+			nil,
+		); err != nil {
 			return err
 		}
 		if out.CancelledChanges, err = s.cancelPendingChanges(ctx, who, id); err != nil {

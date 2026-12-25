@@ -43,3 +43,48 @@ func TestRuleEditors(t *testing.T) {
 		assert.ErrorIs(t, err, actiontest.ErrDown, role)
 	}
 }
+
+// Who may take a zone into an account by transfer: whoever may create a zone in it.
+func TestZoneCreators(t *testing.T) {
+	policies := &permissiontest.Store{}
+	check := zone.RuleEditors{Permissions: permission.NewPermissionService(policies)}
+	account := uuid.New()
+	may := func(who *permission.RequestContext) (bool, error) {
+		return check.MayCreateZoneIn(t.Context(), account, who)
+	}
+
+	allowed, err := may(actiontest.Caller("ops"))
+	assert.False(t, allowed)
+	assert.NoError(t, err)
+
+	policies.Allow("ops", model.Zones, "create")
+	allowed, err = may(actiontest.Caller("ops"))
+	assert.True(t, allowed)
+	assert.NoError(t, err)
+
+	// A role held in another account does not reach this one.
+	elsewhere := actiontest.Caller()
+	elsewhere.ScopedRoles = []permission.ScopedRole{{
+		Role:      "ops",
+		ScopeType: model.ScopeAccount,
+		ScopeID:   uuid.NewString(),
+	}}
+	allowed, err = may(elsewhere)
+	assert.False(t, allowed)
+	assert.NoError(t, err)
+	elsewhere.ScopedRoles[0].ScopeID = account.String()
+	allowed, err = may(elsewhere)
+	assert.True(t, allowed, "held in this account")
+	assert.NoError(t, err)
+
+	broken := actiontest.Caller("admin")
+	broken.TenantID = "not-a-tenant"
+	_, err = may(broken)
+	assert.Error(t, err)
+
+	policies.Err = actiontest.ErrDown
+	for _, role := range []string{"ops", "admin"} {
+		_, err := may(actiontest.Caller(role))
+		assert.ErrorIs(t, err, actiontest.ErrDown, role)
+	}
+}

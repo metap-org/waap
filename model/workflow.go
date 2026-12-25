@@ -25,6 +25,9 @@ const (
 // ZoneRestoreWindowDays is how long a removed zone keeps its configuration and can be restored.
 const ZoneRestoreWindowDays = 30
 
+// ZoneTransferWindowDays is how long a transfer code is good for (ADR-0058).
+const ZoneTransferWindowDays = 7
+
 // waf.scan_jobs (StateField "status"). Not terminal: a job can run again.
 const (
 	ScanJobIdle      = "idle"

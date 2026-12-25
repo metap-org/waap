@@ -67,6 +67,14 @@ func TestEveryActionCallsItsMethod(t *testing.T) {
 	post(one+"remove", nil)
 	api.EXPECT().Restore(any1, any1, id).Return(zone.RemovedView{}, nil)
 	post(one+"restore", nil)
+	api.EXPECT().OfferTransfer(any1, any1, id).Return(zone.TransferOffer{}, nil)
+	post(one+"offerTransfer", nil)
+	api.EXPECT().CancelTransfer(any1, any1, id).Return(zone.TransferOffer{}, nil)
+	post(one+"cancelTransfer", nil)
+	api.EXPECT().
+		AcceptTransfer(any1, any1, zone.AcceptTransferInput{Code: "zt_x"}).
+		Return(zone.TransferResult{}, nil)
+	post(all+"acceptTransfer", webtest.Input("code", "zt_x"))
 	api.EXPECT().OriginLockGuide(any1, any1).Return(netcheck.LockGuide{}, nil)
 	post(all+"originLockGuide", nil)
 	api.EXPECT().ExportData(any1, any1).Return(policy.ExportDocument{}, nil)

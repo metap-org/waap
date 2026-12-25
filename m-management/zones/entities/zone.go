@@ -92,6 +92,20 @@ func ZoneEntity() metadata.EntityDefinition {
 			// <id>.removed.invalid, so another zone can take the name). Written by remove/restore only.
 			metadata.NewField(model.FieldRemovedAt, "Removed at", metadata.KindDatetime).Sort(),
 			metadata.NewField(model.FieldRemovedHostname, "Removed hostname", metadata.KindString),
+			// A zone offered to another account (ADR-0058). Written by offerTransfer, cancelTransfer
+			// and acceptTransfer only; the code itself is never stored.
+			metadata.NewField(model.FieldTransferCodeHash, "Transfer code (SHA-256)", metadata.KindString).
+				Index(),
+			metadata.NewField(
+				model.FieldTransferExpiresAt,
+				"Transfer offered until",
+				metadata.KindDatetime,
+			),
+			metadata.NewField(
+				model.FieldTransferOfferedBy,
+				"Transfer offered by",
+				metadata.KindString,
+			),
 			metadata.EnumField(
 				model.FieldProtectionMode,
 				"Protection Mode",
@@ -229,6 +243,8 @@ func ZoneEntity() metadata.EntityDefinition {
 					"protectionMode",
 					model.FieldDomainID,
 					model.FieldAccountID,
+					// acceptTransfer finds the offered zone by its code.
+					model.FieldTransferCodeHash,
 				},
 				// hostname (which zone) and status (is it even protecting anything) are the 2
 				// columns nobody should be able to hide from this list.
@@ -320,10 +336,14 @@ func ZoneEntity() metadata.EntityDefinition {
 		},
 		// A role held only inside an account reaches the zones of that account.
 		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
-		// The origin keys never enter the audit trail, only their hints.
+		// The origin keys never enter the audit trail, only their hints; nor does a transfer code's hash.
 		Audit: &metadata.EntityAuditConfig{
-			Enabled:        true,
-			RedactedFields: []string{model.FieldOriginKeyA, model.FieldOriginKeyB},
+			Enabled: true,
+			RedactedFields: []string{
+				model.FieldOriginKeyA,
+				model.FieldOriginKeyB,
+				model.FieldTransferCodeHash,
+			},
 		},
 		Actions: []metadata.EntityAction{
 			// Removing a zone (ADR-0055) needs the right to delete it; it is not under change
@@ -341,6 +361,30 @@ func ZoneEntity() metadata.EntityDefinition {
 				Description: "Brings a removed zone back, pending activation, if its hostname is still free.",
 				Scope:       metadata.ActionScopeRecord,
 				Requires:    "update",
+			},
+			// Moving a zone to another account (UC-82, ADR-0058): giving it away needs the right to
+			// delete it; taking it needs the right to create a zone in the account it goes to, which
+			// the handler checks against that account.
+			{
+				Name:        model.ActionOfferTransfer,
+				Label:       "Offer transfer",
+				Description: "Makes a one-time code, good for 7 days, that another account uses to take the zone.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "delete",
+			},
+			{
+				Name:        model.ActionCancelTransfer,
+				Label:       "Cancel transfer",
+				Description: "Withdraws the zone's transfer code.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "delete",
+			},
+			{
+				Name:        model.ActionAcceptTransfer,
+				Label:       "Accept transfer",
+				Description: "Takes a zone into an account with the code its current account gave.",
+				Scope:       metadata.ActionScopeEntity,
+				Requires:    "create",
 			},
 			{
 				Name:        model.ActionCDNPresets,

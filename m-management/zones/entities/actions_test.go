@@ -31,7 +31,9 @@ func TestWhoMayRunTheZoneActions(t *testing.T) {
 	sort.Strings(got)
 	// enable/disableUnderAttack change the zone and still say "read": who may run them is the right to
 	// change the zone's firewall rules, which Requires cannot say. The handler checks it
-	// (zones/underattack.go; TestUnderAttackModeFollowsTheRightToChangeTheZonesRules).
+	// (zones/underattack.go; TestUnderAttackModeFollowsTheRightToChangeTheZonesRules). acceptTransfer
+	// says "create" on zones and its handler checks that right in the account the zone goes into
+	// (zones/transfer.go, ADR-0058).
 	want := `waf.change_requests approve read
 waf.change_requests cancel read
 waf.change_requests createGlobalChangeRequest read
@@ -40,7 +42,9 @@ waf.change_requests revise read
 waf.change_requests submit read
 waf.config_versions rollback read
 waf.domains verifyDns update
+waf.zones acceptTransfer create
 waf.zones applyPreset read
+waf.zones cancelTransfer delete
 waf.zones cdnPresets read
 waf.zones checkOriginLock update
 waf.zones clientIpCheck read
@@ -51,6 +55,7 @@ waf.zones enableUnderAttack read
 waf.zones enforcementReadiness read
 waf.zones exportData read
 waf.zones newOriginKey update
+waf.zones offerTransfer delete
 waf.zones originLockGuide read
 waf.zones planUsage read
 waf.zones probeOrigin create
@@ -82,9 +87,9 @@ func describe(actions []metadata.EntityAction) []string {
 	return out
 }
 
-// The origin lock keys never reach the audit trail (ADR-0051).
+// The origin lock keys never reach the audit trail (ADR-0051), nor a transfer code's hash (ADR-0058).
 func TestTheOriginKeysAreRedactedFromTheAuditTrail(t *testing.T) {
 	assert.ElementsMatch(t,
-		[]string{model.FieldOriginKeyA, model.FieldOriginKeyB},
+		[]string{model.FieldOriginKeyA, model.FieldOriginKeyB, model.FieldTransferCodeHash},
 		ZoneEntity().Audit.RedactedFields)
 }

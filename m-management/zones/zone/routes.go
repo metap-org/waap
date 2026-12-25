@@ -33,9 +33,10 @@ func Routes(
 				Plans:   lookup,
 				Locks:   state.Locks(),
 			},
-			Editors: RuleEditors{Permissions: state.Permissions},
-			Sink:    state.Sink(),
-			Net:     cfg,
+			Editors:  RuleEditors{Permissions: state.Permissions},
+			Creators: RuleEditors{Permissions: state.Permissions},
+			Sink:     state.Sink(),
+			Net:      cfg,
 			// The export hands records to whoever may read them: without the origin keys.
 			Reports: policy.Reports{
 				Records: guard.HideOriginKeys{Backend: records},
@@ -96,6 +97,12 @@ func Mount(r *web.Router, state *web.State, zones API) {
 	may(
 		model.ActionRestoreZone,
 	).Post("/api/waf.zones/{id}/actions/restore", web.RecordAction(zones.Restore))
+	may(
+		model.ActionOfferTransfer,
+	).Post("/api/waf.zones/{id}/actions/offerTransfer", web.RecordAction(zones.OfferTransfer))
+	may(
+		model.ActionCancelTransfer,
+	).Post("/api/waf.zones/{id}/actions/cancelTransfer", web.RecordAction(zones.CancelTransfer))
 
 	// Actions on zones as a whole.
 	may(
@@ -113,4 +120,7 @@ func Mount(r *web.Router, state *web.State, zones API) {
 	may(
 		model.ActionPlanUsage,
 	).Post("/api/waf.zones/actions/planUsage", web.CollectionActionWith(zones.PlanUsage))
+	may(
+		model.ActionAcceptTransfer,
+	).Post("/api/waf.zones/actions/acceptTransfer", web.CollectionActionWith(zones.AcceptTransfer))
 }

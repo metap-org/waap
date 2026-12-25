@@ -44,6 +44,7 @@ import {
   type ZoneData,
 } from "../api/waf";
 import { RemovedZoneBanner, RemoveZoneButton } from "../components/ZoneRemoval";
+import { TransferZoneButton } from "../components/ZoneTransfer";
 import { StatusBadge } from "../components/primitives";
 import { ZoneOverviewTab } from "./zone/ZoneOverviewTab";
 import { ZoneDdosTab } from "./zone/ZoneDdosTab";
@@ -243,6 +244,7 @@ export function ZoneDetailPage() {
                 <span key={transition.action}>{button}</span>
               );
             })}
+            {removed ? null : <TransferZoneButton zone={record} />}
             {removed ? null : <RemoveZoneButton zone={record} />}
             {workflow ? (
               <WorkflowVisualizeDialog

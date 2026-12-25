@@ -112,7 +112,7 @@ Với account đã bật:
 | Đường | Ghi chú |
 |---|---|
 | Tắt kiểm soát | Người sửa được account (hiện là admin) tắt được ngay, chỉ có audit. Đặc tả chưa yêu cầu duyệt việc này |
-| Xoá zone, chuyển zone sang account khác | Cần quyền admin, có audit |
+| Xoá zone, chuyển zone sang account khác | Cần quyền xoá zone (chuyển còn cần quyền tạo zone ở account đích, ADR-0058), có audit |
 | Người duyệt rời đi sau khi đã bật `fourEyes` | Không theo dõi; change request kẹt cho tới khi có người thứ hai hoặc tắt |
 | Kênh khẩn với tác dụng tương đương nhưng viết khác | Ví dụ thêm `/32` vào IP, hoặc viết lại điều kiện |
 | Kênh khẩn chặn quá rộng | Một rule `block` tạm có điều kiện rất rộng có thể chặn cả website; BR-6 cho phép, chỉ giới hạn bằng quyền và thời hạn |

@@ -928,6 +928,78 @@ func (_m *API) EXPECT() *API_Expecter {
 	return &API_Expecter{mock: &_m.Mock}
 }
 
+// AcceptTransfer provides a mock function for the type API
+func (_mock *API) AcceptTransfer(ctx context.Context, who *permission.RequestContext, in zone.AcceptTransferInput) (zone.TransferResult, error) {
+	ret := _mock.Called(ctx, who, in)
+
+	if len(ret) == 0 {
+		panic("no return value specified for AcceptTransfer")
+	}
+
+	var r0 zone.TransferResult
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, zone.AcceptTransferInput) (zone.TransferResult, error)); ok {
+		return returnFunc(ctx, who, in)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, zone.AcceptTransferInput) zone.TransferResult); ok {
+		r0 = returnFunc(ctx, who, in)
+	} else {
+		r0 = ret.Get(0).(zone.TransferResult)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *permission.RequestContext, zone.AcceptTransferInput) error); ok {
+		r1 = returnFunc(ctx, who, in)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// API_AcceptTransfer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AcceptTransfer'
+type API_AcceptTransfer_Call struct {
+	*mock.Call
+}
+
+// AcceptTransfer is a helper method to define mock.On call
+//   - ctx context.Context
+//   - who *permission.RequestContext
+//   - in zone.AcceptTransferInput
+func (_e *API_Expecter) AcceptTransfer(ctx any, who any, in any) *API_AcceptTransfer_Call {
+	return &API_AcceptTransfer_Call{Call: _e.mock.On("AcceptTransfer", ctx, who, in)}
+}
+
+func (_c *API_AcceptTransfer_Call) Run(run func(ctx context.Context, who *permission.RequestContext, in zone.AcceptTransferInput)) *API_AcceptTransfer_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *permission.RequestContext
+		if args[1] != nil {
+			arg1 = args[1].(*permission.RequestContext)
+		}
+		var arg2 zone.AcceptTransferInput
+		if args[2] != nil {
+			arg2 = args[2].(zone.AcceptTransferInput)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *API_AcceptTransfer_Call) Return(transferResult zone.TransferResult, err error) *API_AcceptTransfer_Call {
+	_c.Call.Return(transferResult, err)
+	return _c
+}
+
+func (_c *API_AcceptTransfer_Call) RunAndReturn(run func(ctx context.Context, who *permission.RequestContext, in zone.AcceptTransferInput) (zone.TransferResult, error)) *API_AcceptTransfer_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ApplyPreset provides a mock function for the type API
 func (_mock *API) ApplyPreset(ctx context.Context, who *permission.RequestContext, id uuid.UUID, in zone.PresetInput) (presets.Result, error) {
 	ret := _mock.Called(ctx, who, id, in)
@@ -1002,6 +1074,78 @@ func (_c *API_ApplyPreset_Call) Return(result presets.Result, err error) *API_Ap
 }
 
 func (_c *API_ApplyPreset_Call) RunAndReturn(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID, in zone.PresetInput) (presets.Result, error)) *API_ApplyPreset_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CancelTransfer provides a mock function for the type API
+func (_mock *API) CancelTransfer(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (zone.TransferOffer, error) {
+	ret := _mock.Called(ctx, who, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CancelTransfer")
+	}
+
+	var r0 zone.TransferOffer
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID) (zone.TransferOffer, error)); ok {
+		return returnFunc(ctx, who, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID) zone.TransferOffer); ok {
+		r0 = returnFunc(ctx, who, id)
+	} else {
+		r0 = ret.Get(0).(zone.TransferOffer)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *permission.RequestContext, uuid.UUID) error); ok {
+		r1 = returnFunc(ctx, who, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// API_CancelTransfer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CancelTransfer'
+type API_CancelTransfer_Call struct {
+	*mock.Call
+}
+
+// CancelTransfer is a helper method to define mock.On call
+//   - ctx context.Context
+//   - who *permission.RequestContext
+//   - id uuid.UUID
+func (_e *API_Expecter) CancelTransfer(ctx any, who any, id any) *API_CancelTransfer_Call {
+	return &API_CancelTransfer_Call{Call: _e.mock.On("CancelTransfer", ctx, who, id)}
+}
+
+func (_c *API_CancelTransfer_Call) Run(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID)) *API_CancelTransfer_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *permission.RequestContext
+		if args[1] != nil {
+			arg1 = args[1].(*permission.RequestContext)
+		}
+		var arg2 uuid.UUID
+		if args[2] != nil {
+			arg2 = args[2].(uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *API_CancelTransfer_Call) Return(transferOffer zone.TransferOffer, err error) *API_CancelTransfer_Call {
+	_c.Call.Return(transferOffer, err)
+	return _c
+}
+
+func (_c *API_CancelTransfer_Call) RunAndReturn(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (zone.TransferOffer, error)) *API_CancelTransfer_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1362,6 +1506,78 @@ func (_c *API_NewOriginKey_Call) Return(originKeyView zone.OriginKeyView, err er
 }
 
 func (_c *API_NewOriginKey_Call) RunAndReturn(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (zone.OriginKeyView, error)) *API_NewOriginKey_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OfferTransfer provides a mock function for the type API
+func (_mock *API) OfferTransfer(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (zone.TransferOffer, error) {
+	ret := _mock.Called(ctx, who, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OfferTransfer")
+	}
+
+	var r0 zone.TransferOffer
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID) (zone.TransferOffer, error)); ok {
+		return returnFunc(ctx, who, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID) zone.TransferOffer); ok {
+		r0 = returnFunc(ctx, who, id)
+	} else {
+		r0 = ret.Get(0).(zone.TransferOffer)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *permission.RequestContext, uuid.UUID) error); ok {
+		r1 = returnFunc(ctx, who, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// API_OfferTransfer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OfferTransfer'
+type API_OfferTransfer_Call struct {
+	*mock.Call
+}
+
+// OfferTransfer is a helper method to define mock.On call
+//   - ctx context.Context
+//   - who *permission.RequestContext
+//   - id uuid.UUID
+func (_e *API_Expecter) OfferTransfer(ctx any, who any, id any) *API_OfferTransfer_Call {
+	return &API_OfferTransfer_Call{Call: _e.mock.On("OfferTransfer", ctx, who, id)}
+}
+
+func (_c *API_OfferTransfer_Call) Run(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID)) *API_OfferTransfer_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *permission.RequestContext
+		if args[1] != nil {
+			arg1 = args[1].(*permission.RequestContext)
+		}
+		var arg2 uuid.UUID
+		if args[2] != nil {
+			arg2 = args[2].(uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *API_OfferTransfer_Call) Return(transferOffer zone.TransferOffer, err error) *API_OfferTransfer_Call {
+	_c.Call.Return(transferOffer, err)
+	return _c
+}
+
+func (_c *API_OfferTransfer_Call) RunAndReturn(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (zone.TransferOffer, error)) *API_OfferTransfer_Call {
 	_c.Call.Return(run)
 	return _c
 }
