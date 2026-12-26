@@ -68,6 +68,11 @@ func ScanFindingEntity() metadata.EntityDefinition {
 			},
 		},
 		// A role held only inside an account reaches the findings of that account's zones.
+		// What its lists filter on, then sort by (metap v1.3.0): one index serves the page.
+		Indexes: []metadata.EntityIndex{
+			{Fields: []string{model.FieldAccountID, "-" + model.FieldLastSeenAt}},
+			{Fields: []string{model.FieldScanJobID, "-" + model.FieldLastSeenAt}},
+		},
 		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
 		Actions: []metadata.EntityAction{{
 			Name:        model.ActionClaim,

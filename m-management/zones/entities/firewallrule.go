@@ -92,6 +92,10 @@ func FirewallRuleEntity() metadata.EntityDefinition {
 				MaxLimit:    model.LargeMaxListLimit,
 			},
 		},
+		// What its lists filter on, then sort by (metap v1.3.0): one index serves the page.
+		Indexes: []metadata.EntityIndex{
+			{Fields: []string{model.FieldZoneID, model.FieldPriority}},
+		},
 		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
 		Audit: &metadata.EntityAuditConfig{
 			Enabled: true,

@@ -29,3 +29,7 @@ cookie_secure: false
 # The CDN providers a zone can sit behind (ADR-0054): headers and ranges, the operator's. Fill the
 # ranges in that file before a customer names a provider.
 cdn_presets_file: /workspace/waap/m-deploy/config/cdn-presets.yaml
+
+# metap v1.3.0: role and policy changes apply at once; slow SQL is logged (see management.yaml).
+permission_changes_at_once: true
+log_slow_queries_ms: 200

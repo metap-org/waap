@@ -264,6 +264,10 @@ func ZoneEntity() metadata.EntityDefinition {
 				MaxLimit:       model.DefaultMaxListLimit,
 			},
 		},
+		// What its lists filter on, then sort by (metap v1.3.0): one index serves the page.
+		Indexes: []metadata.EntityIndex{
+			{Fields: []string{model.FieldAccountID, "-createdAt"}},
+		},
 		Workflow: &metadata.EntityWorkflow{
 			// No terminal state: a suspended zone can be activated again (the same guard applies, so
 			// it still needs a verified domain and some protection config). Suspending is not a

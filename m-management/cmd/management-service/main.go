@@ -85,6 +85,13 @@ func options() app.Options {
 		SingleDatabase: true,
 		// Nothing in the database names the tenant any more; a sign-in without one lands here.
 		DefaultTenant: uuid.MustParse(model.SingleTenantID),
+		// What metap_dependency_up reports besides the database (METRICS_DATABASE_SECONDS): the
+		// Analytics plane, which events, alerts and readiness read from.
+		Dependencies: func(*web.State) (map[string]func(context.Context) error, error) {
+			return map[string]func(context.Context) error{
+				"analytics": analytics.NewClient(alertingCfg.AnalyticsURL).Ping,
+			}, nil
+		},
 		// The entity tables come from these files, applied with `management-service migrate up`;
 		// the service never creates or alters them when it starts.
 		Migrations:    migrations.FS,
