@@ -17,4 +17,10 @@ type ApproverCounter interface {
 		accountID uuid.UUID,
 		rc *permission.RequestContext,
 	) (int, error)
+	// ApproverIDs is who they are: active people only.
+	ApproverIDs(
+		ctx context.Context,
+		accountID uuid.UUID,
+		rc *permission.RequestContext,
+	) ([]uuid.UUID, error)
 }

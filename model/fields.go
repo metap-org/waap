@@ -73,6 +73,10 @@ const (
 	// A removed zone (ADR-0055): when, and the hostname it gave up.
 	FieldRemovedAt       = "removedAt"
 	FieldRemovedHostname = "removedHostname"
+	// An account under four-eyes that has fewer than two people who could approve: since when, and
+	// when they were last told.
+	FieldApproversShortSince = "approversShortSince"
+	FieldApproversNotifiedAt = "approversNotifiedAt"
 	// Onboarding reminders sent for a pending zone (UC-28): how many (0 to 3, one per day 1, 3, 7) and when.
 	FieldOnboardingReminders  = "onboardingReminders"
 	FieldOnboardingRemindedAt = "onboardingRemindedAt"

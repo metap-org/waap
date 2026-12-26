@@ -172,6 +172,8 @@ Zone), Developer (owns ScanFinding remediation only, no DdosPolicy/FirewallRule 
   operations applied in a `Step` and rolled back. `waf.change_requests` rows are written only by their actions.
   Server code that must write policy under control marks its context with `guard.Publishing`; the doc lists what
   is not gated yet. Global rules, zone traffic settings and rollback targets are gated. Guard order in `guard/backend.go` is innermost first.
+  A `fourEyes` account short of two approvers is marked (`approversShortSince`, `approversNotifiedAt`) and its approvers
+  emailed weekly by the sweep `zones/account.Watch`; those fields are the sweep's only, and nothing lowers the control by itself.
 - **Under Attack mode** (2026-11-29, `docs/delivery/management/04-under-attack.md`): `waf.zones.underAttackUntil`
   is written only by `enableUnderAttack`/`disableUnderAttack` (emergency channel: no change request). The edge gate
   runs after IP access lists and never replaces rule evaluation. A `challenge` hands out a clearance only for a

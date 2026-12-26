@@ -47,23 +47,25 @@ func (_m *Directory) EXPECT() *Directory_Expecter {
 	return &Directory_Expecter{mock: &_m.Mock}
 }
 
-// CountActive provides a mock function for the type Directory
-func (_mock *Directory) CountActive(ctx context.Context, tenant uuid.UUID, ids []uuid.UUID) (int, error) {
+// Active provides a mock function for the type Directory
+func (_mock *Directory) Active(ctx context.Context, tenant uuid.UUID, ids []uuid.UUID) ([]uuid.UUID, error) {
 	ret := _mock.Called(ctx, tenant, ids)
 
 	if len(ret) == 0 {
-		panic("no return value specified for CountActive")
+		panic("no return value specified for Active")
 	}
 
-	var r0 int
+	var r0 []uuid.UUID
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, []uuid.UUID) (int, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, []uuid.UUID) ([]uuid.UUID, error)); ok {
 		return returnFunc(ctx, tenant, ids)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, []uuid.UUID) int); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, []uuid.UUID) []uuid.UUID); ok {
 		r0 = returnFunc(ctx, tenant, ids)
 	} else {
-		r0 = ret.Get(0).(int)
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]uuid.UUID)
+		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, []uuid.UUID) error); ok {
 		r1 = returnFunc(ctx, tenant, ids)
@@ -73,20 +75,20 @@ func (_mock *Directory) CountActive(ctx context.Context, tenant uuid.UUID, ids [
 	return r0, r1
 }
 
-// Directory_CountActive_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CountActive'
-type Directory_CountActive_Call struct {
+// Directory_Active_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Active'
+type Directory_Active_Call struct {
 	*mock.Call
 }
 
-// CountActive is a helper method to define mock.On call
+// Active is a helper method to define mock.On call
 //   - ctx context.Context
 //   - tenant uuid.UUID
 //   - ids []uuid.UUID
-func (_e *Directory_Expecter) CountActive(ctx any, tenant any, ids any) *Directory_CountActive_Call {
-	return &Directory_CountActive_Call{Call: _e.mock.On("CountActive", ctx, tenant, ids)}
+func (_e *Directory_Expecter) Active(ctx any, tenant any, ids any) *Directory_Active_Call {
+	return &Directory_Active_Call{Call: _e.mock.On("Active", ctx, tenant, ids)}
 }
 
-func (_c *Directory_CountActive_Call) Run(run func(ctx context.Context, tenant uuid.UUID, ids []uuid.UUID)) *Directory_CountActive_Call {
+func (_c *Directory_Active_Call) Run(run func(ctx context.Context, tenant uuid.UUID, ids []uuid.UUID)) *Directory_Active_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -109,12 +111,12 @@ func (_c *Directory_CountActive_Call) Run(run func(ctx context.Context, tenant u
 	return _c
 }
 
-func (_c *Directory_CountActive_Call) Return(n int, err error) *Directory_CountActive_Call {
-	_c.Call.Return(n, err)
+func (_c *Directory_Active_Call) Return(uUIDs []uuid.UUID, err error) *Directory_Active_Call {
+	_c.Call.Return(uUIDs, err)
 	return _c
 }
 
-func (_c *Directory_CountActive_Call) RunAndReturn(run func(ctx context.Context, tenant uuid.UUID, ids []uuid.UUID) (int, error)) *Directory_CountActive_Call {
+func (_c *Directory_Active_Call) RunAndReturn(run func(ctx context.Context, tenant uuid.UUID, ids []uuid.UUID) ([]uuid.UUID, error)) *Directory_Active_Call {
 	_c.Call.Return(run)
 	return _c
 }

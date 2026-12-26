@@ -140,7 +140,12 @@ func options() app.Options {
 			cdn.Routes(cdnPresets)(r, state)
 			rule.Routes(r, state)
 			domain.Routes(zonesCfg)(r, state)
-			account.Routes(r, state)
+			account.Routes(
+				func(s *web.State) account.Approvers { return approvers.From(s) },
+			)(
+				r,
+				state,
+			)
 			changes.Routes(func(s *web.State) action.Backend { return guarded(s) })(r, state)
 			rollback.Routes(func(s *web.State) action.Backend { return guarded(s) })(r, state)
 			enforcement.Routes(
@@ -193,6 +198,14 @@ func options() app.Options {
 				},
 				PortalURL: state.PublicAppURL,
 			}
+			// Accounts under four-eyes left with fewer than two approvers: marked, the rest told weekly.
+			approverWatch := account.Watch{
+				Records:   state.BaseRecords(),
+				Approvers: approvers.From(state),
+				Mail:      state.Mailer,
+				Emails:    reminders.Emails,
+				PortalURL: state.PublicAppURL,
+			}
 			go sweep.Run(context.Background(), every, state.Router,
 				sweep.Task{
 					Name: "correlate incidents",
@@ -212,6 +225,13 @@ func options() app.Options {
 					Name: "onboarding reminders",
 					Run: func(ctx context.Context, rc *permission.RequestContext) error {
 						_, err := reminders.Run(ctx, rc, time.Now().UTC())
+						return err
+					},
+				},
+				sweep.Task{
+					Name: "four-eyes approvers",
+					Run: func(ctx context.Context, rc *permission.RequestContext) error {
+						_, err := approverWatch.Run(ctx, rc, time.Now().UTC())
 						return err
 					},
 				},

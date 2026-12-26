@@ -38,6 +38,7 @@ import {
   createRecord,
   transitionRecord,
   updateRecord,
+  useApproverStatus,
   useInvalidateWaf,
   useRecords,
   type WafRecord,
@@ -50,10 +51,20 @@ type AccountData = {
   status?: string;
   /** Empty means off. */
   changeControl?: string;
+  /** Set by the server while a four-eyes account has fewer than two people who may approve. */
+  approversShortSince?: string | null;
 };
 
 const CHANGE_CONTROL = ["off", "review", "fourEyes"] as const;
 type Account = WafRecord<AccountData>;
+
+function isShort(account: Account) {
+  return (
+    account.data.changeControl === "fourEyes" &&
+    !!account.data.approversShortSince &&
+    (account.data.status ?? account.status) !== "closed"
+  );
+}
 
 type ScopeMember = {
   userId: string;
@@ -83,6 +94,7 @@ export function AccountsPage() {
   const [members, setMembers] = useState<Account | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const accounts = useRecords<AccountData>(ENTITIES.accounts, {}, 100);
+  const short = (accounts.data ?? []).filter(isShort);
   const zones = useRecords<{ accountId?: string }>(ENTITIES.zones, {}, 100);
   const zoneCount = (id: string) =>
     (zones.data ?? []).filter((z) => z.data.accountId === id).length;
@@ -118,6 +130,15 @@ export function AccountsPage() {
       {error ? (
         <Alert variant="destructive" className="mb-4">
           <AlertDescription>{error.message}</AlertDescription>
+        </Alert>
+      ) : null}
+      {short.length > 0 ? (
+        <Alert className="mb-4">
+          <AlertDescription>
+            {t("waf.accounts.approversShort", {
+              names: short.map((a) => a.data.name).join(", "),
+            })}
+          </AlertDescription>
         </Alert>
       ) : null}
       {accounts.isLoading ? (
@@ -161,6 +182,11 @@ export function AccountsPage() {
                     {t(
                       `waf.accounts.changeControl.${account.data.changeControl || "off"}`,
                     )}
+                    {isShort(account) ? (
+                      <span className="block text-xs text-amber-600 dark:text-amber-500">
+                        {t("waf.accounts.approversShortBadge")}
+                      </span>
+                    ) : null}
                   </TableCell>
                   <TableCell>
                     <StatusBadge
@@ -231,6 +257,7 @@ function EditDialog({
   const [changeControl, setChangeControl] = useState(
     account?.data.changeControl || "off",
   );
+  const approvers = useApproverStatus(account?.id);
   const [error, setError] = useState<Error | null>(null);
 
   async function save() {
@@ -289,6 +316,19 @@ function EditDialog({
           <p className="mt-1 text-xs text-muted-foreground">
             {t(`waf.accounts.changeControlHint.${changeControl}`)}
           </p>
+          {changeControl === "fourEyes" && approvers.data ? (
+            <p
+              className={
+                approvers.data.approvers < 2
+                  ? "mt-1 text-xs text-amber-600 dark:text-amber-500"
+                  : "mt-1 text-xs text-muted-foreground"
+              }
+            >
+              {t("waf.accounts.approversCount", {
+                count: approvers.data.approvers,
+              })}
+            </p>
+          ) : null}
         </div>
         {error ? (
           <Alert variant="destructive">

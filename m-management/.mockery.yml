@@ -26,6 +26,7 @@ packages:
       Network: {}
   github.com/metap-org/waap/m-management/zones/account:
     interfaces:
+      API: {}
       Approvers: {}
   github.com/metap-org/waap/m-management/zones/rollback:
     interfaces:

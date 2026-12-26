@@ -50,20 +50,24 @@ func (d storedDirectory) RolesHeld(
 	return roles, nil
 }
 
-func (d storedDirectory) CountActive(
+func (d storedDirectory) Active(
 	ctx context.Context,
 	tenant uuid.UUID,
 	ids []uuid.UUID,
-) (int, error) {
-	_, total, err := identity.ListMembers(
+) ([]uuid.UUID, error) {
+	members, _, err := identity.ListMembers(
 		ctx,
 		d.state.Router.SharedPool(),
 		tenant,
 		identity.ListQuery{
 			IDs:    ids,
 			Status: "active",
-			Limit:  1,
+			Limit:  len(ids),
 		},
 	)
-	return total, err
+	out := make([]uuid.UUID, 0, len(members))
+	for _, m := range members {
+		out = append(out, m.ID)
+	}
+	return out, err
 }

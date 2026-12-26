@@ -38,13 +38,22 @@ func (a counter) CountApprovers(
 	accountID uuid.UUID,
 	rc *permission.RequestContext,
 ) (int, error) {
+	ids, err := a.ApproverIDs(ctx, accountID, rc)
+	return len(ids), err
+}
+
+func (a counter) ApproverIDs(
+	ctx context.Context,
+	accountID uuid.UUID,
+	rc *permission.RequestContext,
+) ([]uuid.UUID, error) {
 	tenant, err := uuid.Parse(rc.TenantID)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	roles, err := a.directory.RolesHeld(ctx, tenant, accountID)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	var may []uuid.UUID
 	for user, held := range roles {
@@ -56,14 +65,14 @@ func (a counter) CountApprovers(
 		}
 		decision, err := a.permissions.CanUpdateEntity(ctx, as, model.FirewallRules)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
 		if decision.Allowed {
 			may = append(may, user)
 		}
 	}
 	if len(may) == 0 {
-		return 0, nil
+		return nil, nil
 	}
-	return a.directory.CountActive(ctx, tenant, may)
+	return a.directory.Active(ctx, tenant, may)
 }

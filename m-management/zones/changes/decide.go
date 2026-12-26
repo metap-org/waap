@@ -75,7 +75,9 @@ func (s Service) Approve(
 		if mode == model.ChangeControlFourEyes {
 			return Outcome{}, forbidden(
 				model.ErrSelfApproval,
-				"This account requires someone else to approve your change.",
+				"This account requires someone else to approve your change. If nobody else may "+
+					"change its rules, add a second person who may, or switch the account to "+
+					"review (Accounts page).",
 			)
 		}
 		kind = model.DecisionSelfConfirmed

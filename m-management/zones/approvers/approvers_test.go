@@ -35,11 +35,14 @@ func TestOnlyThoseWhoMayChangeRulesAreCounted(t *testing.T) {
 	account, who := uuid.New(), actiontest.Caller("admin")
 	directory.EXPECT().RolesHeld(mock.Anything, mock.Anything, account).Return(held, nil)
 	directory.EXPECT().
-		CountActive(mock.Anything, mock.Anything, []uuid.UUID{analyst}).
-		Return(1, nil)
+		Active(mock.Anything, mock.Anything, []uuid.UUID{analyst}).
+		Return([]uuid.UUID{analyst}, nil)
 	n, err := a.CountApprovers(t.Context(), account, who)
 	assert.NoError(t, err)
 	assert.Equal(t, 1, n)
+	ids, err := a.ApproverIDs(t.Context(), account, who)
+	assert.NoError(t, err)
+	assert.Equal(t, []uuid.UUID{analyst}, ids)
 }
 
 func TestNobodyToCount(t *testing.T) {
@@ -51,7 +54,7 @@ func TestNobodyToCount(t *testing.T) {
 		t.Context(),
 		uuid.Nil,
 		actiontest.Caller("admin"),
-	) // CountActive is not asked
+	) // Active is not asked
 	assert.NoError(t, err)
 	assert.Zero(t, n)
 }
