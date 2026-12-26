@@ -92,6 +92,17 @@ func ZoneEntity() metadata.EntityDefinition {
 			// <id>.removed.invalid, so another zone can take the name). Written by remove/restore only.
 			metadata.NewField(model.FieldRemovedAt, "Removed at", metadata.KindDatetime).Sort(),
 			metadata.NewField(model.FieldRemovedHostname, "Removed hostname", metadata.KindString),
+			// Onboarding reminders sent for a pending zone (UC-28). Written by the reminder pass only.
+			metadata.NewField(
+				model.FieldOnboardingReminders,
+				"Onboarding reminders sent",
+				metadata.KindNumber,
+			),
+			metadata.NewField(
+				model.FieldOnboardingRemindedAt,
+				"Last onboarding reminder",
+				metadata.KindDatetime,
+			),
 			// A zone offered to another account (ADR-0058). Written by offerTransfer, cancelTransfer
 			// and acceptTransfer only; the code itself is never stored.
 			metadata.NewField(model.FieldTransferCodeHash, "Transfer code (SHA-256)", metadata.KindString).

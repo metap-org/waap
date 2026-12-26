@@ -28,6 +28,7 @@ const (
 	msgUnderAttack      = "is set by the Under Attack mode actions only"
 	msgOriginLock       = "is set by checkOriginLock and skipOriginLock only"
 	msgTransfer         = "is set by the transfer actions only"
+	msgReminders        = "is set by the onboarding reminders only"
 )
 
 // transferFields are written by offerTransfer, cancelTransfer and acceptTransfer only (ADR-0058).
@@ -101,6 +102,8 @@ var protectedFields = map[string][]string{
 		model.FieldTransferCodeHash,
 		model.FieldTransferExpiresAt,
 		model.FieldTransferOfferedBy,
+		model.FieldOnboardingReminders,
+		model.FieldOnboardingRemindedAt,
 	},
 }
 
@@ -157,6 +160,12 @@ func CheckOwnership(
 			model.FieldTransferExpiresAt,
 			model.FieldTransferOfferedBy:
 			fieldErrors[field] = []string{msgTransfer}
+		case model.FieldOnboardingReminders, model.FieldOnboardingRemindedAt:
+			// Never reminded reads as none sent.
+			if falsy(stored[field]) && (falsy(next) || string(bytes.TrimSpace(next)) == "0") {
+				continue
+			}
+			fieldErrors[field] = []string{msgReminders}
 		case model.FieldHostname:
 			// A zone may be renamed, but only to a name its own domain's proof covers.
 			before, _ := jx.AsString(stored[field])

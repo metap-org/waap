@@ -73,6 +73,9 @@ const (
 	// A removed zone (ADR-0055): when, and the hostname it gave up.
 	FieldRemovedAt       = "removedAt"
 	FieldRemovedHostname = "removedHostname"
+	// Onboarding reminders sent for a pending zone (UC-28): how many (0 to 3, one per day 1, 3, 7) and when.
+	FieldOnboardingReminders  = "onboardingReminders"
+	FieldOnboardingRemindedAt = "onboardingRemindedAt"
 	// A zone offered to another account (ADR-0058): the code's SHA-256, until when, and by whom.
 	FieldTransferCodeHash  = "transferCodeHash"
 	FieldTransferExpiresAt = "transferExpiresAt"

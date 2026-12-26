@@ -3252,6 +3252,22 @@
             "Backfilled": true
           }
         },
+        "onboardingRemindedAt": {
+          "SQLType": "timestamptz",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "onboardingReminders": {
+          "SQLType": "double precision",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
         "originAddress": {
           "SQLType": "text",
           "Nullable": true,
