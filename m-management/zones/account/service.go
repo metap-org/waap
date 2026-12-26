@@ -42,6 +42,9 @@ func (s *Service) Create(
 	data action.Object,
 	reason *string,
 ) (action.Record, error) {
+	if err := refuseWatchFields(data, nil); err != nil {
+		return action.Record{}, err
+	}
 	// 1. Two-person approval is switched on only with two people who could approve.
 	if asksFourEyes(data) {
 		if err := s.requireApprovers(ctx, uuid.Nil, who); err != nil {
@@ -60,7 +63,17 @@ func (s *Service) Update(
 	data action.Object,
 	reason *string,
 ) (action.Record, error) {
-	// 1. Two-person approval is switched on only with two people who could approve. An edit of an
+	// 1. The watch's fields are the system's (a form sends them back as it read them).
+	if namesWatchFields(data) {
+		got, err := s.records.Get(ctx, model.Accounts, id, who)
+		if err != nil {
+			return action.Record{}, err
+		}
+		if err := refuseWatchFields(data, got.Record.Data); err != nil {
+			return action.Record{}, err
+		}
+	}
+	// 2. Two-person approval is switched on only with two people who could approve. An edit of an
 	// account that already has it, a rename say, is not switching it on.
 	if asksFourEyes(data) && s.approvers != nil {
 		got, err := s.records.Get(ctx, model.Accounts, id, who)
@@ -96,6 +109,35 @@ func (s *Service) Transition(
 		Action:          name,
 		ExpectedVersion: version,
 	}, data, who, reason)
+}
+
+// watchFields are written by Watch only.
+var watchFields = []string{model.FieldApproversShortSince, model.FieldApproversNotifiedAt}
+
+func namesWatchFields(data action.Object) bool {
+	for _, f := range watchFields {
+		if _, ok := data[f]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+// refuseWatchFields refuses a value of a watch field other than the stored one (absent counts as
+// null).
+func refuseWatchFields(data, stored action.Object) error {
+	for _, f := range watchFields {
+		raw, ok := data[f]
+		if !ok {
+			continue
+		}
+		next, _ := jx.AsString(raw)
+		before, _ := jx.AsString(stored[f])
+		if next != before {
+			return action.Invalid(f, "is set by the system's approver watch only")
+		}
+	}
+	return nil
 }
 
 func asksFourEyes(data action.Object) bool {

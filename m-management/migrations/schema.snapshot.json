@@ -6,6 +6,22 @@
       "HasLegacyData": false,
       "LegacySyncTriggers": null,
       "Columns": {
+        "approversNotifiedAt": {
+          "SQLType": "timestamptz",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "approversShortSince": {
+          "SQLType": "timestamptz",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
         "changeControl": {
           "SQLType": "text",
           "Nullable": true,

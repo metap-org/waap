@@ -40,15 +40,37 @@ func AccountEntity() metadata.EntityDefinition {
 				model.ChangeControlReview,
 				model.ChangeControlFourEyes,
 			),
+			// Under four-eyes with fewer than two people who could approve: change requests wait for
+			// nobody. Written by the system's watch only (account.Watch).
+			metadata.NewField(
+				model.FieldApproversShortSince,
+				"Approvers short since",
+				metadata.KindDatetime,
+			),
+			metadata.NewField(
+				model.FieldApproversNotifiedAt,
+				"Approvers last told",
+				metadata.KindDatetime,
+			),
 		},
 		ListViews: []metadata.EntityListView{{
 			Name: "default", Label: "Default",
-			Fields:         []string{"name", "slug", "status"},
-			Filters:        []string{"status", model.FieldSlug},
+			Fields: []string{"name", "slug", "status"},
+			// changeControl: the watch lists the accounts under four-eyes.
+			Filters:        []string{"status", model.FieldSlug, model.FieldChangeControl},
 			RequiredFields: []string{"name"},
 			DefaultSort:    metadata.Ptr("name"),
 			MaxLimit:       model.DefaultMaxListLimit,
 		}},
+		Actions: []metadata.EntityAction{
+			{
+				Name:        model.ActionApproverStatus,
+				Label:       "Approver status",
+				Description: "How many people could approve a change under the account's change control.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "read",
+			},
+		},
 		Workflow: &metadata.EntityWorkflow{
 			StateField:     model.FieldStatus,
 			InitialState:   model.AccountActive,

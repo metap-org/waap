@@ -16,4 +16,18 @@ type Approvers interface {
 		accountID uuid.UUID,
 		rc *permission.RequestContext,
 	) (int, error)
+	ApproverIDs(
+		ctx context.Context,
+		accountID uuid.UUID,
+		rc *permission.RequestContext,
+	) ([]uuid.UUID, error)
+}
+
+// API is what the routes call: *Service.
+type API interface {
+	ApproverStatus(
+		ctx context.Context,
+		who *permission.RequestContext,
+		id uuid.UUID,
+	) (ApproverStatus, error)
 }

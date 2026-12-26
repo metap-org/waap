@@ -67,6 +67,7 @@ const (
 	ActionClientIPCheck      = "clientIpCheck"             // zones: do events still carry the CDN's addresses?
 	ActionRemoveZone         = "remove"                    // zones: remove, freeing the hostname (ADR-0055)
 	ActionRestoreZone        = "restore"                   // zones: bring a removed zone back within 30 days
+	ActionApproverStatus     = "approverStatus"            // accounts: who could approve under its change control
 	ActionOfferTransfer      = "offerTransfer"             // zones: a one-time code that hands the zone to another account (ADR-0058)
 	ActionCancelTransfer     = "cancelTransfer"            // zones: withdraw the code
 	ActionAcceptTransfer     = "acceptTransfer"            // zones (entity scope): take a zone into an account with its code

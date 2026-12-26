@@ -32,6 +32,13 @@ var OnboardingReminderDays = []int{1, 3, 7}
 
 const OnboardingClaimDays = 14
 
+// FourEyesNoticeDays is how often the people left to approve in an account under four-eyes that
+// lacks a second approver are told so.
+const FourEyesNoticeDays = 7
+
+// FourEyesApprovers is how many people must be able to approve under four-eyes.
+const FourEyesApprovers = 2
+
 // ZoneTransferWindowDays is how long a transfer code is good for (ADR-0058).
 const ZoneTransferWindowDays = 7
 

@@ -911,6 +911,11 @@ export const wafEn = {
         review: "Change request",
         fourEyes: "Two people",
       },
+      approversShort:
+        "Two-person approval is stuck in {{names}}: fewer than two people there may approve, so change requests wait. Add a second person who may change rules, or switch the account to review.",
+      approversShortBadge: "Short of approvers",
+      approversCount_one: "{{count}} person may approve now.",
+      approversCount_other: "{{count}} people may approve now.",
       changeControlHint: {
         off: "Rules are written and published directly.",
         review:
@@ -2318,6 +2323,11 @@ export const wafVi = {
         review: "Qua change request",
         fourEyes: "Hai người",
       },
+      approversShort:
+        "Duyệt hai người đang kẹt ở {{names}}: ở đó chưa đủ hai người duyệt được, change request sẽ chờ mãi. Thêm một người nữa được sửa rule, hoặc chuyển account sang review.",
+      approversShortBadge: "Thiếu người duyệt",
+      approversCount_one: "Hiện có {{count}} người duyệt được.",
+      approversCount_other: "Hiện có {{count}} người duyệt được.",
       changeControlHint: {
         off: "Rule được ghi và phát hành thẳng.",
         review:

@@ -748,3 +748,24 @@ export function usePlanUsage() {
     enabled: status === "authenticated",
   });
 }
+
+/** Whether an account's two-person approval still has two people who may approve. */
+export type ApproverStatus = {
+  changeControl: string;
+  approvers: number;
+  needed: number;
+  short: boolean;
+  shortSince?: string;
+};
+
+export function useApproverStatus(accountId: string | undefined) {
+  const { status } = useAuth();
+  return useQuery({
+    queryKey: ["records", ENTITIES.accounts, accountId, "approver-status"],
+    queryFn: () =>
+      invokeAction<ApproverStatus>(ENTITIES.accounts, "approverStatus", {
+        id: accountId,
+      }),
+    enabled: status === "authenticated" && !!accountId,
+  });
+}

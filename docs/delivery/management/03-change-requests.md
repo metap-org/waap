@@ -106,6 +106,14 @@ Với account đã bật:
   kể cả đã gỡ (đọc từ các phiên bản cấu hình đã phát hành). Rule cho cả tenant không có lịch sử, nên chỉ so với rule đang còn.
 - **Bật `fourEyes`** chỉ được khi có ít nhất **hai người đang hoạt động** sửa được firewall rule (role toàn tenant, hoặc
   role trong chính account đó; không tính service account). Account tạo mới chỉ tính role toàn tenant.
+- **Người duyệt rời đi sau khi đã bật `fourEyes`**: sweep "four-eyes approvers" (`zones/account.Watch`, mỗi lượt sweep)
+  đếm lại người duyệt được của từng account `fourEyes` đang mở. Còn dưới hai người thì ghi `approversShortSince` (ngày
+  đầu tiên thiếu) và gửi email cho những người còn duyệt được, tối đa 7 ngày một lần (`approversNotifiedAt`; chỉ khi
+  SMTP đã cấu hình). Đủ hai người trở lại thì xoá cả hai trường. Hai trường này chỉ sweep ghi; client gửi giá trị khác
+  bị 422. Action `approverStatus` (scope record, cần quyền đọc account) trả số người duyệt được, số cần và `short`;
+  trang Accounts hiện cảnh báo cho account đang thiếu và số người duyệt được trong hộp sửa. Lời từ chối tự duyệt chỉ
+  cách gỡ: thêm người, hoặc chuyển account sang `review`. Hệ thống **không tự hạ** `fourEyes`: hạ mức kiểm soát là
+  quyết định của người quản lý account.
 
 ## Chưa chặn
 
@@ -113,7 +121,6 @@ Với account đã bật:
 |---|---|
 | Tắt kiểm soát | Người sửa được account (hiện là admin) tắt được ngay, chỉ có audit. Đặc tả chưa yêu cầu duyệt việc này |
 | Xoá zone, chuyển zone sang account khác | Cần quyền xoá zone (chuyển còn cần quyền tạo zone ở account đích, ADR-0058), có audit |
-| Người duyệt rời đi sau khi đã bật `fourEyes` | Không theo dõi; change request kẹt cho tới khi có người thứ hai hoặc tắt |
 | Kênh khẩn với tác dụng tương đương nhưng viết khác | Ví dụ thêm `/32` vào IP, hoặc viết lại điều kiện |
 | Kênh khẩn chặn quá rộng | Một rule `block` tạm có điều kiện rất rộng có thể chặn cả website; BR-6 cho phép, chỉ giới hạn bằng quyền và thời hạn |
 
