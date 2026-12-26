@@ -23,6 +23,8 @@ type Deps struct {
 	// Editors and Sink are what Under Attack mode needs.
 	Editors RuleEditorCheck
 	Sink    action.Sink
+	// Creators says who may take a zone into an account (acceptTransfer).
+	Creators ZoneCreatorCheck
 	// The other modules (ports.go). The copy of the service inside the guard chain only writes, and
 	// leaves these nil.
 	Net     Network
@@ -37,26 +39,28 @@ type Deps struct {
 // writes about a zone by itself (verification results, hasConfig) goes to the record service
 // directly, since clients may not write those.
 type Service struct {
-	store   store
-	guards  Guards
-	editors RuleEditorCheck
-	sink    action.Sink
-	net     Network
-	reports Reports
-	presets Presets
-	cdn     model.CDNPresetLookup
+	store    store
+	guards   Guards
+	editors  RuleEditorCheck
+	creators ZoneCreatorCheck
+	sink     action.Sink
+	net      Network
+	reports  Reports
+	presets  Presets
+	cdn      model.CDNPresetLookup
 }
 
 func NewService(d Deps) *Service {
 	return &Service{
-		store:   store{records: d.Records},
-		guards:  d.Guards,
-		editors: d.Editors,
-		sink:    d.Sink,
-		net:     d.Net,
-		reports: d.Reports,
-		presets: d.Presets,
-		cdn:     d.CDN,
+		store:    store{records: d.Records},
+		guards:   d.Guards,
+		editors:  d.Editors,
+		creators: d.Creators,
+		sink:     d.Sink,
+		net:      d.Net,
+		reports:  d.Reports,
+		presets:  d.Presets,
+		cdn:      d.CDN,
 	}
 }
 

@@ -133,6 +133,21 @@ type API interface {
 		who *permission.RequestContext,
 		id uuid.UUID,
 	) (RemovedView, error)
+	OfferTransfer(
+		ctx context.Context,
+		who *permission.RequestContext,
+		id uuid.UUID,
+	) (TransferOffer, error)
+	CancelTransfer(
+		ctx context.Context,
+		who *permission.RequestContext,
+		id uuid.UUID,
+	) (TransferOffer, error)
+	AcceptTransfer(
+		ctx context.Context,
+		who *permission.RequestContext,
+		in AcceptTransferInput,
+	) (TransferResult, error)
 	OriginLockGuide(
 		ctx context.Context,
 		who *permission.RequestContext,

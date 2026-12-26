@@ -3420,6 +3420,30 @@
             "Backfilled": true
           }
         },
+        "transferCodeHash": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "transferExpiresAt": {
+          "SQLType": "timestamptz",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "transferOfferedBy": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
         "trustedRanges": {
           "SQLType": "jsonb",
           "Nullable": true,
@@ -3507,6 +3531,13 @@
         },
         "idx_waf_zones_removedAt": {
           "Expression": "\"removedAt\"",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
+        "idx_waf_zones_transferCodeHash": {
+          "Expression": "\"transferCodeHash\"",
           "Unique": false,
           "Using": "",
           "Valid": true,

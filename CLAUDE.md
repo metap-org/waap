@@ -65,7 +65,7 @@ management (zone, DDoS policy or firewall rule changed in the portal)
   -> edge reads Redis directly (many edge nodes share one key)
 ```
 
-**Declared actions** (each routed in its domain's `routes.go`, same URL `POST /api/{entity}[/{id}]/actions/{action}`): `verifyDns`/`testOrigin`/`syncConfigState`/`remove`/`restore` (waf.zones), `verifyDns`
+**Declared actions** (each routed in its domain's `routes.go`, same URL `POST /api/{entity}[/{id}]/actions/{action}`): `verifyDns`/`testOrigin`/`syncConfigState`/`remove`/`restore`/`offerTransfer`/`cancelTransfer`/`acceptTransfer` (waf.zones), `verifyDns`
 (waf.domains), `run` (waf.scan_jobs), `test`/`evaluate` (waf.alert_policies), `correlate` (waf.incidents), `enableUnderAttack`/
 `disableUnderAttack`, change-request actions. Each declares `Requires`, `Roles` or `AnyMember`.
 
@@ -182,7 +182,10 @@ Zone), Developer (owns ScanFinding remediation only, no DdosPolicy/FirewallRule 
   with its policy 30 days later by the sweep.
 - **Domains belong to an account** (2026-12-23, ADR-0057): one `waf.domains` row per account and apex (`claimKey`
   unique, scope `account`); a zone gets its own account's domain (made by the system with the zone), never another
-  account's proof. Clients do not create domains, and a zone's `accountId` does not change.
+  account's proof. Clients do not create domains, and a zone's `accountId` changes only by transfer (ADR-0058).
+- **Moving a zone to another account** (2026-12-25, ADR-0058, `docs/delivery/management/14-chuyen-zone.md`):
+  `offerTransfer` gives a one-time code (only its hash is kept), `acceptTransfer` takes it into an account the caller may create
+  zones in. Policy moves; origin keys are deleted; events, scans and the audit trail stay; a zone's `accountId` changes only here.
 - **What a client may not write** (`zones/guard/ownership.go`): `hasConfig` and the ownership proof.
   Apex grouping uses the Public Suffix List (`zones/rules/apexdomain.go`); the HTTP-file proof is
   read from the apex only. `e-edge` believes `CLIENT_IP_HEADER` only from `TRUSTED_PROXIES`.

@@ -1,4 +1,5 @@
-// Layer: APP · authz. Who may change the firewall rules of a zone.
+// Layer: APP · authz. Who may change the firewall rules of a zone, and who may take a zone into an
+// account.
 
 package zone
 
@@ -59,5 +60,45 @@ func (r RuleEditors) MayEditRules(
 		rule,
 		permission.ActionUpdate,
 		"",
+	).Allowed, nil
+}
+
+// ZoneCreatorCheck says whether the caller may create a zone in an account: what taking a zone into
+// that account by transfer needs (ADR-0058).
+type ZoneCreatorCheck interface {
+	MayCreateZoneIn(
+		ctx context.Context,
+		account uuid.UUID,
+		rc *permission.RequestContext,
+	) (bool, error)
+}
+
+// MayCreateZoneIn asks metap's permission service what it would say about creating a zone in the
+// account: through a system-wide role, or a role held in that account.
+func (r RuleEditors) MayCreateZoneIn(
+	ctx context.Context,
+	account uuid.UUID,
+	rc *permission.RequestContext,
+) (bool, error) {
+	decision, err := r.Permissions.CanCreateEntity(ctx, rc, model.Zones)
+	if err != nil || !decision.Allowed {
+		return false, err
+	}
+	tenant, err := r.Permissions.ScopedTenant(rc)
+	if err != nil {
+		return false, err
+	}
+	snapshot, err := r.Permissions.LoadSnapshot(ctx, tenant, model.Zones)
+	if err != nil {
+		return false, err
+	}
+	zone := permission.JsonObject{
+		model.FieldAccountID: json.RawMessage(fmt.Sprintf("%q", account)),
+	}
+	return snapshot.CanCreateInScope(
+		rc,
+		model.Zones,
+		entities.ZoneEntity().Scopes,
+		zone,
 	).Allowed, nil
 }

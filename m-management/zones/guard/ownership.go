@@ -27,7 +27,15 @@ const (
 	msgOtherDomain      = "must stay under the zone's domain"
 	msgUnderAttack      = "is set by the Under Attack mode actions only"
 	msgOriginLock       = "is set by checkOriginLock and skipOriginLock only"
+	msgTransfer         = "is set by the transfer actions only"
 )
+
+// transferFields are written by offerTransfer, cancelTransfer and acceptTransfer only (ADR-0058).
+var transferFields = []string{
+	model.FieldTransferCodeHash,
+	model.FieldTransferExpiresAt,
+	model.FieldTransferOfferedBy,
+}
 
 // RefuseOwnershipClaims judges a new domain or zone: it starts unproved. It returns the data to
 // write: for a domain with the server's own token, for a zone without a status.
@@ -47,6 +55,11 @@ func RefuseOwnershipClaims(entity string, data action.Object) (action.Object, er
 	if entity == model.Zones {
 		if err := RefuseOriginKeys(data, true); err != nil {
 			return nil, err
+		}
+		for _, field := range transferFields {
+			if raw, ok := data[field]; ok && string(bytes.TrimSpace(raw)) != "null" {
+				return nil, refuse(map[string][]string{field: {msgTransfer}})
+			}
 		}
 	}
 	data = jx.Clone(data)
@@ -74,8 +87,8 @@ var protectedFields = map[string][]string{
 	model.Zones: {
 		model.FieldVerificationStatus,
 		model.FieldDomainID,
-		// A zone's domain is its account's (ADR-0057): moving a zone to another account (UC-82)
-		// needs a new proof, so it is not a plain field change.
+		// A zone's domain is its account's (ADR-0057): moving a zone to another account is the
+		// transfer actions (UC-82, ADR-0058), not a plain field change.
 		model.FieldAccountID,
 		model.FieldHostname,
 		model.FieldHasConfig,
@@ -85,6 +98,9 @@ var protectedFields = map[string][]string{
 		model.FieldOriginLock,
 		model.FieldOriginLockCheckedAt,
 		model.FieldOriginLockNote,
+		model.FieldTransferCodeHash,
+		model.FieldTransferExpiresAt,
+		model.FieldTransferOfferedBy,
 	},
 }
 
@@ -137,6 +153,10 @@ func CheckOwnership(
 			fieldErrors[field] = []string{msgOriginKey}
 		case model.FieldOriginLock, model.FieldOriginLockCheckedAt, model.FieldOriginLockNote:
 			fieldErrors[field] = []string{msgOriginLock}
+		case model.FieldTransferCodeHash,
+			model.FieldTransferExpiresAt,
+			model.FieldTransferOfferedBy:
+			fieldErrors[field] = []string{msgTransfer}
 		case model.FieldHostname:
 			// A zone may be renamed, but only to a name its own domain's proof covers.
 			before, _ := jx.AsString(stored[field])

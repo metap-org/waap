@@ -16,6 +16,7 @@ import {
   zoneHostname,
   type ZoneData,
 } from "../api/waf";
+import { AcceptTransferButton } from "../components/ZoneTransfer";
 
 export function ZonesPage() {
   const { t } = useTranslation();
@@ -26,9 +27,12 @@ export function ZonesPage() {
       rowHref={(zone) => `/zones/${zone.id}`}
       newHref={null}
       actions={
-        <Button asChild>
-          <Link to="/onboarding">{t("waf.common.addZone")}</Link>
-        </Button>
+        <div className="flex gap-2">
+          <AcceptTransferButton />
+          <Button asChild>
+            <Link to="/onboarding">{t("waf.common.addZone")}</Link>
+          </Button>
+        </div>
       }
       cellRenderers={{
         hostname: (zone) => (

@@ -108,6 +108,9 @@ export type ZoneData = {
   /** A removed zone (ADR-0055): when, and the hostname it gave up (its own is then a placeholder). */
   removedAt?: string | null;
   removedHostname?: string | null;
+  /** A pending transfer offer (ADR-0058): until when, and by whom. The code is never readable. */
+  transferExpiresAt?: string | null;
+  transferOfferedBy?: string | null;
 };
 
 export type ClientIPSource = "direct" | "cdn";
@@ -256,6 +259,49 @@ export function removeZone(zoneId: string) {
 /** Brings a removed zone back as pending, if its hostname is still free. */
 export function restoreZone(zoneId: string) {
   return act<RemovedView>(ENTITIES.zones, "restore", { id: zoneId });
+}
+
+/** UC-82 (ADR-0058): a one-time code, good for 7 days, that hands the zone to another account. */
+export type TransferOffer = {
+  hostname: string;
+  code?: string;
+  expiresAt?: string;
+};
+
+export type TransferResult = {
+  zoneId: string;
+  hostname: string;
+  accountId: string;
+  /** False: the new account must verify the domain again (the zone stays protected meanwhile). */
+  verified: boolean;
+  movedPolicy: number;
+  originKeysCleared: boolean;
+  cancelledChanges: number;
+  stoppedSchedules: number;
+  domainReleased: boolean;
+};
+
+/** Whether the zone has an offer that has not expired. */
+export function transferPending(data: ZoneData): boolean {
+  return (
+    !!data.transferExpiresAt &&
+    new Date(data.transferExpiresAt).getTime() > Date.now()
+  );
+}
+
+export function offerTransfer(zoneId: string) {
+  return act<TransferOffer>(ENTITIES.zones, "offerTransfer", { id: zoneId });
+}
+
+export function cancelTransfer(zoneId: string) {
+  return act<TransferOffer>(ENTITIES.zones, "cancelTransfer", { id: zoneId });
+}
+
+/** Takes the zone the code was made for into `accountId`. */
+export function acceptTransfer(code: string, accountId: string) {
+  return act<TransferResult>(ENTITIES.zones, "acceptTransfer", {
+    input: { code, accountId },
+  });
 }
 
 /** Routing-only now — see `DomainVerifyResult`/`verifyDomainDns` for ownership, moved to `Domain`
