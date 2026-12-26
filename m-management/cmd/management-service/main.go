@@ -26,6 +26,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/app"
+	"github.com/metap-org/metap/pkg/auth/identity"
 	"github.com/metap-org/metap/pkg/config"
 	"github.com/metap-org/metap/pkg/kit/env"
 	"github.com/metap-org/metap/pkg/permission"
@@ -48,6 +49,7 @@ import (
 	"github.com/metap-org/waap/m-management/zones/domain"
 	"github.com/metap-org/waap/m-management/zones/enforcement"
 	"github.com/metap-org/waap/m-management/zones/guard"
+	"github.com/metap-org/waap/m-management/zones/onboarding"
 	"github.com/metap-org/waap/m-management/zones/rollback"
 	"github.com/metap-org/waap/m-management/zones/rule"
 	"github.com/metap-org/waap/m-management/zones/zone"
@@ -171,6 +173,19 @@ func options() app.Options {
 				Records: state.BaseRecords(),
 				Sink:    state.Sink(),
 			})
+			// Zones left pending: reminded on days 1, 3, 7, removed at 14 unverified (UC-28).
+			reminders := onboarding.Service{
+				Records: state.BaseRecords(),
+				Zones:   removed,
+				Mail:    state.Mailer,
+				Emails: onboarding.MemberEmails{
+					DB: func(ctx context.Context) (identity.DBTX, error) {
+						return state.Router.IdentityPool(ctx, uuid.MustParse(model.SingleTenantID))
+					},
+					Tenant: uuid.MustParse(model.SingleTenantID),
+				},
+				PortalURL: state.PublicAppURL,
+			}
 			go sweep.Run(context.Background(), every, state.Router,
 				sweep.Task{
 					Name: "correlate incidents",
@@ -183,6 +198,13 @@ func options() app.Options {
 					Name: "evaluate alert policies",
 					Run: func(ctx context.Context, rc *permission.RequestContext) error {
 						_, err := alerts.Evaluate(ctx, rc)
+						return err
+					},
+				},
+				sweep.Task{
+					Name: "onboarding reminders",
+					Run: func(ctx context.Context, rc *permission.RequestContext) error {
+						_, err := reminders.Run(ctx, rc, time.Now().UTC())
 						return err
 					},
 				},

@@ -25,6 +25,13 @@ const (
 // ZoneRestoreWindowDays is how long a removed zone keeps its configuration and can be restored.
 const ZoneRestoreWindowDays = 30
 
+// OnboardingReminderDays are the days after a zone is created on which a zone still pending is
+// reminded about (UC-28); OnboardingClaimDays is when a zone whose domain is still unverified gives
+// its claim up (it is removed, so restorable for ZoneRestoreWindowDays).
+var OnboardingReminderDays = []int{1, 3, 7}
+
+const OnboardingClaimDays = 14
+
 // ZoneTransferWindowDays is how long a transfer code is good for (ADR-0058).
 const ZoneTransferWindowDays = 7
 

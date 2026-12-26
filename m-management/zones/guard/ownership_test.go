@@ -64,6 +64,10 @@ func TestChangesCannotMoveWhatProvesOwnership(t *testing.T) {
 		{model.Zones, "underAttackUntil", "2030-01-01T00:00:00Z", 422},
 		{model.Zones, "domainId", "other", 422},
 		{model.Zones, "domainId", map[string]any{"a": 1}, 422},
+		{model.Zones, "onboardingReminders", 0, 200}, // never reminded
+		{model.Zones, "onboardingReminders", nil, 200},
+		{model.Zones, "onboardingReminders", 3, 422},
+		{model.Zones, "onboardingRemindedAt", "2030-01-01T00:00:00Z", 422},
 		{model.Domains, "verificationToken", "tok", 200}, // unchanged
 		{model.Domains, "apexDomain", "other.org", 422},
 	} {

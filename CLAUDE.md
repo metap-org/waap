@@ -186,6 +186,9 @@ Zone), Developer (owns ScanFinding remediation only, no DdosPolicy/FirewallRule 
 - **Moving a zone to another account** (2026-12-25, ADR-0058, `docs/delivery/management/14-chuyen-zone.md`):
   `offerTransfer` gives a one-time code (only its hash is kept), `acceptTransfer` takes it into an account the caller may create
   zones in. Policy moves; origin keys are deleted; events, scans and the audit trail stay; a zone's `accountId` changes only here.
+- **Onboarding reminders** (2026-12-26, UC-28, `docs/delivery/management/15-nhac-onboarding.md`): a sweep task
+  (`zones/onboarding`) emails a pending zone's creator on days 1, 3 and 7, and removes a zone still unverified at day 14
+  (the ADR-0055 removal, restorable). `onboardingReminders`/`onboardingRemindedAt` are written by it only.
 - **What a client may not write** (`zones/guard/ownership.go`): `hasConfig` and the ownership proof.
   Apex grouping uses the Public Suffix List (`zones/rules/apexdomain.go`); the HTTP-file proof is
   read from the apex only. `e-edge` believes `CLIENT_IP_HEADER` only from `TRUSTED_PROXIES`.
