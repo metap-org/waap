@@ -668,8 +668,8 @@
           "Valid": true,
           "WhereClause": ""
         },
-        "idx_waf_change_requests_zoneId": {
-          "Expression": "\"zoneId\"",
+        "idx_waf_change_requests_zoneId_createdAt": {
+          "Expression": "\"zoneId\", created_at DESC, id",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -867,8 +867,8 @@
           "Valid": true,
           "WhereClause": ""
         },
-        "idx_waf_config_versions_zoneId": {
-          "Expression": "\"zoneId\"",
+        "idx_waf_config_versions_zoneId_number": {
+          "Expression": "\"zoneId\", \"number\" DESC, id",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -1080,8 +1080,8 @@
           "Valid": true,
           "WhereClause": ""
         },
-        "idx_waf_ddos_policies_zoneId": {
-          "Expression": "\"zoneId\"",
+        "idx_waf_ddos_policies_zoneId_priority": {
+          "Expression": "\"zoneId\", \"priority\", id",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -1437,8 +1437,8 @@
           "Valid": true,
           "WhereClause": ""
         },
-        "idx_waf_false_positive_reports_zoneId": {
-          "Expression": "\"zoneId\"",
+        "idx_waf_false_positive_reports_zoneId_createdAt": {
+          "Expression": "\"zoneId\", created_at DESC, id",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -1680,8 +1680,8 @@
           "Valid": true,
           "WhereClause": ""
         },
-        "idx_waf_firewall_rules_zoneId": {
-          "Expression": "\"zoneId\"",
+        "idx_waf_firewall_rules_zoneId_priority": {
+          "Expression": "\"zoneId\", \"priority\", id",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -1826,8 +1826,8 @@
         }
       },
       "Indexes": {
-        "idx_waf_incidents_accountId": {
-          "Expression": "\"accountId\"",
+        "idx_waf_incidents_accountId_createdAt": {
+          "Expression": "\"accountId\", created_at DESC, id",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -1861,8 +1861,8 @@
           "Valid": true,
           "WhereClause": ""
         },
-        "idx_waf_incidents_zoneId": {
-          "Expression": "\"zoneId\"",
+        "idx_waf_incidents_zoneId_createdAt": {
+          "Expression": "\"zoneId\", created_at DESC, id",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -2723,8 +2723,8 @@
         }
       },
       "Indexes": {
-        "idx_waf_scan_findings_accountId": {
-          "Expression": "\"accountId\"",
+        "idx_waf_scan_findings_accountId_lastSeenAt": {
+          "Expression": "\"accountId\", \"lastSeenAt\" DESC, id",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -2765,8 +2765,8 @@
           "Valid": true,
           "WhereClause": ""
         },
-        "idx_waf_scan_findings_scanJobId": {
-          "Expression": "\"scanJobId\"",
+        "idx_waf_scan_findings_scanJobId_lastSeenAt": {
+          "Expression": "\"scanJobId\", \"lastSeenAt\" DESC, id",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -2931,8 +2931,8 @@
           "Valid": true,
           "WhereClause": ""
         },
-        "idx_waf_scan_jobs_zoneId": {
-          "Expression": "\"zoneId\"",
+        "idx_waf_scan_jobs_zoneId_createdAt": {
+          "Expression": "\"zoneId\", created_at DESC, id",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -3510,8 +3510,8 @@
         }
       },
       "Indexes": {
-        "idx_waf_zones_accountId": {
-          "Expression": "\"accountId\"",
+        "idx_waf_zones_accountId_createdAt": {
+          "Expression": "\"accountId\", created_at DESC, id",
           "Unique": false,
           "Using": "",
           "Valid": true,

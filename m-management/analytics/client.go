@@ -74,6 +74,25 @@ func NewClient(baseURL string) *Client {
 	}
 }
 
+// Ping asks Analytics whether it answers and can reach its store (GET /health): what
+// metap_dependency_up{name="analytics"} reports.
+func (c *Client) Ping(ctx context.Context) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/health", nil)
+	if err != nil {
+		return err
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4<<10))
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("analytics: health %d", resp.StatusCode)
+	}
+	return nil
+}
+
 func (c *Client) do(ctx context.Context, token, method, path string, body any, out any) error {
 	if token == "" {
 		return &APIError{

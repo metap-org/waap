@@ -61,6 +61,10 @@ func ConfigVersionEntity() metadata.EntityDefinition {
 		// Restores the zone's own records and traffic settings to what the version was compiled
 		// from: applied at once, or proposed as a change request under change control (D5).
 		// The writes go through the change's own checks, as the caller.
+		// What its lists filter on, then sort by (metap v1.3.0): one index serves the page.
+		Indexes: []metadata.EntityIndex{
+			{Fields: []string{model.FieldZoneID, "-" + model.FieldVersion}},
+		},
 		Actions: []metadata.EntityAction{
 			{
 				Name:        model.ActionRollback,

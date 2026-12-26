@@ -87,6 +87,10 @@ func ChangeRequestEntity() metadata.EntityDefinition {
 				MaxLimit: model.DefaultMaxListLimit,
 			},
 		},
+		// What its lists filter on, then sort by (metap v1.3.0): one index serves the page.
+		Indexes: []metadata.EntityIndex{
+			{Fields: []string{model.FieldZoneID, "-createdAt"}},
+		},
 		Actions: []metadata.EntityAction{
 			{
 				Name:        model.ActionCreateGlobalChange,

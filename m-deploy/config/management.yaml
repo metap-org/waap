@@ -37,3 +37,19 @@ public_app_url: http://localhost:8081
 # The CDN providers a zone can sit behind (ADR-0054): headers and ranges, the operator's. Fill the
 # ranges in that file before a customer names a provider.
 cdn_presets_file: /etc/waap/cdn-presets.yaml
+
+# metap v1.3.0 settings (each is its environment variable; 0 or absent turns it off).
+# A role or policy change applies on the next request in every replica, instead of after the cache
+# TTL: revoking a member or moving a zone takes effect at once.
+permission_changes_at_once: true
+# Requests one process works on at the same time; more get 503 too_busy at once, so a hung database
+# does not pile requests up until the process runs out of memory. Size it to the database pool.
+requests_at_once: 200
+# After SIGTERM, /ready answers 503 and the service keeps serving this long, so the load balancer
+# stops sending before the process stops.
+shutdown_delay_seconds: 5
+# metap_dependency_up{name} on /metrics (the database and Analytics) and the queue and outbox gauges
+# are read in the background this often.
+metrics_database_seconds: 30
+# Log SQL statements slower than this, with the request id (statement only, no parameters).
+log_slow_queries_ms: 500
