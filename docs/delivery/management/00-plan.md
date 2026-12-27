@@ -110,7 +110,7 @@ Cố định trước khi viết S1/S2, để hai bên làm song song. Chi tiế
 | 30, 31 Khoá origin, hoàn tất onboarding | Một phần | header bí mật theo zone (edge gắn, origin kiểm), hai ô khoá đổi không gián đoạn qua kiểm soát thay đổi, kiểm lộ origin từ management, bỏ qua kèm lý do, dải IP edge để hướng dẫn; onboarding hoàn tất khi DNS trỏ edge và origin đã khoá hoặc bỏ qua ([08](08-khoa-origin.md), ADR-0051). Chưa có mTLS; chưa kiểm trên trình duyệt | mã |
 | 32 Tạm dừng, mở lại | Có | workflow `active`, `paused` | mã |
 | 33 Gỡ zone | Một phần | xoá có chặn khi còn scan job hay incident; trạng thái `removed` (giải phóng hostname và domain, khôi phục 30 ngày, dọn sau 30 ngày): management và portal xong ([11-go-zone](11-go-zone.md), ADR-0055) | kiểm trên trình duyệt |
-| 34 Tag, nhóm zone | Một phần | tag tự do trên zone (hiện ở danh sách, sửa ở trang tổng quan); chưa có nhóm zone để phân quyền | mã |
+| 34 Tag, nhóm zone | Một phần | tag tự do trên zone (hiện ở danh sách, sửa ở trang tổng quan); chưa có nhóm zone để phân quyền, thiết kế chờ duyệt ([17-nhom-zone](17-nhom-zone.md)) | mã |
 
 ### S2 Policy và thay đổi
 
