@@ -62,6 +62,7 @@ waf.zones probeOrigin create
 waf.zones remove delete
 waf.zones resolveHostname create
 waf.zones restore update
+waf.zones setZoneGroup read
 waf.zones skipOriginLock update
 waf.zones syncConfigState read
 waf.zones testOrigin update

@@ -653,6 +653,14 @@
             "Kind": 1,
             "Backfilled": true
           }
+        },
+        "zoneKey": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
         }
       },
       "Indexes": {
@@ -686,6 +694,13 @@
         },
         "idx_waf_change_requests_zoneId_createdAt": {
           "Expression": "\"zoneId\", created_at DESC, id",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
+        "idx_waf_change_requests_zoneKey": {
+          "Expression": "\"zoneKey\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -859,6 +874,14 @@
             "Kind": 1,
             "Backfilled": true
           }
+        },
+        "zoneKey": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
         }
       },
       "Indexes": {
@@ -885,6 +908,13 @@
         },
         "idx_waf_config_versions_zoneId_number": {
           "Expression": "\"zoneId\", \"number\" DESC, id",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
+        "idx_waf_config_versions_zoneKey": {
+          "Expression": "\"zoneKey\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -1839,6 +1869,14 @@
             "Kind": 1,
             "Backfilled": true
           }
+        },
+        "zoneKey": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
         }
       },
       "Indexes": {
@@ -1879,6 +1917,13 @@
         },
         "idx_waf_incidents_zoneId_createdAt": {
           "Expression": "\"zoneId\", created_at DESC, id",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
+        "idx_waf_incidents_zoneKey": {
+          "Expression": "\"zoneKey\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -2537,6 +2582,14 @@
             "Kind": 1,
             "Backfilled": true
           }
+        },
+        "zoneKey": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
         }
       },
       "Indexes": {
@@ -2556,6 +2609,13 @@
         },
         "idx_waf_policy_versions_zoneId": {
           "Expression": "\"zoneId\"",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
+        "idx_waf_policy_versions_zoneKey": {
+          "Expression": "\"zoneKey\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -2736,6 +2796,22 @@
             "Kind": 0,
             "Backfilled": false
           }
+        },
+        "zoneId": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "zoneKey": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
         }
       },
       "Indexes": {
@@ -2790,6 +2866,20 @@
         },
         "idx_waf_scan_findings_severity": {
           "Expression": "\"severity\"",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
+        "idx_waf_scan_findings_zoneId": {
+          "Expression": "\"zoneId\"",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
+        "idx_waf_scan_findings_zoneKey": {
+          "Expression": "\"zoneKey\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -2923,6 +3013,14 @@
             "Kind": 1,
             "Backfilled": true
           }
+        },
+        "zoneKey": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
         }
       },
       "Indexes": {
@@ -2949,6 +3047,13 @@
         },
         "idx_waf_scan_jobs_zoneId_createdAt": {
           "Expression": "\"zoneId\", created_at DESC, id",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
+        "idx_waf_scan_jobs_zoneKey": {
+          "Expression": "\"zoneKey\"",
           "Unique": false,
           "Using": "",
           "Valid": true,
@@ -3088,6 +3193,149 @@
         "fk_waf_subscriptions_planId": {
           "Column": "planId",
           "RefTable": "waf_plans",
+          "RefColumn": "id",
+          "OnDelete": 0,
+          "Validated": true
+        }
+      },
+      "Uniques": {}
+    },
+    "waf_zone_groups": {
+      "Table": "waf_zone_groups",
+      "HasLegacyData": false,
+      "LegacySyncTriggers": null,
+      "Columns": {
+        "accountId": {
+          "SQLType": "uuid",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "code": {
+          "SQLType": "varchar(120)",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 0,
+            "Backfilled": false
+          }
+        },
+        "created_at": {
+          "SQLType": "timestamptz",
+          "Nullable": false,
+          "Origin": {
+            "Kind": 0,
+            "Backfilled": false
+          }
+        },
+        "created_by": {
+          "SQLType": "uuid",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 0,
+            "Backfilled": false
+          }
+        },
+        "deleted": {
+          "SQLType": "boolean",
+          "Nullable": false,
+          "Origin": {
+            "Kind": 0,
+            "Backfilled": false
+          }
+        },
+        "description": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "id": {
+          "SQLType": "uuid",
+          "Nullable": false,
+          "Origin": {
+            "Kind": 0,
+            "Backfilled": false
+          }
+        },
+        "name": {
+          "SQLType": "text",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
+        "status": {
+          "SQLType": "varchar(80)",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 0,
+            "Backfilled": false
+          }
+        },
+        "updated_at": {
+          "SQLType": "timestamptz",
+          "Nullable": false,
+          "Origin": {
+            "Kind": 0,
+            "Backfilled": false
+          }
+        },
+        "updated_by": {
+          "SQLType": "uuid",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 0,
+            "Backfilled": false
+          }
+        },
+        "version": {
+          "SQLType": "integer",
+          "Nullable": false,
+          "Origin": {
+            "Kind": 0,
+            "Backfilled": false
+          }
+        }
+      },
+      "Indexes": {
+        "idx_waf_zone_groups_accountId": {
+          "Expression": "\"accountId\"",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
+        "idx_waf_zone_groups_name": {
+          "Expression": "\"name\"",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
+        "trgm_waf_zone_groups_name": {
+          "Expression": "\"name\" gin_trgm_ops",
+          "Unique": false,
+          "Using": "gin",
+          "Valid": true,
+          "WhereClause": ""
+        },
+        "uniq_waf_zone_groups_accountId_name": {
+          "Expression": "\"accountId\", \"name\"",
+          "Unique": true,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": "deleted = false"
+        }
+      },
+      "ForeignKeys": {
+        "fk_waf_zone_groups_accountId": {
+          "Column": "accountId",
+          "RefTable": "waf_accounts",
           "RefColumn": "id",
           "OnDelete": 0,
           "Validated": true
@@ -3531,6 +3779,14 @@
             "Kind": 0,
             "Backfilled": false
           }
+        },
+        "zoneGroupId": {
+          "SQLType": "uuid",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
         }
       },
       "Indexes": {
@@ -3590,6 +3846,13 @@
           "Valid": true,
           "WhereClause": ""
         },
+        "idx_waf_zones_zoneGroupId": {
+          "Expression": "\"zoneGroupId\"",
+          "Unique": false,
+          "Using": "",
+          "Valid": true,
+          "WhereClause": ""
+        },
         "trgm_waf_zones_hostname": {
           "Expression": "\"hostname\" gin_trgm_ops",
           "Unique": false,
@@ -3616,6 +3879,13 @@
         "fk_waf_zones_domainId": {
           "Column": "domainId",
           "RefTable": "waf_domains",
+          "RefColumn": "id",
+          "OnDelete": 0,
+          "Validated": true
+        },
+        "fk_waf_zones_zoneGroupId": {
+          "Column": "zoneGroupId",
+          "RefTable": "waf_zone_groups",
           "RefColumn": "id",
           "OnDelete": 0,
           "Validated": true

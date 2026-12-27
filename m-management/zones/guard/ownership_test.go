@@ -22,6 +22,8 @@ func TestNewRecordsCannotClaimWhatTheServerDecides(t *testing.T) {
 		{model.Zones, "hasConfig", false, 200},
 		{model.Zones, "underAttackUntil", "2030-01-01T00:00:00Z", 422},
 		{model.Zones, "underAttackUntil", nil, 200},
+		{model.Zones, "transferCodeHash", "abc", 422},
+		{model.Zones, "transferredAt", nil, 200},
 		{model.Domains, "verificationStatus", nil, 200},
 	} {
 		_, err := guard.RefuseOwnershipClaims(tc.entity, obj(map[string]any{tc.field: tc.value}))
@@ -62,6 +64,9 @@ func TestChangesCannotMoveWhatProvesOwnership(t *testing.T) {
 		{model.Zones, "hasConfig", false, 200}, // was absent
 		{model.Zones, "hasConfig", true, 422},
 		{model.Zones, "underAttackUntil", "2030-01-01T00:00:00Z", 422},
+		{model.Zones, "transferOfferedBy", "me", 422},
+		{model.Zones, "zoneGroupId", "00000000-0000-0000-0000-000000000001", 422},
+		{model.Zones, "zoneGroupId", nil, 200}, // is in none
 		{model.Zones, "domainId", "other", 422},
 		{model.Zones, "domainId", map[string]any{"a": 1}, 422},
 		{model.Zones, "onboardingReminders", 0, 200}, // never reminded

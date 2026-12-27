@@ -23,6 +23,10 @@ type Deps struct {
 	// Editors and Sink are what Under Attack mode needs.
 	Editors RuleEditorCheck
 	Sink    action.Sink
+	// Groups judges what puts the zone in a zone group; Roles takes away the roles held on a zone
+	// that leaves its account.
+	Groups Groups
+	Roles  RoleRevoker
 	// Creators says who may take a zone into an account (acceptTransfer).
 	Creators ZoneCreatorCheck
 	// The other modules (ports.go). The copy of the service inside the guard chain only writes, and
@@ -43,6 +47,8 @@ type Service struct {
 	guards   Guards
 	editors  RuleEditorCheck
 	creators ZoneCreatorCheck
+	groups   Groups
+	roles    RoleRevoker
 	sink     action.Sink
 	net      Network
 	reports  Reports
@@ -56,6 +62,8 @@ func NewService(d Deps) *Service {
 		guards:   d.Guards,
 		editors:  d.Editors,
 		creators: d.Creators,
+		groups:   d.Groups,
+		roles:    d.Roles,
 		sink:     d.Sink,
 		net:      d.Net,
 		reports:  d.Reports,
@@ -70,6 +78,31 @@ func (s *Service) Create(
 	ctx context.Context,
 	who *permission.RequestContext,
 	data action.Object,
+	reason *string,
+) (action.Record, error) {
+	// 0. A zone that names a group goes into the group's account, and takes a place in the group.
+	data, group, err := s.placeInGroup(ctx, who, data)
+	if err != nil {
+		return action.Record{}, err
+	}
+	if group != uuid.Nil {
+		var created action.Record
+		err := s.groups.WithRoom(ctx, group, who, func(ctx context.Context) error {
+			var err error
+			created, err = s.create(ctx, who, data, group, reason)
+			return err
+		})
+		return created, err
+	}
+	return s.create(ctx, who, data, group, reason)
+}
+
+// create writes a zone whose group, if it has one, was checked by placeInGroup.
+func (s *Service) create(
+	ctx context.Context,
+	who *permission.RequestContext,
+	data action.Object,
+	group uuid.UUID,
 	reason *string,
 ) (action.Record, error) {
 	var created action.Record
@@ -98,8 +131,10 @@ func (s *Service) Create(
 		}
 		if named {
 			// 5. It goes into an open account,
-			if data, err = s.assignAccount(ctx, who, data); err != nil {
-				return err
+			if group == uuid.Nil {
+				if data, err = s.assignAccount(ctx, who, data); err != nil {
+					return err
+				}
 			}
 			// and under its account's domain for its apex, verified if that domain already is
 			// (ADR-0057).

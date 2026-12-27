@@ -309,6 +309,9 @@ func (s *Service) purge(
 			}
 			deleted += n
 		}
+		if err := s.roles.RevokeOn(ctx, who, model.ScopeZone, zone.ID); err != nil {
+			return err
+		}
 		_, err := s.store.records.Delete(ctx, model.Zones, zone.ID, zone.Version, who, nil)
 		return err
 	})

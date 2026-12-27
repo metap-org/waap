@@ -30,6 +30,7 @@ func TestOwnsExactlyItsOwnEntities(t *testing.T) {
 		"waf.config_versions",
 		"waf.accounts",
 		"waf.change_requests",
+		"waf.zone_groups",
 	}
 	for _, want := range expected {
 		found := false
@@ -56,6 +57,7 @@ func TestSubmittedEntitiesReconcileInReferenceOrder(t *testing.T) {
 	require.Contains(t, pos, "waf.zones")
 	require.Less(t, pos["waf.domains"], pos["waf.zones"])
 	require.Less(t, pos["waf.accounts"], pos["waf.zones"])
+	require.Less(t, pos["waf.zone_groups"], pos["waf.zones"])
 	for _, child := range []string{"waf.ddos_policies", "waf.firewall_rules", "waf.ip_access_lists", "waf.policy_versions"} {
 		require.Less(t, pos["waf.zones"], pos[child], child)
 	}

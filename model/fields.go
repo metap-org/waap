@@ -85,7 +85,11 @@ const (
 	FieldTransferExpiresAt = "transferExpiresAt"
 	FieldTransferOfferedBy = "transferOfferedBy"
 	// When the zone came to its account from another one: its events from before are the other's.
-	FieldTransferredAt    = "transferredAt"
+	FieldTransferredAt = "transferredAt"
+	// The group of its account a zone is in (ADR-0059).
+	FieldZoneGroupID = "zoneGroupId"
+	// A record's zone within its account (m-management/zonehistory).
+	FieldZoneKey          = "zoneKey"
 	FieldScanJobID        = "scanJobId"
 	FieldScanType         = "scanType"
 	FieldSchedule         = "schedule"

@@ -7,6 +7,7 @@ package zones
 import (
 	"github.com/metap-org/metap/pkg/action"
 	"github.com/metap-org/metap/pkg/kit/env"
+	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/waap/m-management/zones/account"
 	"github.com/metap-org/waap/m-management/zones/cdn"
 	"github.com/metap-org/waap/m-management/zones/domain"
@@ -15,6 +16,7 @@ import (
 	"github.com/metap-org/waap/m-management/zones/rule"
 	"github.com/metap-org/waap/m-management/zones/versions"
 	"github.com/metap-org/waap/m-management/zones/zone"
+	"github.com/metap-org/waap/m-management/zones/zonegroup"
 	"github.com/metap-org/waap/model"
 )
 
@@ -51,39 +53,63 @@ func Guarded(
 	locks guard.Locker,
 	cdn model.CDNPresetLookup,
 ) *guard.Backend {
-	return GuardedWith(inner, plans, locks, nil, cdn)
+	return GuardedWith(inner, Options{
+		Plans: plans,
+		Locks: locks,
+		CDN:   cdn,
+	})
 }
 
-// GuardedWith is Guarded with a count of who could approve, for switching an account to four-eyes
-// (nil: not checked).
-func GuardedWith(
-	inner action.Backend,
-	plans model.PlanLookup,
-	locks guard.Locker,
-	approvers guard.ApproverCounter,
-	cdn model.CDNPresetLookup,
-) *guard.Backend {
+// Options are what the guarded backend is built from besides the records.
+type Options struct {
+	Plans model.PlanLookup // nil: no limits
+	Locks guard.Locker     // nil: in this process only
+	CDN   model.CDNPresetLookup
+	// Approvers counts who could approve, for switching an account to four-eyes (nil: not checked).
+	Approvers guard.ApproverCounter
+	// Zone groups (ADR-0059): who may put a zone in one (nil: nobody), the roles a deleted group
+	// takes with it, and the unit of work both go in. A backend without the last two deletes no
+	// group.
+	Permissions *permission.PermissionService
+	Roles       zonegroup.RoleRevoker
+	Sink        action.Sink
+}
+
+// GuardedWith is Guarded with everything the REST routes need.
+func GuardedWith(inner action.Backend, o Options) *guard.Backend {
+	groups := guard.Groups{
+		Records:     inner,
+		Permissions: o.Permissions,
+		Locks:       o.Locks,
+	}
 	b := guard.New(inner).
 		WithEntity(model.Zones, zone.NewService(zone.Deps{
 			Records: inner,
 			Guards: guard.ZoneChecks{
 				Records: inner,
-				Plans:   plans,
-				Locks:   locks,
+				Plans:   o.Plans,
+				Locks:   o.Locks,
 			},
-			CDN: cdn,
+			Groups: groups,
+			CDN:    o.CDN,
 		}).Backend()).
 		WithEntity(model.Domains, domain.NewService(domain.Deps{
 			Records: inner,
 			Guards:  guard.DomainChecks{Records: inner},
 		}).Backend()).
-		WithEntity(model.Accounts, account.NewService(inner, approvers).Backend())
+		WithEntity(model.Accounts, account.NewService(inner, o.Approvers).Backend()).
+		WithEntity(model.ZoneGroups, zonegroup.NewService(zonegroup.Deps{
+			Records: inner,
+			Groups:  groups,
+			Roles:   o.Roles,
+			Sink:    o.Sink,
+		}).Backend())
 	rules := rule.NewService(rule.Deps{
 		Records: inner,
 		Guards: guard.RuleChecks{
 			Records: inner,
-			Plans:   plans,
-			Locks:   locks,
+			Plans:   o.Plans,
+			Locks:   o.Locks,
 		},
 		History: versions.History{Records: inner},
 	}).Backend()

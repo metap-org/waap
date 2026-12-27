@@ -28,6 +28,7 @@ const (
 	msgUnderAttack      = "is set by the Under Attack mode actions only"
 	msgOriginLock       = "is set by checkOriginLock and skipOriginLock only"
 	msgTransfer         = "is set by the transfer actions only"
+	msgZoneGroup        = "is set by the setZoneGroup action only"
 	msgReminders        = "is set by the onboarding reminders only"
 )
 
@@ -104,6 +105,7 @@ var protectedFields = map[string][]string{
 		model.FieldTransferExpiresAt,
 		model.FieldTransferOfferedBy,
 		model.FieldTransferredAt,
+		model.FieldZoneGroupID,
 		model.FieldOnboardingReminders,
 		model.FieldOnboardingRemindedAt,
 	},
@@ -169,6 +171,8 @@ func CheckOwnership(
 				continue
 			}
 			fieldErrors[field] = []string{msgReminders}
+		case model.FieldZoneGroupID:
+			fieldErrors[field] = []string{msgZoneGroup}
 		case model.FieldHostname:
 			// A zone may be renamed, but only to a name its own domain's proof covers.
 			before, _ := jx.AsString(stored[field])

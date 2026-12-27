@@ -14,6 +14,7 @@ const (
 	Zones              = "waf.zones"
 	Domains            = "waf.domains"
 	Accounts           = "waf.accounts"
+	ZoneGroups         = "waf.zone_groups"
 	Plans              = "waf.plans"
 	Subscriptions      = "waf.subscriptions"
 	PlanChanges        = "waf.plan_change_requests"
@@ -37,6 +38,24 @@ const ScopeAccount = "account"
 
 // ScopeZone is the scope of one zone.
 const ScopeZone = "zone"
+
+// ScopeZoneGroup is the scope of the zones in one zone group (ADR-0059).
+const ScopeZoneGroup = "zone_group"
+
+// ScopeZoneHistory is the scope of what happened to a zone while in one account (scans, findings,
+// incidents, configuration versions, change requests): nobody is assigned a role on it, it comes with
+// a role on the zone.
+const ScopeZoneHistory = "zone_history"
+
+// ZoneHistoryID is the id of a ScopeZoneHistory scope, the form m-management/zonehistory computes.
+func ZoneHistoryID(account, zone string) string { return account + "/" + zone }
+
+// How many zone groups an account has, and zones a group: a caller's zones are named in every query
+// and read token of theirs.
+const (
+	MaxZoneGroupsPerAccount = 100
+	MaxZonesPerGroup        = 200
+)
 
 // ZoneSince is how a read token for the Analytics plane names a zone whose events may be read only
 // from at on: "<zone>@<unix milliseconds>". a-api/events reads it (the two modules share no
@@ -87,6 +106,7 @@ const (
 	ActionOfferTransfer      = "offerTransfer"             // zones: a one-time code that hands the zone to another account (ADR-0058)
 	ActionCancelTransfer     = "cancelTransfer"            // zones: withdraw the code
 	ActionAcceptTransfer     = "acceptTransfer"            // zones (entity scope): take a zone into an account with its code
+	ActionSetZoneGroup       = "setZoneGroup"              // zones: put the zone in a group of its account, or out of one (ADR-0059)
 	ActionRequestPlan        = "requestPlanChange"         // plan_change_requests (entity scope): an account asks for another plan
 	ActionMyPlanRequests     = "myPlanRequests"            // plan_change_requests (entity scope): the caller's own requests
 	ActionDecidePlan         = "decide"                    // plan_change_requests (record scope): approve or reject
@@ -128,9 +148,12 @@ const (
 	ErrHostnameTaken  = "hostname_taken"
 	ErrRestoreExpired = "restore_expired"
 	// Moving a zone to another account (ADR-0058).
-	ErrTransferCode    = "transfer_code_invalid"
-	ErrTransferSame    = "transfer_same_account"
-	ErrTransferPending = "transfer_pending"
+	ErrTransferCode      = "transfer_code_invalid"
+	ErrTransferSame      = "transfer_same_account"
+	ErrZoneGroupNotEmpty = "zone_group_not_empty"
+	ErrZoneGroupFull     = "zone_group_full"
+	ErrZoneGroupLimit    = "zone_group_limit"
+	ErrTransferPending   = "transfer_pending"
 )
 
 // List page sizes: the MaxLimit of an entity's list views. Most entities cap at DefaultMaxListLimit;

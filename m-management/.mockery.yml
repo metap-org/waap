@@ -11,6 +11,7 @@ packages:
   github.com/metap-org/waap/m-management/zones/zone:
     interfaces:
       API: {}
+      Groups: {}
       Guards: {}
       Network: {}
       Reports: {}

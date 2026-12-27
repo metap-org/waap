@@ -32,6 +32,7 @@ linters:
             - github.com/metap-org/metap/pkg/permission
             - github.com/metap-org/metap/pkg/reconciler
             - github.com/metap-org/waap/model
+            - github.com/metap-org/waap/m-management/zonehistory
         # The scanner is control plane: it knows management only through the job it is handed and
         # the callback it posts to, never its packages, and needs no database, broker or metap core.
         scanner-kit-only:

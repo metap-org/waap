@@ -10,6 +10,7 @@ import (
 	"github.com/metap-org/metap/pkg/action/actiontest"
 	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestLoadConfig(t *testing.T) {
@@ -20,6 +21,16 @@ func TestLoadConfig(t *testing.T) {
 	assert.Equal(t, []string{"198.51.100.0/24", "203.0.113.9"}, cfg.EdgeEgressAddresses)
 	assert.Equal(t, "edge.test", cfg.EdgeCNAMETarget)
 	assert.True(t, cfg.AllowPrivateTargets)
+}
+
+// Presets named by the operator have to be there; without a file there are none.
+func TestLoadCDNPresets(t *testing.T) {
+	t.Setenv("CDN_PRESETS_FILE", "")
+	_, err := zones.LoadCDNPresets()
+	require.NoError(t, err)
+	t.Setenv("CDN_PRESETS_FILE", t.TempDir()+"/missing.json")
+	_, err = zones.LoadCDNPresets()
+	require.Error(t, err)
 }
 
 // Every guarded entity is wired to the service that guards it: each refuses its own case.

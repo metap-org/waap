@@ -163,6 +163,8 @@ func (q Quota) checkQuota(
 	if q.Plans == nil || (entity != model.Zones && entity != model.FirewallRules) {
 		return nil
 	}
+	// Counted as the system: somebody with a role on one zone group sees only part of the account.
+	rc = versions.AsAdmin(rc)
 	account := q.accountOf(ctx, entity, data, rc)
 	res, err := q.Plans.Resolve(ctx, account)
 	if err != nil {

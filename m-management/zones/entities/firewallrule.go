@@ -96,7 +96,10 @@ func FirewallRuleEntity() metadata.EntityDefinition {
 		Indexes: []metadata.EntityIndex{
 			{Fields: []string{model.FieldZoneID, model.FieldPriority}},
 		},
-		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
+		Scopes: []permission.ScopeBinding{
+			metadata.Scope(model.ScopeAccount, model.FieldAccountID),
+			metadata.Scope(model.ScopeZone, model.FieldZoneID),
+		},
 		Audit: &metadata.EntityAuditConfig{
 			Enabled: true,
 			Parent:  model.FieldZoneID,

@@ -223,6 +223,10 @@ func ZoneEntity() metadata.EntityDefinition {
 			// Optional: zones created before accounts existed have none. New ones are given the
 			// chosen account, or the tenant's default one (guardedbackend).
 			metadata.RefField(model.FieldAccountID, "Account", model.Accounts, "name").Index(),
+			// The group of the account whose people look after the zone (ADR-0059). Written by
+			// setZoneGroup, and when the zone is created.
+			metadata.RefField(model.FieldZoneGroupID, "Zone group", model.ZoneGroups, "name").
+				Index(),
 			metadata.EnumField(model.FieldVerificationStatus, "Verification Status", model.VerificationUnverified, model.VerificationVerified).
 				Index(),
 			metadata.EnumField(
@@ -256,6 +260,7 @@ func ZoneEntity() metadata.EntityDefinition {
 					"protectionMode",
 					model.FieldDomainID,
 					model.FieldAccountID,
+					model.FieldZoneGroupID,
 					// acceptTransfer finds the offered zone by its code.
 					model.FieldTransferCodeHash,
 				},
@@ -352,7 +357,12 @@ func ZoneEntity() metadata.EntityDefinition {
 			},
 		},
 		// A role held only inside an account reaches the zones of that account.
-		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
+		Scopes: []permission.ScopeBinding{
+			metadata.Scope(model.ScopeAccount, model.FieldAccountID),
+			// What a new zone is judged by, before it has an id.
+			metadata.Scope(model.ScopeZoneGroup, model.FieldZoneGroupID),
+			metadata.ScopeSelf(model.ScopeZone),
+		},
 		// The origin keys never enter the audit trail, only their hints; nor does a transfer code's hash.
 		Audit: &metadata.EntityAuditConfig{
 			Enabled: true,
@@ -378,6 +388,15 @@ func ZoneEntity() metadata.EntityDefinition {
 				Description: "Brings a removed zone back, pending activation, if its hostname is still free.",
 				Scope:       metadata.ActionScopeRecord,
 				Requires:    "update",
+			},
+			// Who reaches the zone changes with its group: the handler asks for the right to edit the
+			// zone groups of the zone's account.
+			{
+				Name:        model.ActionSetZoneGroup,
+				Label:       "Change zone group",
+				Description: "Puts the zone in a group of its account, or takes it out of its group.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "read",
 			},
 			// Moving a zone to another account (UC-82, ADR-0058): giving it away needs the right to
 			// delete it; taking it needs the right to create a zone in the account it goes to, which

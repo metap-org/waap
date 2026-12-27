@@ -6,6 +6,7 @@ import (
 	"github.com/metap-org/metap/pkg/metadata"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/reconciler"
+	"github.com/metap-org/waap/m-management/zonehistory"
 	"github.com/metap-org/waap/model"
 )
 
@@ -22,6 +23,7 @@ func ConfigVersionEntity() metadata.EntityDefinition {
 		Fields: []metadata.EntityField{
 			metadata.RefField(model.FieldZoneID, "Zone", model.Zones, "hostname").Require().Index(),
 			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
+			zonehistory.Field(),
 			metadata.NewField(model.FieldVersion, "Number", metadata.KindNumber).Require().Sort(),
 			// ruleset.ContentVersion of the compiled rule-set: what the edge compares.
 			metadata.NewField(model.FieldContentVersion, "Content version", metadata.KindNumber).
@@ -81,6 +83,7 @@ func ConfigVersionEntity() metadata.EntityDefinition {
 		// A role held only inside an account reaches the versions of that account's zones (D10).
 		Scopes: []permission.ScopeBinding{
 			metadata.Scope(model.ScopeAccount, model.FieldAccountID),
+			zonehistory.Scope(),
 		},
 	}
 }

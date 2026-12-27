@@ -53,6 +53,7 @@ import (
 	"github.com/metap-org/waap/m-management/zones/rollback"
 	"github.com/metap-org/waap/m-management/zones/rule"
 	"github.com/metap-org/waap/m-management/zones/zone"
+	"github.com/metap-org/waap/m-management/zones/zonegroup"
 
 	// Declared entities register themselves in init(); app.Main reconciles them, referenced first.
 	_ "github.com/metap-org/waap/m-management/alerting/entities"
@@ -96,16 +97,28 @@ func options() app.Options {
 		// the service never creates or alters them when it starts.
 		Migrations:    migrations.FS,
 		MigrationsDir: "m-management/migrations",
+		// A role on a zone group is that role on each zone in it now (ADR-0059): worked out on every
+		// request, before anything is checked.
+		ScopedRoles: func(
+			ctx context.Context,
+			state *web.State,
+			tenant uuid.UUID,
+			assigned []permission.ScopedRole,
+		) ([]permission.ScopedRole, error) {
+			return zonegroup.Roles{Router: state.Router}.Effective(ctx, tenant, assigned)
+		},
 		// Every write to the REST record routes goes through zones.Guarded: waf.zones by its service
 		// (zones/zone), the rest through the guard chain. Plan limits are asked of the billing domain, in-process.
 		WrapBackend: func(state *web.State) (action.Backend, error) {
-			return zones.GuardedWith(
-					state.BaseRecords(),
-					billingCfg.PlanSource(state.BaseRecords()),
-					state.Locks(),
-					approvers.From(state),
-					cdnPresets,
-				).
+			return zones.GuardedWith(state.BaseRecords(), zones.Options{
+					Plans:       billingCfg.PlanSource(state.BaseRecords()),
+					Locks:       state.Locks(),
+					CDN:         cdnPresets,
+					Approvers:   approvers.From(state),
+					Permissions: state.Permissions,
+					Roles:       zonegroup.Roles{Router: state.Router},
+					Sink:        state.Sink(),
+				}).
 					WithEntity(model.ScanJobs, zoneaccount.New(state.BaseRecords(), model.ScanJobs)).
 
 					// What a visitor's request carried is hidden from callers without the right (UC-09).
@@ -139,6 +152,7 @@ func options() app.Options {
 			zone.Routes(zonesCfg, cdnPresets, plans, guarded)(r, state)
 			cdn.Routes(cdnPresets)(r, state)
 			rule.Routes(r, state)
+			zonegroup.Routes(r, state)
 			domain.Routes(zonesCfg)(r, state)
 			account.Routes(
 				func(s *web.State) account.Approvers { return approvers.From(s) },
@@ -184,6 +198,7 @@ func options() app.Options {
 			removed := zone.NewService(zone.Deps{
 				Records: state.BaseRecords(),
 				Sink:    state.Sink(),
+				Roles:   zonegroup.Roles{Router: state.Router},
 			})
 			// Zones left pending: reminded on days 1, 3, 7, removed at 14 unverified (UC-28).
 			reminders := onboarding.Service{

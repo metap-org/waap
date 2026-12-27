@@ -49,6 +49,8 @@ vai trò đã gán:   security_analyst @ zone_group:ban-hang      viewer @ zone:
 vai trò hiệu lực: security_analyst @ zone_group:ban-hang, zone:z1 … zone:z12      viewer @ zone:blog
 ```
 
+Mỗi vai trò trên một zone còn kèm vai trò trên `zone_history:<account>/<zone>`: phần lịch sử của zone trong account hiện tại (mục 5).
+
 Sau bước này engine của metap làm phần còn lại, không phải sửa: mỗi entity khai thêm scope `zone`, và danh sách, đọc, ghi, action, kiểm
 quyền tạo đều theo đó. Các điểm cần giữ:
 
@@ -68,11 +70,16 @@ Scope: `account` và chính nó (`zone_group`), nên người của nhóm đọc
 |---|---|---|
 | `waf.zones` | `zone_group` (`zoneGroupId`), `zone` (chính nó) | `zone_group` cần cho lúc tạo zone, khi id của zone chưa có |
 | `waf.firewall_rules`, `waf.ddos_policies`, `waf.ip_access_lists` | `zone` (`zoneId`) | Bản ghi áp cho mọi zone không có `zoneId`: người của nhóm không đọc, không sửa được |
-| `waf.change_requests`, `waf.config_versions`, `waf.policy_versions` | `zone` (`zoneId`) | |
-| `waf.scan_jobs`, `waf.incidents` | `zone` (`zoneId`) | |
-| `waf.scan_findings` | `zone` | Hiện chỉ có `scanJobId`: thêm `zoneId`, chép từ scan job, migration điền cho dữ liệu cũ |
+| `waf.change_requests`, `waf.config_versions`, `waf.policy_versions` | `zone_history` (`zoneKey`) | Xem dưới bảng |
+| `waf.scan_jobs`, `waf.incidents` | `zone_history` (`zoneKey`) | |
+| `waf.scan_findings` | `zone_history` (`zoneKey`) | Trước chỉ có `scanJobId`: thêm `zoneId`, chép từ scan job, migration điền cho dữ liệu cũ |
 | `waf.domains`, `waf.accounts`, gói, hoá đơn | không thêm | Thuộc account |
 | `waf.false_positives` | không thêm | Hôm nay cũng chưa theo account; làm chung một đợt riêng |
+
+**Vì sao lịch sử có scope riêng.** Khi zone chuyển account, rule đi theo zone, còn scan, finding, incident, phiên bản cấu hình và change
+request ở lại account cũ (ADR-0058). Nếu các bản ghi này chỉ theo `zoneId` thì người mà account mới cho vào zone sẽ đọc được lịch sử của
+account cũ. Vì vậy chúng mang `zoneKey` = `<accountId>/<zoneId>`, metap tự tính ở mỗi lần ghi (`m-management/zonehistory`), và quyền trên
+zone chỉ mở đúng cặp account hiện tại với zone đó.
 
 ## 6. Hành vi
 
@@ -134,11 +141,14 @@ cho người chỉ có quyền ở nhóm hoặc zone thì phải bỏ các rule 
 |---|---|---|
 | 0 | waap | Đọc event với vai trò theo account (câu 5); portal gán được vai trò `admin` trong một account |
 | 1 | metap #246 | `app.Options.ScopedRoles`: điểm nối thay danh sách vai trò theo phạm vi (cộng thêm, không migration); cần một bản phát hành trước PR 2 |
-| 2 | waap | `waf.zone_groups`, `zoneGroupId`, scope `zone`, `setZoneGroup`, `zoneId` của finding, chuyển và gỡ zone, migration |
+| 2 | waap (nhánh `claude/zone-groups`) | `waf.zone_groups`, `zoneGroupId`, scope `zone`, `setZoneGroup`, `zoneId` của finding, `zoneKey`, chuyển và gỡ zone, migration |
 | 3 | waap | Event và dữ liệu request theo zone; số rule chung trên trang zone |
 | 4 | waap | Portal |
 
-Test bắt buộc ở PR 2, với Postgres và vai trò thật: người của nhóm không đọc, liệt kê, đếm hay sửa được bất cứ bản ghi nào của zone ngoài
+Khi triển khai PR 2: chạy `migrate up` (migration `0021`, điền `zoneId` và `zoneKey` cho bản ghi cũ), rồi chạy lại `waf-bootstrap` để các
+vai trò có quyền đọc `waf.*` đọc được `waf.zone_groups`.
+
+Test bắt buộc ở PR 2 (`m-management/zones/integration/zone_groups_postgres_test.go`), với Postgres và vai trò thật: người của nhóm không đọc, liệt kê, đếm hay sửa được bất cứ bản ghi nào của zone ngoài
 nhóm, với **từng** entity ở mục 5; zone ra khỏi nhóm thì mất quyền ở request kế tiếp; không tự đổi được `zoneGroupId`; `admin` trên nhóm
 không mở được SSO, không xoá và không chuyển được zone.
 
