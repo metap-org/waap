@@ -63,5 +63,6 @@ cân nhắc. Quyết định bị thay thế giữ lại với trạng thái "B�
 | [0056](0056-zone-tls-settings.md) | TLS của zone: giao thức, cổng, host header origin vào rule-set (schema 8), chế độ TLS tới origin `strict`/`noVerify` có lý do, HSTS và luôn dùng HTTPS mặc định tắt, giao thức khách chỉ tin từ proxy tin cậy; chứng chỉ, TLS tối thiểu, cipher ngoài v1 | Chấp nhận |
 | [0057](0057-domain-per-account.md) | Domain thuộc từng account: một dòng mỗi (account, apex), scope account, `claimKey` unique; zone chỉ thừa hưởng xác minh của domain cùng account; client không tạo domain; dữ liệu cũ giao cho account của zone cũ nhất | Chấp nhận |
 | [0058](0058-zone-transfer.md) | Chuyển zone sang account khác: mã dùng một lần 7 ngày (chỉ lưu hash), bên nhận có quyền tạo zone trong account đích; policy đi theo, khoá origin bị xoá, change request huỷ, lịch quét cũ dừng; sự kiện, scan, nhật ký ở lại; xác minh lại nếu account đích chưa chứng minh apex | Chấp nhận |
+| [0059](0059-zone-groups.md) | Nhóm zone để phân quyền, tính lúc nhận diện người gọi | Chấp nhận |
 
 Quyết định đang chờ: xem [11. Risks and Technical Debt](../11-risks/00-index.md#113-quyết-định-còn-mở).

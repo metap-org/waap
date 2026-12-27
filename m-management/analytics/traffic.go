@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/kit/scope"
+	"github.com/metap-org/waap/model"
 )
 
 // ZoneTraffic reads how many requests a zone served (ADR-0053, D8), counted by the edge and kept per
@@ -24,7 +25,7 @@ func (z ZoneTraffic) RequestsSince(
 	zoneID uuid.UUID,
 	since time.Time,
 ) (int64, error) {
-	token, err := z.Tokens.ForScope(scope.All().Limit("zone", zoneID.String()))
+	token, err := z.Tokens.ForScope(scope.All().Limit(model.ScopeZone, zoneID.String()))
 	if err != nil {
 		return 0, err
 	}

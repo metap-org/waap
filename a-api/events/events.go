@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"net/netip"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -217,10 +218,44 @@ func newWhere(s scope.Scope) (w *where, empty bool, err error) {
 	}
 	w = &where{parts: []string{"1 = 1"}}
 	for _, clause := range plan.Clauses {
-		cond, args := clause.SQL("?")
-		w.add(cond, args...)
+		w.addScope(clause)
 	}
 	return w, plan.None, nil
+}
+
+// addScope adds the condition of one limited dimension. A value "<zone>@<unix milliseconds>" lets
+// the zone be read from that moment on only: it came from another account then, whose events the
+// earlier ones are (management's model.ZoneSince).
+func (w *where) addScope(clause scope.Clause) {
+	plain := scope.Clause{Column: clause.Column}
+	var conds []string
+	var args []any
+	for _, value := range clause.Values {
+		zone, since, bounded := strings.Cut(value, "@")
+		if !bounded {
+			plain.Values = append(plain.Values, value)
+			continue
+		}
+		ms, err := strconv.ParseInt(since, 10, 64)
+		if err != nil {
+			continue // not a moment: this zone is not readable
+		}
+		conds = append(conds, "("+clause.Column+" = ? AND occurred_at >= "+tsParam+")")
+		args = append(args, zone, ms)
+	}
+	if len(plain.Values) > 0 {
+		cond, more := plain.SQL("?")
+		conds = append([]string{cond}, conds...)
+		args = append(more, args...)
+	}
+	if len(conds) == 0 {
+		conds = []string{"1 = 0"}
+	}
+	if len(conds) == 1 {
+		w.add(conds[0], args...)
+		return
+	}
+	w.add("("+strings.Join(conds, " OR ")+")", args...)
 }
 
 func (w *where) add(cond string, args ...any) {

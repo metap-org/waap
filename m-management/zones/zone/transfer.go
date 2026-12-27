@@ -267,6 +267,8 @@ func (s *Service) moveZone(
 	data[model.FieldAccountID] = jx.String(target.String())
 	data[model.FieldDomainID] = jx.String(domainID.String())
 	data[model.FieldVerificationStatus] = jx.String(status)
+	// The events until now stay with the old account (OQ-94): the new one reads from here on.
+	data[model.FieldTransferredAt] = jx.String(time.Now().UTC().Format(standard.TimestampMillis))
 	for _, field := range []string{
 		model.FieldOriginKeyA, model.FieldOriginKeyB,
 		model.FieldOriginKeyAHint, model.FieldOriginKeyBHint, model.FieldOriginKeySlot,

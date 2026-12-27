@@ -400,8 +400,11 @@ function MembersDialog({
     queryFn: () =>
       apiFetch<{ roles: { name: string; builtin: boolean }[] }>("/admin/roles"),
   });
-  // `admin` and `platform_admin` are workspace-wide powers, not something to hand out per account.
-  const grantable = (roles.data?.roles ?? []).filter((r) => !r.builtin);
+  // `admin` held in an account runs that account only (and its single sign-on). The other built-in
+  // role, `platform_admin`, means nothing inside an account.
+  const grantable = (roles.data?.roles ?? []).filter(
+    (r) => !r.builtin || r.name === "admin",
+  );
 
   async function change(action: () => Promise<unknown>) {
     setError(null);

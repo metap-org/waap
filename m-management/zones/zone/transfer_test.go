@@ -165,6 +165,7 @@ func TestAcceptingMovesTheZoneWithItsPolicyAndWithoutItsSecrets(t *testing.T) {
 	// The zone: new account, the buyer's own domain, unverified, still active, no secrets, no offer.
 	assert.Equal(t, s.to.String(), f.field(f.id, "accountId"))
 	assert.Equal(t, model.ZoneStatusActive, f.field(f.id, "status"), "protection goes on")
+	assert.NotEmpty(t, f.field(f.id, "transferredAt"), "events from before stay with the seller")
 	assert.Equal(t, model.VerificationUnverified, f.field(f.id, "verificationStatus"))
 	newDomain, err := uuid.Parse(f.field(f.id, "domainId"))
 	require.NoError(t, err)

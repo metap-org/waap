@@ -31,6 +31,10 @@ Bên nhận không cần (và không có) quyền gì ở account A: phần ghi 
 |---|---|---|
 | Cài đặt zone (origin, TLS, nguồn IP, chế độ bảo vệ, Under Attack), rule, DDoS policy, IP list của zone | Sự kiện, scan job, finding, incident, phiên bản cấu hình, nhật ký; rule áp cho mọi zone của account cũ | Khoá origin (hai ô, gợi ý, ô đang dùng) và kết quả kiểm khoá origin; change request chưa quyết (huỷ); lịch quét của account cũ cho zone (scan job giữ lại, thôi chạy) |
 
+Sự kiện nằm ở `a-api` theo zone, không theo account. Zone ghi `transferredAt` lúc chuyển; người có vai trò trong account mới (hoặc trên zone)
+chỉ đọc được sự kiện **từ lúc đó**, giới hạn nằm trong token đọc (`<zone>@<ms>`) và `a-api` áp. Sự kiện trước đó thuộc account cũ, nhưng
+account cũ không còn zone nên chỉ operator đọc được. Zone chuyển trước khi có trường này không có mốc.
+
 Domain: zone dùng domain của account B cho apex (tạo mới nếu chưa có). Account B đã xác minh apex thì zone giữ `verified`; chưa thì zone
 về `unverified`, vẫn ở trạng thái cũ và vẫn được bảo vệ, chờ B xác minh (ADR-0057). Nếu đây là zone cuối của account A dưới apex thì
 domain của A bị đặt lại bằng chứng.

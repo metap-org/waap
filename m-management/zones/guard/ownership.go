@@ -36,6 +36,7 @@ var transferFields = []string{
 	model.FieldTransferCodeHash,
 	model.FieldTransferExpiresAt,
 	model.FieldTransferOfferedBy,
+	model.FieldTransferredAt,
 }
 
 // RefuseOwnershipClaims judges a new domain or zone: it starts unproved. It returns the data to
@@ -102,6 +103,7 @@ var protectedFields = map[string][]string{
 		model.FieldTransferCodeHash,
 		model.FieldTransferExpiresAt,
 		model.FieldTransferOfferedBy,
+		model.FieldTransferredAt,
 		model.FieldOnboardingReminders,
 		model.FieldOnboardingRemindedAt,
 	},
@@ -158,7 +160,8 @@ func CheckOwnership(
 			fieldErrors[field] = []string{msgOriginLock}
 		case model.FieldTransferCodeHash,
 			model.FieldTransferExpiresAt,
-			model.FieldTransferOfferedBy:
+			model.FieldTransferOfferedBy,
+			model.FieldTransferredAt:
 			fieldErrors[field] = []string{msgTransfer}
 		case model.FieldOnboardingReminders, model.FieldOnboardingRemindedAt:
 			// Never reminded reads as none sent.

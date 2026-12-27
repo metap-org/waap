@@ -4,6 +4,11 @@
 // Declare a name here once and import it. Standard library only.
 package model
 
+import (
+	"strconv"
+	"time"
+)
+
 // Entity names (EntityDefinition.Name).
 const (
 	Zones              = "waf.zones"
@@ -29,6 +34,17 @@ const (
 
 // Scope types (metadata scopes: a role held only inside one).
 const ScopeAccount = "account"
+
+// ScopeZone is the scope of one zone.
+const ScopeZone = "zone"
+
+// ZoneSince is how a read token for the Analytics plane names a zone whose events may be read only
+// from at on: "<zone>@<unix milliseconds>". a-api/events reads it (the two modules share no
+// package; a test on each side pins it). An Analytics plane that does not know the form matches no
+// zone by it.
+func ZoneSince(zone string, at time.Time) string {
+	return zone + "@" + strconv.FormatInt(at.UnixMilli(), 10)
+}
 
 // Field names shared across entities.
 const (

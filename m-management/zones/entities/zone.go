@@ -117,6 +117,8 @@ func ZoneEntity() metadata.EntityDefinition {
 				"Transfer offered by",
 				metadata.KindString,
 			),
+			// When the zone came from another account; a role in this account reads no older event of it.
+			metadata.NewField(model.FieldTransferredAt, "Transferred at", metadata.KindDatetime),
 			metadata.EnumField(
 				model.FieldProtectionMode,
 				"Protection Mode",

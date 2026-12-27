@@ -13,6 +13,7 @@ package analytics
 
 import (
 	"github.com/metap-org/metap/pkg/metadata"
+	"github.com/metap-org/metap/pkg/permission"
 
 	"github.com/metap-org/waap/model"
 )
@@ -93,5 +94,7 @@ func SecurityEventEntity() metadata.EntityDefinition {
 				MaxLimit:    model.DefaultMaxListLimit,
 			},
 		},
+		// Analytics knows zones only; a role held in an account is read through zoneaccount.ByZone.
+		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeZone, model.FieldZoneID)},
 	}
 }

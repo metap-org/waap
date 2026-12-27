@@ -10,6 +10,7 @@ import (
 	"github.com/metap-org/metap/pkg/auth/jwks"
 	"github.com/metap-org/metap/pkg/kit/scope"
 	"github.com/metap-org/metap/pkg/permission"
+	"github.com/metap-org/waap/model"
 )
 
 // A read token is how the Analytics plane learns what one caller may see (roadmap 121). Management
@@ -66,11 +67,11 @@ func (t *ReadTokens) ForScope(s scope.Scope) (string, error) {
 	tenant := t.Tenant
 	limits := s.Limits()
 	for dim := range limits {
-		if dim != "zone" {
+		if dim != model.ScopeZone {
 			return "", action.Forbidden("Security events can only be limited by zone.")
 		}
 	}
-	if zones, limited := limits["zone"]; limited {
+	if zones, limited := limits[model.ScopeZone]; limited {
 		return t.mint(tenant, uuid.Nil, ZoneAccessLimited, zones)
 	}
 	return t.mint(tenant, uuid.Nil, ZoneAccessAll, nil)
