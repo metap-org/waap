@@ -5,7 +5,8 @@ package zoneaccount
 import (
 	"context"
 	"encoding/json"
-	"slices"
+	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
@@ -16,8 +17,11 @@ import (
 
 // ByZone reads inner, whose records carry a zone and no account (security events, kept by the
 // Analytics plane), as a caller whose roles inside an account became the same roles on each zone of
-// that account. Without it such a role reaches nothing there. Roles on a zone and system-wide roles
-// pass as they are.
+// that account. Without it such a role reaches nothing there. System-wide roles pass as they are.
+//
+// A zone that came from another account is read from that moment on only: what happened before
+// belongs to the account it left (ADR-0058, OQ-94). The bound travels in the scope id
+// (model.ZoneSince), which the Analytics plane applies.
 type ByZone struct {
 	action.Backend
 	zones action.Backend
@@ -33,30 +37,37 @@ func NewByZone(inner, zones action.Backend) ByZone {
 	}
 }
 
-// onZones is rc with its account roles turned into zone roles. An account without a zone leaves the
-// role on no zone at all (uuid.Nil), so its people read an empty list rather than a refusal.
+// onZones is rc with its scoped roles as roles on zones. A role that reaches no zone (an account
+// without any) is left on uuid.Nil, so its people read an empty list rather than a refusal.
 func (b ByZone) onZones(
 	ctx context.Context,
 	rc *permission.RequestContext,
 ) (*permission.RequestContext, error) {
-	inAccount := func(sr permission.ScopedRole) bool { return sr.ScopeType == model.ScopeAccount }
-	if !slices.ContainsFunc(rc.ScopedRoles, inAccount) {
+	if len(rc.ScopedRoles) == 0 {
 		return rc, nil
 	}
-	known := map[string][]string{}
+	// Which zones there are is not the caller's to say, and their role may not read zones at all.
+	system := *rc
+	system.Roles, system.HasRoles = []string{permission.RoleAdmin}, true
+	system.ScopedRoles = nil
+
+	known := map[permission.ScopeRef][]string{}
 	var roles []permission.ScopedRole
 	for _, sr := range rc.ScopedRoles {
-		if !inAccount(sr) {
-			roles = append(roles, sr)
-			continue
+		ref := permission.ScopeRef{
+			Type: sr.ScopeType,
+			ID:   sr.ScopeID,
 		}
-		zones, ok := known[sr.ScopeID]
+		zones, ok := known[ref]
 		if !ok {
 			var err error
-			if zones, err = b.zonesOf(ctx, sr.ScopeID, rc); err != nil {
+			if zones, err = b.zonesIn(ctx, ref, &system); err != nil {
 				return nil, err
 			}
-			known[sr.ScopeID] = zones
+			if len(zones) == 0 {
+				zones = []string{uuid.Nil.String()}
+			}
+			known[ref] = zones
 		}
 		for _, zone := range zones {
 			roles = append(roles, permission.ScopedRole{
@@ -71,37 +82,60 @@ func (b ByZone) onZones(
 	return &out, nil
 }
 
-// zonesOf lists the zones of an account as the system: which zones it has is not the caller's to
-// say, and their role may not read zones at all.
-func (b ByZone) zonesOf(
+// zonesIn lists the zones of an account, or the one zone of a zone scope, as scope ids.
+func (b ByZone) zonesIn(
 	ctx context.Context,
-	account string,
-	rc *permission.RequestContext,
+	ref permission.ScopeRef,
+	system *permission.RequestContext,
 ) ([]string, error) {
-	system := *rc
-	system.Roles, system.HasRoles = []string{permission.RoleAdmin}, true
-	system.ScopedRoles = nil
-	var ids []string
-	for {
-		page, err := b.zones.List(ctx, model.Zones, query.ListInput{
-			Limit:   model.DefaultMaxListLimit,
-			Offset:  int64(len(ids)),
-			Filters: [][2]string{{model.FieldAccountID, account}},
-		}, &system)
+	switch ref.Type {
+	case model.ScopeZone:
+		id, err := uuid.Parse(ref.ID)
+		if err != nil {
+			return nil, nil
+		}
+		zone, err := b.zones.Get(ctx, model.Zones, id, system)
+		if refused, ok := action.AsError(err); ok && refused.Status == http.StatusNotFound {
+			return nil, nil
+		}
 		if err != nil {
 			return nil, err
 		}
-		for _, z := range page.Data {
-			ids = append(ids, z.ID.String())
-		}
-		if len(page.Data) < model.DefaultMaxListLimit {
-			break
+		return []string{zoneScopeID(zone.Record)}, nil
+	case model.ScopeAccount:
+		var ids []string
+		for {
+			page, err := b.zones.List(ctx, model.Zones, query.ListInput{
+				Limit:   model.DefaultMaxListLimit,
+				Offset:  int64(len(ids)),
+				Filters: [][2]string{{model.FieldAccountID, ref.ID}},
+			}, system)
+			if err != nil {
+				return nil, err
+			}
+			for _, z := range page.Data {
+				ids = append(ids, zoneScopeID(z))
+			}
+			if len(page.Data) < model.DefaultMaxListLimit {
+				return ids, nil
+			}
 		}
 	}
-	if len(ids) == 0 {
-		return []string{uuid.Nil.String()}, nil
+	return nil, nil
+}
+
+// zoneScopeID names a zone, with the moment it came from another account if it did.
+func zoneScopeID(zone action.Record) string {
+	var raw string
+	_ = json.Unmarshal(zone.Data[model.FieldTransferredAt], &raw)
+	if raw == "" {
+		return zone.ID.String()
 	}
-	return ids, nil
+	at, err := time.Parse(time.RFC3339, raw)
+	if err != nil {
+		return uuid.Nil.String() // unknown since when: nothing, rather than the other account's events
+	}
+	return model.ZoneSince(zone.ID.String(), at)
 }
 
 // List reads the records of the caller's zones.

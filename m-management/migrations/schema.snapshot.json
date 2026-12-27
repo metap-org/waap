@@ -3476,6 +3476,14 @@
             "Backfilled": true
           }
         },
+        "transferredAt": {
+          "SQLType": "timestamptz",
+          "Nullable": true,
+          "Origin": {
+            "Kind": 1,
+            "Backfilled": true
+          }
+        },
         "trustedRanges": {
           "SQLType": "jsonb",
           "Nullable": true,

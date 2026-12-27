@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/metap-org/metap/pkg/action"
@@ -145,6 +146,26 @@ func TestAnAccountRoleReadsTheEventsOfItsZones(t *testing.T) {
 	got, err = read(in("analyst", empty))
 	require.NoError(t, err)
 	assert.Equal(t, []any{uuid.Nil.String()}, got, "an account with no zone has no events")
+
+	// A zone that came from another account is read from then on: what came before is the other's.
+	moved := zone(mine)
+	got1, err := crud.Get(ctx, model.Zones, uuid.MustParse(moved), admin)
+	require.NoError(t, err)
+	_, err = crud.Update(ctx, model.Zones, got1.Record.ID, got1.Record.Version, action.Object{
+		model.FieldTransferredAt: raw("2026-12-20T00:00:00.000Z"),
+	}, admin, nil)
+	require.NoError(t, err)
+	since := model.ZoneSince(moved, time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC))
+	got, err = read(in("analyst", mine))
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []any{z1, z2, since}, got)
+	got, err = read(permission.ScopedRole{
+		Role:      "analyst",
+		ScopeType: model.ScopeZone,
+		ScopeID:   moved,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []any{since}, got, "through a role on the zone too")
 
 	_, err = read(in("nobody", mine))
 	refused, ok := action.AsError(err)
