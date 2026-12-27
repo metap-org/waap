@@ -33,4 +33,4 @@ từng zone. Mọi bản ghi con (rule, change request, finding, incident) đã 
 
 - Danh sách zone nằm trong câu truy vấn và token đọc event, nên có trần 200 zone mỗi nhóm.
 - Người đã có vai trò ở nhóm bị SSO của account từ chối ở lần liên kết đầu tiên: đăng nhập SSO trước, gán nhóm sau.
-- Admin account chưa tự gán người được: cần metap mở API gán vai trò cho admin theo phạm vi (việc kế tiếp).
+- Admin account tự gán người vào account, nhóm và zone của mình (`zonegroup.Roles.Parent`, metap roadmap 134).

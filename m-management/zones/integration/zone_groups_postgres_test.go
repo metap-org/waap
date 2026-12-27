@@ -461,6 +461,41 @@ func TestDeletingAZoneGroup(t *testing.T) {
 	assert.Empty(t, jsonString0(z.Record.Data["zoneGroupId"]), "restored in no group")
 }
 
+// The admins of an account manage who holds a role on its groups and zones, and on nobody else's.
+func TestTheAccountAZoneOrAGroupIsIn(t *testing.T) {
+	f := newGroupFixture(t)
+	account := f.account()
+	group := f.group(account, "G")
+	in := f.create(model.Zones, newZone(account, uuid.Nil))
+	parent := func(scopeType, id string) permission.ScopeRef {
+		got, err := f.roles.Parent(f.ctx, f.tenant, permission.ScopeRef{
+			Type: scopeType,
+			ID:   id,
+		})
+		require.NoError(t, err)
+		return got
+	}
+	want := permission.ScopeRef{
+		Type: model.ScopeAccount,
+		ID:   account.String(),
+	}
+	assert.Equal(t, want, parent(model.ScopeZoneGroup, group.String()))
+	assert.Equal(t, want, parent(model.ScopeZone, in.String()))
+
+	for name, scope := range map[string][2]string{
+		"a zone id as a group":    {model.ScopeZoneGroup, in.String()},
+		"no such zone":            {model.ScopeZone, uuid.NewString()},
+		"not an id":               {model.ScopeZone, "x"},
+		"another kind of scope":   {model.ScopeAccount, account.String()},
+		"what happened to a zone": {model.ScopeZoneHistory, model.ZoneHistoryID(account.String(), in.String())},
+	} {
+		assert.Zero(t, parent(scope[0], scope[1]), name)
+	}
+	_, err := f.backend.Delete(f.ctx, model.ZoneGroups, group, 1, f.admin, nil)
+	require.NoError(t, err)
+	assert.Zero(t, parent(model.ScopeZoneGroup, group.String()), "a deleted group")
+}
+
 // A zone that goes to another account leaves its group and the roles held on it, and what happened
 // before stays out of reach of whoever the new account lets in (OQ-94).
 func TestATransferredZoneLeavesItsGroup(t *testing.T) {
