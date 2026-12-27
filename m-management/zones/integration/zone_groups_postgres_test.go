@@ -4,6 +4,7 @@ package integration_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -17,6 +18,7 @@ import (
 	alertentities "github.com/metap-org/waap/m-management/alerting/entities"
 	scanentities "github.com/metap-org/waap/m-management/scanning/entities"
 	"github.com/metap-org/waap/m-management/zones"
+	"github.com/metap-org/waap/m-management/zones/configversion"
 	"github.com/metap-org/waap/m-management/zones/guard"
 	"github.com/metap-org/waap/m-management/zones/zone"
 	"github.com/metap-org/waap/m-management/zones/zonegroup"
@@ -496,6 +498,54 @@ func TestATransferredZoneLeavesItsGroup(t *testing.T) {
 		_, err = f.backend.Get(f.ctx, entity, records[entity], who)
 		require.Error(t, err, "%s stays with the seller", entity)
 	}
+}
+
+// A config version holds the rules for every zone too: whoever reads it through a group is not shown
+// them, a person of the account is.
+func TestCommonRulesInAConfigVersion(t *testing.T) {
+	f := newGroupFixture(t)
+	account := f.account()
+	group := f.group(account, "G")
+	id := f.create(model.Zones, newZone(account, group))
+	secret := map[string]any{
+		"id":   uuid.NewString(),
+		"name": "block the partner",
+		"data": map[string]any{},
+	}
+	own := map[string]any{
+		"id":   uuid.NewString(),
+		"name": "own",
+		"data": map[string]any{},
+	}
+	b := configversion.New(f.state.Crud, f.state.Router, 0)
+	made, err := b.Create(f.ctx, model.ConfigVersions, f.object(map[string]any{
+		"zoneId":         id.String(),
+		"contentVersion": 1,
+		"sources": map[string]any{
+			"firewallRules":       []any{own},
+			"globalFirewallRules": []any{secret},
+		},
+		"compiled": map[string]any{"rules": []any{own, secret}},
+	}), f.admin, nil)
+	require.NoError(t, err)
+	member := f.request(f.grant(on(model.ScopeZoneGroup, group)))
+	both := f.request(f.grant(on(model.ScopeZoneGroup, group), on(model.ScopeAccount, account)))
+	for who, sees := range map[*permission.RequestContext]bool{
+		member: false,
+		both:   true,
+	} {
+		got, err := b.Get(f.ctx, model.ConfigVersions, made.ID, who)
+		require.NoError(t, err)
+		text := string(got.Record.Data["sources"]) + string(got.Record.Data["compiled"])
+		assert.Contains(t, text, "own")
+		assert.Equal(t, sees, strings.Contains(text, "partner"))
+	}
+	jql := `compiled ~ "partner"`
+	_, err = b.List(f.ctx, model.ConfigVersions, query.ListInput{
+		Limit: 1,
+		JQL:   &jql,
+	}, member)
+	require.Equal(t, 403, status(t, err))
 }
 
 func status(t *testing.T, err error) int {

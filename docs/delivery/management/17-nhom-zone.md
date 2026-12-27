@@ -103,9 +103,10 @@ trước khi ký token đọc (`zoneaccount.ByZone`, PR 0; trước đó họ b�
 `a-api` không phải đổi. Che dữ liệu request (`waf.request_data`) cũng tính thêm vai trò trên
 zone.
 
-**Rule chung.** Rule áp cho mọi zone vẫn chạy trên zone của nhóm, nhưng người của nhóm không thấy. Trang zone cần nói "Có N rule chung của hệ
-thống cũng áp cho zone này", chỉ số lượng. Phiên bản cấu hình cần xử lý riêng: `sources` và `compiled` của nó chứa cả rule chung, nên khi trả
-cho người chỉ có quyền ở nhóm hoặc zone thì phải bỏ các rule đó ra (không áp dụng nếu câu 4 ở mục 9 chọn "có thấy").
+**Rule chung.** Rule áp cho mọi zone vẫn chạy trên zone của nhóm, nhưng người của nhóm không thấy. Action `commonRules` của zone trả về số rule
+và số danh sách IP chung đang có hiệu lực, để trang zone nói "Có N rule chung của hệ thống cũng áp cho zone này". Phiên bản cấu hình chứa cả rule
+chung (`sources`, `compiled`): người chỉ đọc được phiên bản qua vai trò trên nhóm hoặc zone thì nhận bản đã bỏ các rule đó, và không tìm kiếm
+được theo hai trường này (`zones/configversion/common.go`). Người có vai trò trong account hoặc toàn hệ thống vẫn thấy như trước.
 
 **SSO.** Kết nối SSO không gắn với nhóm. Lần đầu đăng nhập qua SSO của account, người đã có vai trò ở nhóm hoặc zone bị từ chối, vì metap coi
 đó là quyền ngoài account (D3 của [16](16-sso-theo-account.md)). Cách đi: đăng nhập SSO một lần rồi mới gán vào nhóm.
@@ -142,7 +143,7 @@ cho người chỉ có quyền ở nhóm hoặc zone thì phải bỏ các rule 
 | 0 | waap | Đọc event với vai trò theo account (câu 5); portal gán được vai trò `admin` trong một account |
 | 1 | metap #246 | `app.Options.ScopedRoles`: điểm nối thay danh sách vai trò theo phạm vi (cộng thêm, không migration); cần một bản phát hành trước PR 2 |
 | 2 | waap (nhánh `claude/zone-groups`) | `waf.zone_groups`, `zoneGroupId`, scope `zone`, `setZoneGroup`, `zoneId` của finding, `zoneKey`, chuyển và gỡ zone, migration |
-| 3 | waap | Event và dữ liệu request theo zone; số rule chung trên trang zone |
+| 3 | waap (nhánh `claude/zone-groups-reads`) | Dữ liệu request theo zone; bỏ rule chung khỏi phiên bản cấu hình; action `commonRules` |
 | 4 | waap | Portal |
 
 Khi triển khai PR 2: chạy `migrate up` (migration `0021`, điền `zoneId` và `zoneKey` cho bản ghi cũ), rồi chạy lại `waf-bootstrap` để các

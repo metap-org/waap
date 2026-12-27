@@ -81,6 +81,7 @@ type Reports interface {
 		zoneID uuid.UUID,
 		who *permission.RequestContext,
 	) (map[string]any, error)
+	Common(ctx context.Context, who *permission.RequestContext) (policy.CommonRules, error)
 	Export(ctx context.Context, who *permission.RequestContext) (policy.ExportDocument, error)
 	Usage(
 		ctx context.Context,
@@ -164,6 +165,11 @@ type API interface {
 		who *permission.RequestContext,
 		id uuid.UUID,
 	) (RemovedView, error)
+	CommonRules(
+		ctx context.Context,
+		who *permission.RequestContext,
+		id uuid.UUID,
+	) (policy.CommonRules, error)
 	SetZoneGroup(
 		ctx context.Context,
 		who *permission.RequestContext,

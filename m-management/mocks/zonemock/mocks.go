@@ -819,6 +819,72 @@ func (_m *Reports) EXPECT() *Reports_Expecter {
 	return &Reports_Expecter{mock: &_m.Mock}
 }
 
+// Common provides a mock function for the type Reports
+func (_mock *Reports) Common(ctx context.Context, who *permission.RequestContext) (policy.CommonRules, error) {
+	ret := _mock.Called(ctx, who)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Common")
+	}
+
+	var r0 policy.CommonRules
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext) (policy.CommonRules, error)); ok {
+		return returnFunc(ctx, who)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext) policy.CommonRules); ok {
+		r0 = returnFunc(ctx, who)
+	} else {
+		r0 = ret.Get(0).(policy.CommonRules)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *permission.RequestContext) error); ok {
+		r1 = returnFunc(ctx, who)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// Reports_Common_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Common'
+type Reports_Common_Call struct {
+	*mock.Call
+}
+
+// Common is a helper method to define mock.On call
+//   - ctx context.Context
+//   - who *permission.RequestContext
+func (_e *Reports_Expecter) Common(ctx any, who any) *Reports_Common_Call {
+	return &Reports_Common_Call{Call: _e.mock.On("Common", ctx, who)}
+}
+
+func (_c *Reports_Common_Call) Run(run func(ctx context.Context, who *permission.RequestContext)) *Reports_Common_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *permission.RequestContext
+		if args[1] != nil {
+			arg1 = args[1].(*permission.RequestContext)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *Reports_Common_Call) Return(commonRules policy.CommonRules, err error) *Reports_Common_Call {
+	_c.Call.Return(commonRules, err)
+	return _c
+}
+
+func (_c *Reports_Common_Call) RunAndReturn(run func(ctx context.Context, who *permission.RequestContext) (policy.CommonRules, error)) *Reports_Common_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Export provides a mock function for the type Reports
 func (_mock *Reports) Export(ctx context.Context, who *permission.RequestContext) (policy.ExportDocument, error) {
 	ret := _mock.Called(ctx, who)
@@ -1543,6 +1609,78 @@ func (_c *API_CheckOriginLock_Call) Return(originLockView zone.OriginLockView, e
 }
 
 func (_c *API_CheckOriginLock_Call) RunAndReturn(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (zone.OriginLockView, error)) *API_CheckOriginLock_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CommonRules provides a mock function for the type API
+func (_mock *API) CommonRules(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (policy.CommonRules, error) {
+	ret := _mock.Called(ctx, who, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CommonRules")
+	}
+
+	var r0 policy.CommonRules
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID) (policy.CommonRules, error)); ok {
+		return returnFunc(ctx, who, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *permission.RequestContext, uuid.UUID) policy.CommonRules); ok {
+		r0 = returnFunc(ctx, who, id)
+	} else {
+		r0 = ret.Get(0).(policy.CommonRules)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *permission.RequestContext, uuid.UUID) error); ok {
+		r1 = returnFunc(ctx, who, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// API_CommonRules_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CommonRules'
+type API_CommonRules_Call struct {
+	*mock.Call
+}
+
+// CommonRules is a helper method to define mock.On call
+//   - ctx context.Context
+//   - who *permission.RequestContext
+//   - id uuid.UUID
+func (_e *API_Expecter) CommonRules(ctx any, who any, id any) *API_CommonRules_Call {
+	return &API_CommonRules_Call{Call: _e.mock.On("CommonRules", ctx, who, id)}
+}
+
+func (_c *API_CommonRules_Call) Run(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID)) *API_CommonRules_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *permission.RequestContext
+		if args[1] != nil {
+			arg1 = args[1].(*permission.RequestContext)
+		}
+		var arg2 uuid.UUID
+		if args[2] != nil {
+			arg2 = args[2].(uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *API_CommonRules_Call) Return(commonRules policy.CommonRules, err error) *API_CommonRules_Call {
+	_c.Call.Return(commonRules, err)
+	return _c
+}
+
+func (_c *API_CommonRules_Call) RunAndReturn(run func(ctx context.Context, who *permission.RequestContext, id uuid.UUID) (policy.CommonRules, error)) *API_CommonRules_Call {
 	_c.Call.Return(run)
 	return _c
 }

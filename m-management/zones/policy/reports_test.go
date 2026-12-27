@@ -176,3 +176,29 @@ func TestWhatCountsAsProtection(t *testing.T) {
 	assert.Zero(t, report.Entries)
 	assert.Empty(t, report.Findings)
 }
+
+// Whoever sees a zone is told how many rules for every zone it is under: those in force, counted
+// whatever the caller may read.
+func TestCommonRulesAreCountedForAnyone(t *testing.T) {
+	f := newFixture()
+	past := "2020-01-01T00:00:00Z"
+	for _, data := range []map[string]any{
+		{"zoneId": "", "enabled": true},
+		{"zoneId": "", "enabled": false},
+		{"zoneId": "", "enabled": true, "expiresAt": past},
+		{"zoneId": f.zone.String(), "enabled": true},
+	} {
+		f.records.Store(model.FirewallRules, uuid.New(), data)
+	}
+	f.records.Store(model.IPAccessLists, uuid.New(), map[string]any{"zoneId": ""})
+	got, err := f.Common(t.Context(), actiontest.Caller())
+	require.NoError(t, err)
+	assert.Equal(t, CommonRules{
+		FirewallRules: 1,
+		IPAccessLists: 1,
+	}, got)
+
+	f.records.FailReads("list", model.IPAccessLists)
+	_, err = f.Common(t.Context(), f.who)
+	assert.ErrorIs(t, err, actiontest.ErrDown)
+}

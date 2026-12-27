@@ -90,6 +90,10 @@ func TestReports(t *testing.T) {
 	require.NoError(t, err)
 	_, err = f.PlanUsage(t.Context(), f.who, policy.UsageIn{})
 	require.NoError(t, err)
+	f.reports.EXPECT().Common(any1, f.who).Return(policy.CommonRules{FirewallRules: 2}, nil)
+	common, err := f.CommonRules(t.Context(), f.who, f.id)
+	require.NoError(t, err)
+	assert.Equal(t, 2, common.FirewallRules)
 }
 
 func TestNothingHappensForAZoneThatCannotBeRead(t *testing.T) {
@@ -102,6 +106,8 @@ func TestNothingHappensForAZoneThatCannotBeRead(t *testing.T) {
 	_, err = f.ValidatePolicy(t.Context(), f.who, f.id)
 	wantStatus(t, 500, err)
 	_, err = f.SyncConfigState(t.Context(), f.who, f.id)
+	wantStatus(t, 500, err)
+	_, err = f.CommonRules(t.Context(), f.who, f.id)
 	wantStatus(t, 500, err)
 }
 

@@ -39,12 +39,20 @@ func AuditRoutes(records func(*web.State) action.Backend) web.Mount {
 		b := New(records(state), state.BaseRecords(), state.Permissions)
 		authed := web.Authenticated(r, state)
 		for _, entity := range audited {
-			authed.Get("/api/"+entity+"/{recordId}/audit-events", b.history(entity, state.Crud))
+			authed.Get(
+				"/api/"+entity+"/{recordId}/audit-events",
+				b.history(entity, state.Crud, web.RC),
+			)
 		}
 	}
 }
 
-func (b Backend) history(entity string, history History) http.HandlerFunc {
+// history is the handler; caller reads who is asking (web.RC, set by the access group).
+func (b Backend) history(
+	entity string,
+	history History,
+	caller func(*http.Request) *permission.RequestContext,
+) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, err := uuid.Parse(r.PathValue("recordId"))
 		if err != nil {
@@ -56,7 +64,7 @@ func (b Backend) history(entity string, history History) http.HandlerFunc {
 			web.Error(w, err)
 			return
 		}
-		rc := web.RC(r)
+		rc := caller(r)
 		page, err := history.ListAuditEvents(r.Context(), entity, id, q, rc)
 		if err == nil {
 			err = b.hideHistory(r.Context(), entity, id, rc, &page)

@@ -4,7 +4,7 @@
 // reporter's contact) from a caller without the right to see it: the virtual resource
 // waf.request_data, action read (F1.2.8, OQ-50). A system-wide admin has it; a role held inside one
 // account has it on that account's zones when it is the account's admin or was granted the
-// resource there; anyone else is granted it in the role editor. Without it, a record keeps its rule
+// resource there; one held on a zone or a zone group has it on those zones when it was granted; anyone else is granted it in the role editor. Without it, a record keeps its rule
 // and action and loses those fields, marked with requestDataMasked; a list or an aggregate may not
 // filter or group by them either, which would answer the same question by counting.
 //
@@ -106,6 +106,7 @@ type sight struct {
 	all     bool
 	byZone  map[string]bool
 	account map[string]bool
+	roles   map[string]bool // by the roles held on a zone
 }
 
 func (b Backend) sight(
@@ -120,11 +121,12 @@ func (b Backend) sight(
 		all:     d.Allowed,
 		byZone:  map[string]bool{},
 		account: map[string]bool{},
+		roles:   map[string]bool{},
 	}, nil
 }
 
 // learn works out, for the zones not asked about yet, whether the caller sees their request data: by
-// the zone's account. A zone the caller cannot read, or with no account, is hidden.
+// a role in the zone's account or on the zone itself. A zone the caller cannot read, or with no account, is hidden.
 func (b Backend) learn(
 	ctx context.Context,
 	rc *permission.RequestContext,
@@ -165,9 +167,49 @@ func (b Backend) learn(
 			seen = d.Allowed
 			s.account[account] = seen
 		}
+		if !seen {
+			if seen, err = b.seenInZone(ctx, rc, s, z.ID.String()); err != nil {
+				return err
+			}
+		}
 		s.byZone[z.ID.String()] = seen
 	}
 	return nil
+}
+
+// seenInZone says whether a role the caller holds on the zone, or on its group (which is a role on
+// the zone, ADR-0059), sees request data. The zones of a group carry the same roles, so the answer
+// is asked for once per set of roles.
+func (b Backend) seenInZone(
+	ctx context.Context,
+	rc *permission.RequestContext,
+	s *sight,
+	zone string,
+) (bool, error) {
+	var roles []string
+	for _, sr := range rc.ScopedRoles {
+		if sr.ScopeType == model.ScopeZone && sr.ScopeID == zone {
+			roles = append(roles, sr.Role)
+		}
+	}
+	if len(roles) == 0 {
+		return false, nil
+	}
+	slices.Sort(roles)
+	key := strings.Join(roles, "\x00")
+	seen, known := s.roles[key]
+	if known {
+		return seen, nil
+	}
+	d, err := b.perms.CheckResourceIn(ctx, rc, Resource, ActionRead, permission.ScopeRef{
+		Type: model.ScopeZone,
+		ID:   zone,
+	})
+	if err != nil {
+		return false, err
+	}
+	s.roles[key] = d.Allowed
+	return d.Allowed, nil
 }
 
 func (s *sight) sees(zoneID string) bool { return s.all || s.byZone[zoneID] }

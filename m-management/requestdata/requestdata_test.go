@@ -20,9 +20,10 @@ import (
 // checker grants request data everywhere (all) or on the accounts named; err fails every check.
 type checker struct {
 	all       bool
-	accounts  map[string]bool
+	accounts  map[string]bool // by scope id: accounts, and zones
 	err       error
 	scopedErr error
+	zoneErr   error // for a zone only
 	scoped    int
 }
 
@@ -47,6 +48,9 @@ func (c *checker) CheckResourceIn(
 	scope permission.ScopeRef,
 ) (permission.PermissionDecision, error) {
 	c.scoped++
+	if scope.Type == model.ScopeZone && c.zoneErr != nil {
+		return permission.Forbidden(), c.zoneErr
+	}
 	if c.accounts[scope.ID] {
 		return permission.Allowed(), c.scopedErr
 	}
@@ -144,6 +148,33 @@ func TestRequestDataIsHiddenPerAccount(t *testing.T) {
 
 	f.perms.all = true
 	assert.Contains(t, list(t, f, model.SecurityEvents)[unseen.String()], "sourceIp")
+}
+
+// A role held on a zone (or on its group, which is a role on each of its zones) that was granted
+// request data sees it on that zone and no other; the zones of a group are asked about once.
+func TestRequestDataByARoleOnTheZone(t *testing.T) {
+	f := newFixture()
+	other, twin := uuid.New(), uuid.New()
+	f.records.Store(model.Zones, other, map[string]any{"accountId": "acc-closed"})
+	f.records.Store(model.Zones, twin, map[string]any{"accountId": "acc-closed"})
+	f.perms.accounts[f.closed.String()] = true
+	f.perms.accounts[twin.String()] = true
+	f.who.ScopedRoles = nil
+	for _, zone := range []uuid.UUID{f.closed, twin} {
+		for _, role := range []string{"viewer", "analyst"} {
+			f.who.ScopedRoles = append(f.who.ScopedRoles, permission.ScopedRole{
+				Role:      role,
+				ScopeType: model.ScopeZone,
+				ScopeID:   zone.String(),
+			})
+		}
+	}
+	seen, seenToo, unseen := f.event(f.closed), f.event(twin), f.event(other)
+	got := list(t, f, model.SecurityEvents)
+	assert.Contains(t, got[seen.String()], "sourceIp")
+	assert.Contains(t, got[seenToo.String()], "sourceIp")
+	assert.NotContains(t, got[unseen.String()], "sourceIp")
+	assert.Equal(t, 2, f.perms.scoped, "the account, then the roles held on the zones, once each")
 }
 
 func TestAReportsContactAndAnIncidentsAddressAreRequestData(t *testing.T) {
@@ -279,6 +310,17 @@ func TestWhenTheRightCannotBeToldReadsFailAndWritesAnswerHidden(t *testing.T) {
 	f.perms.scopedErr = errors.New("permission store down")
 	_, err = f.b.List(ctx, model.SecurityEvents, query.ListInput{Limit: 5}, f.who)
 	assert.Error(t, err, "an account's right cannot be told")
+
+	f = newFixture()
+	f.event(f.closed)
+	f.perms.zoneErr = errors.New("permission store down")
+	f.who.ScopedRoles = []permission.ScopedRole{{
+		Role:      "viewer",
+		ScopeType: model.ScopeZone,
+		ScopeID:   f.closed.String(),
+	}}
+	_, err = f.b.List(ctx, model.SecurityEvents, query.ListInput{Limit: 5}, f.who)
+	assert.Error(t, err, "nor a zone's")
 
 	f = newFixture()
 	hit := f.records.FailNth(1)

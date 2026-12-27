@@ -67,6 +67,8 @@ func TestEveryActionCallsItsMethod(t *testing.T) {
 	post(one+"remove", nil)
 	api.EXPECT().Restore(any1, any1, id).Return(zone.RemovedView{}, nil)
 	post(one+"restore", nil)
+	api.EXPECT().CommonRules(any1, any1, id).Return(policy.CommonRules{}, nil)
+	post(one+"commonRules", nil)
 	api.EXPECT().SetZoneGroup(any1, any1, id, zone.ZoneGroupInput{ZoneGroupID: "g"}).
 		Return(zone.ZoneGroupView{}, nil)
 	post(one+"setZoneGroup", webtest.Input("zoneGroupId", "g"))
