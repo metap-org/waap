@@ -11,6 +11,7 @@ import { ConfirmAction } from "../components/ConfirmAction";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import {
   Alert,
   AlertDescription,
@@ -203,6 +204,13 @@ export function AccountsPage() {
                     </Button>
                     {open ? (
                       <>
+                        <Button size="sm" variant="ghost" asChild>
+                          <Link
+                            to={`/accounts/${encodeURIComponent(account.id)}/sso`}
+                          >
+                            {t("waf.accounts.sso")}
+                          </Link>
+                        </Button>
                         <Button
                           size="sm"
                           variant="ghost"

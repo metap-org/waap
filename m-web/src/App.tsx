@@ -10,6 +10,7 @@
  */
 import { lazy, Suspense } from "react";
 import { ENTITIES } from "./api/waf";
+import { accountScope } from "./accountScope";
 import { navIcons } from "./components/navIcons";
 import {
   Navigate,
@@ -73,6 +74,9 @@ const FalsePositivesPage = lazy(() =>
 );
 const PlanPage = lazy(() =>
   import("./pages/PlanPage").then((m) => ({ default: m.PlanPage })),
+);
+const AccountSsoPage = lazy(() =>
+  import("./pages/AccountSsoPage").then((m) => ({ default: m.AccountSsoPage })),
 );
 const AccountsPage = lazy(() =>
   import("./pages/AccountsPage").then((m) => ({ default: m.AccountsPage })),
@@ -288,6 +292,12 @@ function RequireAuth() {
 /** Also a layout route now — see `RequireAuth`'s doc comment for why. Nested one level inside it
  *  in the route table below, so an admin-only page still gets the shell from `RequireAuth`
  *  without a second `AppShellLayout` mount. */
+/** The workspace page, with accounts as the scope an SSO connection may belong to. */
+function WorkspaceAdminRoute() {
+  const { t } = useTranslation();
+  return <WorkspaceAdminPage ssoScopes={[accountScope(t)]} />;
+}
+
 function RequireAdmin() {
   return (
     <Can roles={["admin"]} fallback={<Navigate to="/" replace />}>
@@ -396,6 +406,10 @@ export default function App() {
             />
             <Route path="/false-positives" element={<FalsePositivesPage />} />
             <Route path="/accounts" element={<AccountsPage />} />
+            <Route
+              path="/accounts/:accountId/sso"
+              element={<AccountSsoPage />}
+            />
             <Route path="/plan" element={<PlanPage />} />
             <Route path="/findings" element={<FindingsPage />} />
             <Route path="/alerting" element={<AlertingPage />} />
@@ -421,7 +435,10 @@ export default function App() {
 
             <Route element={<RequireAdmin />}>
               <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/admin/workspace" element={<WorkspaceAdminPage />} />
+              <Route
+                path="/admin/workspace"
+                element={<WorkspaceAdminRoute />}
+              />
               <Route path="/admin/users" element={<UsersAdminPage />} />
               <Route path="/admin/roles" element={<RolesRoute />} />
               <Route path="/admin/policies" element={<PoliciesRoute />} />
