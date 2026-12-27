@@ -289,15 +289,15 @@ function RequireAuth() {
   );
 }
 
-/** Also a layout route now — see `RequireAuth`'s doc comment for why. Nested one level inside it
- *  in the route table below, so an admin-only page still gets the shell from `RequireAuth`
- *  without a second `AppShellLayout` mount. */
 /** The workspace page, with accounts as the scope an SSO connection may belong to. */
 function WorkspaceAdminRoute() {
   const { t } = useTranslation();
   return <WorkspaceAdminPage ssoScopes={[accountScope(t)]} />;
 }
 
+/** Also a layout route now — see `RequireAuth`'s doc comment for why. Nested one level inside it
+ *  in the route table below, so an admin-only page still gets the shell from `RequireAuth`
+ *  without a second `AppShellLayout` mount. */
 function RequireAdmin() {
   return (
     <Can roles={["admin"]} fallback={<Navigate to="/" replace />}>
