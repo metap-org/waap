@@ -33,7 +33,14 @@ import {
   TableHeader,
   TableRow,
 } from "@metap/ui";
-import { ApiErrorMessage, apiFetch, useAsyncAction } from "@metap/platform-ui";
+import {
+  ApiErrorMessage,
+  administersScope,
+  apiFetch,
+  useAsyncAction,
+  useCurrentUser,
+} from "@metap/platform-ui";
+import { ACCOUNT_SCOPE } from "../accountScope";
 import {
   ENTITIES,
   createRecord,
@@ -74,8 +81,6 @@ type ScopeMember = {
   role: string;
 };
 
-const SCOPE = "account";
-
 /** "Team B" -> "team-b": the slug is only an identifier; the name is what people read. */
 export function slugify(name: string): string {
   return name
@@ -89,6 +94,7 @@ export function slugify(name: string): string {
 
 export function AccountsPage() {
   const { t } = useTranslation();
+  const { data: me } = useCurrentUser();
   const invalidate = useInvalidateWaf();
   const { busy, run } = useAsyncAction();
   const [editing, setEditing] = useState<Account | "new" | null>(null);
@@ -204,13 +210,15 @@ export function AccountsPage() {
                     </Button>
                     {open ? (
                       <>
-                        <Button size="sm" variant="ghost" asChild>
-                          <Link
-                            to={`/accounts/${encodeURIComponent(account.id)}/sso`}
-                          >
-                            {t("waf.accounts.sso")}
-                          </Link>
-                        </Button>
+                        {administersScope(me, ACCOUNT_SCOPE, account.id) ? (
+                          <Button size="sm" variant="ghost" asChild>
+                            <Link
+                              to={`/accounts/${encodeURIComponent(account.id)}/sso`}
+                            >
+                              {t("waf.accounts.sso")}
+                            </Link>
+                          </Button>
+                        ) : null}
                         <Button
                           size="sm"
                           variant="ghost"
@@ -377,7 +385,7 @@ function MembersDialog({
     queryKey: key,
     queryFn: () =>
       apiFetch<{ members: ScopeMember[] }>(
-        `/admin/scope-members?scopeType=${SCOPE}&scopeId=${encodeURIComponent(account.id)}`,
+        `/admin/scope-members?scopeType=${ACCOUNT_SCOPE}&scopeId=${encodeURIComponent(account.id)}`,
       ),
   });
   const users = useQuery({
@@ -445,7 +453,7 @@ function MembersDialog({
                   onConfirm={() =>
                     void change(() =>
                       apiFetch(
-                        `/admin/users/${encodeURIComponent(m.userId)}/roles/${encodeURIComponent(m.role)}?scopeType=${SCOPE}&scopeId=${encodeURIComponent(account.id)}`,
+                        `/admin/users/${encodeURIComponent(m.userId)}/roles/${encodeURIComponent(m.role)}?scopeType=${ACCOUNT_SCOPE}&scopeId=${encodeURIComponent(account.id)}`,
                         { method: "DELETE" },
                       ),
                     )
@@ -488,7 +496,7 @@ function MembersDialog({
                   method: "POST",
                   body: JSON.stringify({
                     role,
-                    scopeType: SCOPE,
+                    scopeType: ACCOUNT_SCOPE,
                     scopeId: account.id,
                   }),
                 }),

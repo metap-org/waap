@@ -21,12 +21,11 @@ do operator cấu hình. Giờ mỗi account tự cấu hình nhà cung cấp đ
 - Trang **Account**: nút **SSO** trên mỗi account đang mở, dẫn tới `/accounts/{id}/sso` (`SsoConnectionsPanel` của platform-ui với
   `scope = account`).
 - **Workspace › SSO** (operator): danh sách mọi kết nối, ô "Thuộc về" chọn toàn workspace hoặc một account (`ssoScopes`).
-- Người không phải admin của account mở trang SSO của account thì thấy lỗi quyền từ server; nút vẫn hiện vì portal không tự suy được
-  vai trò theo scope.
+- Nút chỉ hiện với admin workspace và admin của chính account đó, theo `scopedRoles` của `/auth/me` (metap sau 1.4.0). Với metap 1.4.0,
+  chưa trả `scopedRoles`, nút vẫn hiện cho mọi người. Ai mở thẳng trang mà không có quyền thì thấy lỗi quyền từ server.
 
 ## 3. Chưa làm
 
-- Ẩn nút SSO với người không phải admin của account.
 - Admin account chưa chắc đọc được danh sách vai trò (`/admin/roles`) và trạng thái owner: khi bị từ chối thì ô chọn vai trò trống và
   "Bắt buộc SSO" bị khoá.
 - Đăng xuất một lần (SLO) và assertion SAML mã hoá (như trước).
