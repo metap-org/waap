@@ -142,7 +142,8 @@ func errBadCode() error {
 //  2. its rules, DDoS policies and IP lists go with it;
 //  3. its origin keys are deleted and its origin lock forgotten (BR-57: secrets do not move);
 //  4. its pending change requests are cancelled, and the old account's scheduled scans of it stop;
-//  5. as the old account's last zone under the apex, the old domain's proof is reset.
+//  5. it leaves its zone group, and the roles held on it alone are taken away (ADR-0059);
+//  6. as the old account's last zone under the apex, the old domain's proof is reset.
 //
 // Its events, scans, findings, incidents, configuration versions and audit trail stay with the old
 // account (OQ-94). The zone counts against the new account's plan.
@@ -230,8 +231,7 @@ func (s *Service) transferTarget(
 		return uuid.Nil, err
 	}
 	if str(account.Record.Data, model.FieldStatus) == model.AccountClosed {
-		return uuid.Nil, action.Conflict(model.ErrAccountClosed,
-			"This account is closed and takes no new zones.")
+		return uuid.Nil, errAccountClosed()
 	}
 	may, err := s.creators.MayCreateZoneIn(ctx, target, who)
 	if err != nil {
@@ -270,6 +270,7 @@ func (s *Service) moveZone(
 	// The events until now stay with the old account (OQ-94): the new one reads from here on.
 	data[model.FieldTransferredAt] = jx.String(time.Now().UTC().Format(standard.TimestampMillis))
 	for _, field := range []string{
+		model.FieldZoneGroupID, // a group of the old account
 		model.FieldOriginKeyA, model.FieldOriginKeyB,
 		model.FieldOriginKeyAHint, model.FieldOriginKeyBHint, model.FieldOriginKeySlot,
 		model.FieldOriginLock, model.FieldOriginLockCheckedAt, model.FieldOriginLockNote,
@@ -277,6 +278,10 @@ func (s *Service) moveZone(
 		data[field] = json.RawMessage("null")
 	}
 	if _, err := s.store.save(ctx, system, zone.ID, zone.Version, data, nil); err != nil {
+		return err
+	}
+	// The roles the old account gave on this zone end with its being theirs.
+	if err := s.roles.RevokeOn(ctx, who, model.ScopeZone, zone.ID); err != nil {
 		return err
 	}
 	for _, entity := range zonePolicy {

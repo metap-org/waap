@@ -412,7 +412,10 @@ func TestTheEmergencyChannelDoesNotRenew(t *testing.T) {
 func TestFourEyesNeedsTwoPeopleWhoCanApprove(t *testing.T) {
 	f := newChangeFixture(t)
 	tenant := uuid.MustParse(f.admin.TenantID)
-	f.backend = zones.GuardedWith(f.state.Crud, nil, f.state.Router, approvers.From(f.state), nil)
+	f.backend = zones.GuardedWith(f.state.Crud, zones.Options{
+		Locks:     f.state.Router,
+		Approvers: approvers.From(f.state),
+	})
 	member := func(roles ...string) uuid.UUID {
 		m, _, err := identity.AddMember(f.ctx, f.pool, identity.NewMember{
 			TenantID: tenant,

@@ -30,8 +30,28 @@ type fixture struct {
 	reports *zonemock.Reports
 	presets *zonemock.Presets
 	editors *editors
+	groups  *zonemock.Groups
+	// revoked are the scopes whose roles were taken away.
+	revoked revoked
 	who     *permission.RequestContext
 	id      uuid.UUID
+}
+
+type revoked struct {
+	scopes []string
+	err    error
+}
+
+var _ zone.RoleRevoker = (*revoked)(nil)
+
+func (r *revoked) RevokeOn(
+	_ context.Context,
+	_ *permission.RequestContext,
+	scopeType string,
+	id uuid.UUID,
+) error {
+	r.scopes = append(r.scopes, scopeType+" "+id.String())
+	return r.err
 }
 
 type editors struct {
@@ -64,6 +84,7 @@ func newFixture(t *testing.T) *fixture {
 		sink:    &actiontest.Sink{},
 		editors: &editors{allowed: true, creates: true},
 		guards:  zonemock.NewGuards(t),
+		groups:  zonemock.NewGroups(t),
 		net:     zonemock.NewNetwork(t),
 		reports: zonemock.NewReports(t),
 		presets: zonemock.NewPresets(t),
@@ -76,6 +97,8 @@ func newFixture(t *testing.T) *fixture {
 		Editors:  f.editors,
 		Creators: f.editors,
 		Guards:   f.guards,
+		Groups:   f.groups,
+		Roles:    &f.revoked,
 		Net:      f.net,
 		Reports:  f.reports,
 		Presets:  f.presets,

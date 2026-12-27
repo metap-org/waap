@@ -20,6 +20,7 @@ import (
 	"github.com/metap-org/metap/pkg/metadata"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/reconciler"
+	"github.com/metap-org/waap/m-management/zonehistory"
 	"github.com/metap-org/waap/model"
 )
 
@@ -36,6 +37,7 @@ func ScanJobEntity() metadata.EntityDefinition {
 			// The zone's account, copied in by scanning.Accounted on every write: what a role held only
 			// inside an account reaches (a scope is read off the record itself).
 			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
+			zonehistory.Field(),
 			metadata.EnumField(model.FieldScanType, "Scan Type", "quickScan", "fullScan", "apiScan").
 				Require().
 				Index(),
@@ -56,7 +58,10 @@ func ScanJobEntity() metadata.EntityDefinition {
 		Indexes: []metadata.EntityIndex{
 			{Fields: []string{model.FieldZoneID, "-createdAt"}},
 		},
-		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
+		Scopes: []permission.ScopeBinding{
+			metadata.Scope(model.ScopeAccount, model.FieldAccountID),
+			zonehistory.Scope(),
+		},
 		Workflow: &metadata.EntityWorkflow{
 			StateField:     model.FieldStatus,
 			InitialState:   model.ScanJobIdle,

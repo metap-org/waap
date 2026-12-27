@@ -15,6 +15,7 @@ import (
 	"github.com/metap-org/metap/pkg/metadata"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/reconciler"
+	"github.com/metap-org/waap/m-management/zonehistory"
 	"github.com/metap-org/waap/model"
 )
 
@@ -28,6 +29,7 @@ func PolicyVersionEntity() metadata.EntityDefinition {
 			// Copied from the zone when the record is created, so a role held inside an account can
 			// reach it (a scope is read off the record itself). Empty on a global record.
 			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
+			zonehistory.Field(),
 			metadata.NewField(model.FieldVersion, "Version", metadata.KindNumber).Require().Sort(),
 			metadata.EnumField(model.FieldSource, "Source", "baseline", "change", "rollback").
 				Require(),
@@ -55,6 +57,7 @@ func PolicyVersionEntity() metadata.EntityDefinition {
 		},
 		Scopes: []permission.ScopeBinding{
 			metadata.Scope(model.ScopeAccount, model.FieldAccountID),
+			zonehistory.Scope(),
 		},
 		Audit: &metadata.EntityAuditConfig{
 			Enabled: true,

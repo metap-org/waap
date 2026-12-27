@@ -48,7 +48,10 @@ func IPAccessListEntity() metadata.EntityDefinition {
 			Filters:  []string{model.FieldZoneID, "type", "enabled", model.FieldIncidentID},
 			MaxLimit: model.LargeMaxListLimit,
 		}},
-		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
+		Scopes: []permission.ScopeBinding{
+			metadata.Scope(model.ScopeAccount, model.FieldAccountID),
+			metadata.Scope(model.ScopeZone, model.FieldZoneID),
+		},
 		Audit: &metadata.EntityAuditConfig{
 			Enabled: true,
 			Parent:  model.FieldZoneID,

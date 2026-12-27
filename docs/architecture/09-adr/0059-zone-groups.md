@@ -13,8 +13,9 @@ từng zone. Mọi bản ghi con (rule, change request, finding, incident) đã 
 
 1. **Một zone thuộc nhiều nhất một nhóm** (`waf.zone_groups`, thuộc một account).
 2. **Không chép nhóm lên bản ghi con.** Mỗi request, vai trò trên nhóm được mở ra thành vai trò trên từng zone đang ở trong nhóm
-   (`app.Options.ScopedRoles` của metap). Bản ghi con chỉ khai scope `zone` theo `zoneId`. Đổi nhóm sửa một trường của zone và có hiệu lực
-   ở request kế tiếp.
+   (`app.Options.ScopedRoles` của metap). Bản ghi đi theo zone (rule) khai scope `zone` theo `zoneId`; bản ghi ở lại account cũ khi chuyển
+   zone (scan, finding, incident, phiên bản cấu hình, change request) khai scope `zone_history` theo `zoneKey` = `<accountId>/<zoneId>`, để
+   account mới không đọc được lịch sử của account cũ. Đổi nhóm sửa một trường của zone và có hiệu lực ở request kế tiếp.
 3. **Vai trò `admin` trên nhóm hay zone không có tác dụng**: xoá, chuyển zone và SSO là việc của account.
 4. **Đổi nhóm của zone là quyền của account**, qua action, không phải quyền sửa zone.
 5. **Rule chung không hiện nội dung** với người chỉ có quyền ở nhóm hoặc zone, chỉ hiện số lượng.

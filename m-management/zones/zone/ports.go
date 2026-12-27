@@ -30,6 +30,37 @@ type Guards interface {
 	) error
 }
 
+// Groups judges what puts a zone in a zone group (guard.Groups).
+type Groups interface {
+	MayManage(ctx context.Context, account uuid.UUID, rc *permission.RequestContext) (bool, error)
+	AccountOf(
+		ctx context.Context,
+		group uuid.UUID,
+		rc *permission.RequestContext,
+	) (uuid.UUID, error)
+	ForNewZone(
+		ctx context.Context,
+		group uuid.UUID,
+		rc *permission.RequestContext,
+	) (uuid.UUID, error)
+	WithRoom(
+		ctx context.Context,
+		group uuid.UUID,
+		rc *permission.RequestContext,
+		write func(context.Context) error,
+	) error
+}
+
+// RoleRevoker takes away the roles held on a zone (zonegroup.Roles).
+type RoleRevoker interface {
+	RevokeOn(
+		ctx context.Context,
+		rc *permission.RequestContext,
+		scopeType string,
+		id uuid.UUID,
+	) error
+}
+
 // Network looks outside: DNS and origins (netcheck.Config).
 type Network interface {
 	CheckRouting(hostname string) (routed bool, checked map[string]any)
@@ -133,6 +164,12 @@ type API interface {
 		who *permission.RequestContext,
 		id uuid.UUID,
 	) (RemovedView, error)
+	SetZoneGroup(
+		ctx context.Context,
+		who *permission.RequestContext,
+		id uuid.UUID,
+		in ZoneGroupInput,
+	) (ZoneGroupView, error)
 	OfferTransfer(
 		ctx context.Context,
 		who *permission.RequestContext,

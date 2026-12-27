@@ -10,6 +10,7 @@ import (
 	"github.com/metap-org/metap/pkg/metadata"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/reconciler"
+	"github.com/metap-org/waap/m-management/zonehistory"
 	"github.com/metap-org/waap/model"
 )
 
@@ -22,8 +23,13 @@ func ScanFindingEntity() metadata.EntityDefinition {
 			metadata.RefField(model.FieldScanJobID, "Scan Job", model.ScanJobs, "scanType").
 				Require().
 				Index(),
+			// The job's zone, copied in with its account: what a role on the zone reaches.
+			metadata.NewField(model.FieldZoneID, "Zone", metadata.KindString).
+				Index().
+				RefersTo(model.Zones),
 			// The job's account, copied in when the finding is recorded (scanning.SubmitFindings).
 			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
+			zonehistory.Field(),
 			// Who works on it (a metap user id): set by the claim action, or by an edit.
 			metadata.NewField(model.FieldAssignedTo, "Assigned To", metadata.KindString).Index(),
 			metadata.EnumField(model.FieldSeverity, "Severity", "info", "low", "medium", "high", "critical").
@@ -61,6 +67,7 @@ func ScanFindingEntity() metadata.EntityDefinition {
 					model.FieldCategory,
 					model.FieldEndpoint,
 					model.FieldAccountID,
+					model.FieldZoneID,
 					model.FieldAssignedTo,
 				},
 				DefaultSort: metadata.Ptr("-lastSeenAt"),
@@ -73,7 +80,10 @@ func ScanFindingEntity() metadata.EntityDefinition {
 			{Fields: []string{model.FieldAccountID, "-" + model.FieldLastSeenAt}},
 			{Fields: []string{model.FieldScanJobID, "-" + model.FieldLastSeenAt}},
 		},
-		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
+		Scopes: []permission.ScopeBinding{
+			metadata.Scope(model.ScopeAccount, model.FieldAccountID),
+			zonehistory.Scope(),
+		},
 		Actions: []metadata.EntityAction{{
 			Name:        model.ActionClaim,
 			Label:       "Assign to me",

@@ -194,6 +194,7 @@ func (s Service) record(
 	if account, ok := job.Data[model.FieldAccountID]; ok {
 		data[model.FieldAccountID] = account
 	}
+	data[model.FieldZoneID] = job.Data[model.FieldZoneID]
 	if len(known.Data) == 0 {
 		data[model.FieldScanJobID] = jsonStr(job.ID.String())
 		data[model.FieldCategory] = jsonStr(finding.Category)

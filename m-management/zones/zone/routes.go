@@ -12,6 +12,7 @@ import (
 	"github.com/metap-org/waap/m-management/zones/netcheck"
 	"github.com/metap-org/waap/m-management/zones/policy"
 	"github.com/metap-org/waap/m-management/zones/presets"
+	"github.com/metap-org/waap/m-management/zones/zonegroup"
 	"github.com/metap-org/waap/model"
 )
 
@@ -36,7 +37,13 @@ func Routes(
 			Editors:  RuleEditors{Permissions: state.Permissions},
 			Creators: RuleEditors{Permissions: state.Permissions},
 			Sink:     state.Sink(),
-			Net:      cfg,
+			Groups: guard.Groups{
+				Records:     records,
+				Permissions: state.Permissions,
+				Locks:       state.Locks(),
+			},
+			Roles: zonegroup.Roles{Router: state.Router},
+			Net:   cfg,
 			// The export hands records to whoever may read them: without the origin keys.
 			Reports: policy.Reports{
 				Records: guard.HideOriginKeys{Backend: records},
@@ -97,6 +104,9 @@ func Mount(r *web.Router, state *web.State, zones API) {
 	may(
 		model.ActionRestoreZone,
 	).Post("/api/waf.zones/{id}/actions/restore", web.RecordAction(zones.Restore))
+	may(
+		model.ActionSetZoneGroup,
+	).Post("/api/waf.zones/{id}/actions/setZoneGroup", web.RecordActionWith(zones.SetZoneGroup))
 	may(
 		model.ActionOfferTransfer,
 	).Post("/api/waf.zones/{id}/actions/offerTransfer", web.RecordAction(zones.OfferTransfer))

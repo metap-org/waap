@@ -18,6 +18,7 @@ import (
 	"github.com/metap-org/metap/pkg/metadata"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/reconciler"
+	"github.com/metap-org/waap/m-management/zonehistory"
 	"github.com/metap-org/waap/model"
 )
 
@@ -34,6 +35,7 @@ func IncidentEntity() metadata.EntityDefinition {
 			// The zone's account, copied in by zoneaccount on every write: what a role held only inside
 			// an account reaches (a scope is read off the record itself).
 			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
+			zonehistory.Field(),
 			metadata.NewField(model.FieldTitle, "Title", metadata.KindString).Require().Sort(),
 			metadata.EnumField(model.FieldSeverity, "Severity", "low", "medium", "high", "critical").
 				Require().
@@ -63,7 +65,10 @@ func IncidentEntity() metadata.EntityDefinition {
 			{Fields: []string{model.FieldAccountID, "-createdAt"}},
 			{Fields: []string{model.FieldZoneID, "-createdAt"}},
 		},
-		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
+		Scopes: []permission.ScopeBinding{
+			metadata.Scope(model.ScopeAccount, model.FieldAccountID),
+			zonehistory.Scope(),
+		},
 		Workflow: &metadata.EntityWorkflow{
 			StateField:     model.FieldStatus,
 			InitialState:   model.IncidentOpen,

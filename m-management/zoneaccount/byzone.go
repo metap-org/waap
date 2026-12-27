@@ -5,7 +5,7 @@ package zoneaccount
 import (
 	"context"
 	"encoding/json"
-	"net/http"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -51,23 +51,18 @@ func (b ByZone) onZones(
 	system.Roles, system.HasRoles = []string{permission.RoleAdmin}, true
 	system.ScopedRoles = nil
 
-	known := map[permission.ScopeRef][]string{}
+	known, err := b.zonesByRef(ctx, rc.ScopedRoles, &system)
+	if err != nil {
+		return nil, err
+	}
 	var roles []permission.ScopedRole
 	for _, sr := range rc.ScopedRoles {
-		ref := permission.ScopeRef{
+		zones := known[permission.ScopeRef{
 			Type: sr.ScopeType,
 			ID:   sr.ScopeID,
-		}
-		zones, ok := known[ref]
-		if !ok {
-			var err error
-			if zones, err = b.zonesIn(ctx, ref, &system); err != nil {
-				return nil, err
-			}
-			if len(zones) == 0 {
-				zones = []string{uuid.Nil.String()}
-			}
-			known[ref] = zones
+		}]
+		if len(zones) == 0 {
+			zones = []string{uuid.Nil.String()}
 		}
 		for _, zone := range zones {
 			roles = append(roles, permission.ScopedRole{
@@ -82,46 +77,76 @@ func (b ByZone) onZones(
 	return &out, nil
 }
 
-// zonesIn lists the zones of an account, or the one zone of a zone scope, as scope ids.
-func (b ByZone) zonesIn(
+// zonesByRef lists the zones each account role reaches, and the zones named by zone roles, as scope
+// ids. A role on anything else reaches none by itself: one on a zone group comes with its zones
+// (zones/zonegroup).
+func (b ByZone) zonesByRef(
 	ctx context.Context,
-	ref permission.ScopeRef,
+	held []permission.ScopedRole,
 	system *permission.RequestContext,
-) ([]string, error) {
-	switch ref.Type {
-	case model.ScopeZone:
-		id, err := uuid.Parse(ref.ID)
-		if err != nil {
-			return nil, nil
+) (map[permission.ScopeRef][]string, error) {
+	known := map[permission.ScopeRef][]string{}
+	var named []uuid.UUID
+	for _, sr := range held {
+		ref := permission.ScopeRef{
+			Type: sr.ScopeType,
+			ID:   sr.ScopeID,
 		}
-		zone, err := b.zones.Get(ctx, model.Zones, id, system)
-		if refused, ok := action.AsError(err); ok && refused.Status == http.StatusNotFound {
-			return nil, nil
+		if _, done := known[ref]; done {
+			continue
 		}
-		if err != nil {
-			return nil, err
-		}
-		return []string{zoneScopeID(zone.Record)}, nil
-	case model.ScopeAccount:
-		var ids []string
-		for {
-			page, err := b.zones.List(ctx, model.Zones, query.ListInput{
-				Limit:   model.DefaultMaxListLimit,
-				Offset:  int64(len(ids)),
-				Filters: [][2]string{{model.FieldAccountID, ref.ID}},
-			}, system)
+		known[ref] = nil
+		switch sr.ScopeType {
+		case model.ScopeZone:
+			if id, err := uuid.Parse(sr.ScopeID); err == nil {
+				named = append(named, id)
+			}
+		case model.ScopeAccount:
+			zones, err := b.zonesOf(ctx, sr.ScopeID, system)
 			if err != nil {
 				return nil, err
 			}
-			for _, z := range page.Data {
-				ids = append(ids, zoneScopeID(z))
-			}
-			if len(page.Data) < model.DefaultMaxListLimit {
-				return ids, nil
-			}
+			known[ref] = zones
 		}
 	}
-	return nil, nil
+	for batch := range slices.Chunk(named, model.DefaultMaxListLimit) {
+		found, err := b.zones.GetMany(ctx, model.Zones, batch, system)
+		if err != nil {
+			return nil, err
+		}
+		for _, z := range found {
+			known[permission.ScopeRef{
+				Type: model.ScopeZone,
+				ID:   z.Record.ID.String(),
+			}] = []string{zoneScopeID(z.Record)}
+		}
+	}
+	return known, nil
+}
+
+// zonesOf lists the zones of an account, as scope ids.
+func (b ByZone) zonesOf(
+	ctx context.Context,
+	account string,
+	system *permission.RequestContext,
+) ([]string, error) {
+	var ids []string
+	for {
+		page, err := b.zones.List(ctx, model.Zones, query.ListInput{
+			Limit:   model.DefaultMaxListLimit,
+			Offset:  int64(len(ids)),
+			Filters: [][2]string{{model.FieldAccountID, account}},
+		}, system)
+		if err != nil {
+			return nil, err
+		}
+		for _, z := range page.Data {
+			ids = append(ids, zoneScopeID(z))
+		}
+		if len(page.Data) < model.DefaultMaxListLimit {
+			return ids, nil
+		}
+	}
 }
 
 // zoneScopeID names a zone, with the moment it came from another account if it did.

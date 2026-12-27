@@ -40,6 +40,7 @@ import (
 	"github.com/metap-org/waap/m-management/zones/policy"
 	"github.com/metap-org/waap/m-management/zones/presets"
 	"github.com/metap-org/waap/m-management/zones/zone"
+	"github.com/metap-org/waap/m-management/zones/zonegroup"
 	"github.com/metap-org/waap/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -66,6 +67,12 @@ func zoneService(state *web.State, plans model.PlanLookup) *zone.Service {
 		Editors:  zone.RuleEditors{Permissions: state.Permissions},
 		Creators: zone.RuleEditors{Permissions: state.Permissions},
 		Sink:     action.NewSink(state.Router),
+		Groups: guard.Groups{
+			Records:     state.Crud,
+			Permissions: state.Permissions,
+			Locks:       state.Router,
+		},
+		Roles: zonegroup.Roles{Router: state.Router},
 		Reports: policy.Reports{
 			Records: state.Crud,
 			Plans:   plans,
@@ -86,6 +93,7 @@ func setupRegistry(t *testing.T, pool *pgxpool.Pool) *metadata.MetadataRegistry 
 		// A domain belongs to an account (ADR-0057): the account table first.
 		entities.AccountEntity(),
 		entities.DomainEntity(),
+		entities.ZoneGroupEntity(),
 		entities.ZoneEntity(),
 		entities.DdosPolicyEntity(),
 		entities.FirewallRuleEntity(),

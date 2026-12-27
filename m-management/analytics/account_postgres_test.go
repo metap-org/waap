@@ -34,7 +34,7 @@ func TestAnAccountRoleReadsTheEventsOfItsZones(t *testing.T) {
 	pool := testkit.NewPostgres(t)
 	registry := metadata.NewMetadataRegistry()
 	for _, def := range []metadata.EntityDefinition{
-		zones.AccountEntity(), zones.DomainEntity(), zones.ZoneEntity(),
+		zones.AccountEntity(), zones.DomainEntity(), zones.ZoneGroupEntity(), zones.ZoneEntity(),
 	} {
 		require.NoError(t, registry.Register(def))
 		_, err := reconciler.ReconcileWithScope(ctx, pool, uuid.Nil, def, nil,

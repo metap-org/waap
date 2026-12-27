@@ -13,6 +13,7 @@ import (
 	"github.com/metap-org/metap/pkg/metadata"
 	"github.com/metap-org/metap/pkg/permission"
 	"github.com/metap-org/metap/pkg/reconciler"
+	"github.com/metap-org/waap/m-management/zonehistory"
 	"github.com/metap-org/waap/model"
 )
 
@@ -37,6 +38,7 @@ func ChangeRequestEntity() metadata.EntityDefinition {
 			metadata.RefField(model.FieldZoneID, "Zone", model.Zones, "hostname").Index(),
 			// Copied from the zone, so a role held inside an account reaches it.
 			metadata.NewField(model.FieldAccountID, "Account", metadata.KindString).Index(),
+			zonehistory.Field(),
 			metadata.NewField(model.FieldTitle, "Title", metadata.KindString).Require().Sort(),
 			metadata.NewField(model.FieldDescription, "Description", metadata.KindString),
 			metadata.EnumField(
@@ -121,7 +123,10 @@ func ChangeRequestEntity() metadata.EntityDefinition {
 			),
 			action(model.ActionCancelChange, "Cancel", "Closes the change without publishing it."),
 		},
-		Scopes: []permission.ScopeBinding{metadata.Scope(model.ScopeAccount, model.FieldAccountID)},
+		Scopes: []permission.ScopeBinding{
+			metadata.Scope(model.ScopeAccount, model.FieldAccountID),
+			zonehistory.Scope(),
+		},
 		Audit: &metadata.EntityAuditConfig{
 			Enabled: true,
 			Parent:  model.FieldZoneID,

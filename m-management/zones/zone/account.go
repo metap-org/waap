@@ -47,10 +47,7 @@ func (s *Service) accountFor(
 		if status, _ := jx.AsString(
 			got.Record.Data[model.FieldStatus],
 		); status == model.AccountClosed {
-			return uuid.Nil, action.Conflict(
-				model.ErrAccountClosed,
-				"This account is closed and takes no new zones.",
-			)
+			return uuid.Nil, errAccountClosed()
 		}
 		return id, nil
 	}
@@ -77,4 +74,11 @@ func (s *Service) accountFor(
 		return uuid.Nil, err
 	}
 	return created.ID, nil
+}
+
+func errAccountClosed() error {
+	return action.Conflict(
+		model.ErrAccountClosed,
+		"This account is closed and takes no new zones.",
+	)
 }
