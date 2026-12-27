@@ -9,7 +9,6 @@
  */
 import { ConfirmAction } from "../components/ConfirmAction";
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
@@ -36,9 +35,9 @@ import {
 import {
   ApiErrorMessage,
   administersScope,
-  apiFetch,
   useAsyncAction,
   useCurrentUser,
+  useHasRole,
 } from "@metap/platform-ui";
 import { ACCOUNT_SCOPE } from "../accountScope";
 import {
@@ -51,6 +50,7 @@ import {
   useRecords,
   type WafRecord,
 } from "../api/waf";
+import { ScopeMembersDialog } from "../components/ScopeMembersDialog";
 import { StatusBadge } from "../components/primitives";
 
 type AccountData = {
@@ -74,13 +74,6 @@ function isShort(account: Account) {
   );
 }
 
-type ScopeMember = {
-  userId: string;
-  email: string;
-  displayName: string;
-  role: string;
-};
-
 /** "Team B" -> "team-b": the slug is only an identifier; the name is what people read. */
 export function slugify(name: string): string {
   return name
@@ -95,6 +88,8 @@ export function slugify(name: string): string {
 export function AccountsPage() {
   const { t } = useTranslation();
   const { data: me } = useCurrentUser();
+  // Opening accounts and giving people roles are the operator's; an account's admin runs the rest.
+  const operator = useHasRole("admin");
   const invalidate = useInvalidateWaf();
   const { busy, run } = useAsyncAction();
   const [editing, setEditing] = useState<Account | "new" | null>(null);
@@ -129,9 +124,11 @@ export function AccountsPage() {
         title={t("waf.accounts.title")}
         description={t("waf.accounts.description")}
         actions={
-          <Button onClick={() => setEditing("new")}>
-            {t("waf.accounts.new")}
-          </Button>
+          operator ? (
+            <Button onClick={() => setEditing("new")}>
+              {t("waf.accounts.new")}
+            </Button>
+          ) : null
         }
       />
       {error ? (
@@ -201,12 +198,21 @@ export function AccountsPage() {
                     />
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-right">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setMembers(account)}
-                    >
-                      {t("waf.accounts.members")}
+                    {operator ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setMembers(account)}
+                      >
+                        {t("waf.accounts.members")}
+                      </Button>
+                    ) : null}
+                    <Button size="sm" variant="ghost" asChild>
+                      <Link
+                        to={`/accounts/${encodeURIComponent(account.id)}/zone-groups`}
+                      >
+                        {t("waf.zoneGroups.title")}
+                      </Link>
                     </Button>
                     {open ? (
                       <>
@@ -253,7 +259,13 @@ export function AccountsPage() {
         />
       ) : null}
       {members ? (
-        <MembersDialog account={members} onClose={() => setMembers(null)} />
+        <ScopeMembersDialog
+          scope={{ type: ACCOUNT_SCOPE, id: members.id }}
+          name={members.data.name ?? ""}
+          hint={t("waf.accounts.membersHint")}
+          adminGrantable
+          onClose={() => setMembers(null)}
+        />
       ) : null}
     </div>
   );
@@ -360,163 +372,6 @@ function EditDialog({
             onClick={() => void save()}
           >
             {t("waf.accounts.save")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function MembersDialog({
-  account,
-  onClose,
-}: {
-  account: Account;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const { busy, run } = useAsyncAction();
-  const [userId, setUserId] = useState("");
-  const [role, setRole] = useState("");
-  const [error, setError] = useState<Error | null>(null);
-  const key = ["account-members", account.id];
-  const members = useQuery({
-    queryKey: key,
-    queryFn: () =>
-      apiFetch<{ members: ScopeMember[] }>(
-        `/admin/scope-members?scopeType=${ACCOUNT_SCOPE}&scopeId=${encodeURIComponent(account.id)}`,
-      ),
-  });
-  const users = useQuery({
-    queryKey: ["account-members", "users"],
-    queryFn: () =>
-      apiFetch<{ users: { id: string; email: string; status: string }[] }>(
-        "/admin/users?limit=100",
-      ),
-  });
-  const roles = useQuery({
-    queryKey: ["account-members", "roles"],
-    queryFn: () =>
-      apiFetch<{ roles: { name: string; builtin: boolean }[] }>("/admin/roles"),
-  });
-  // `admin` held in an account runs that account only (and its single sign-on). The other built-in
-  // role, `platform_admin`, means nothing inside an account.
-  const grantable = (roles.data?.roles ?? []).filter(
-    (r) => !r.builtin || r.name === "admin",
-  );
-
-  async function change(action: () => Promise<unknown>) {
-    setError(null);
-    try {
-      await run(async () => {
-        await action();
-        await queryClient.invalidateQueries({ queryKey: key });
-      });
-    } catch (e) {
-      setError(e instanceof Error ? e : new Error(String(e)));
-    }
-  }
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {t("waf.accounts.membersOf", { name: account.data.name })}
-          </DialogTitle>
-        </DialogHeader>
-        <p className="text-sm text-muted-foreground">
-          {t("waf.accounts.membersHint")}
-        </p>
-        {members.error ? <ApiErrorMessage error={members.error} /> : null}
-        {(members.data?.members ?? []).length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t("waf.accounts.noMembers")}
-          </p>
-        ) : (
-          <ul className="divide-y text-sm">
-            {(members.data?.members ?? []).map((m) => (
-              <li
-                key={`${m.userId}-${m.role}`}
-                className="flex items-center justify-between py-2"
-              >
-                <span>
-                  {m.email}{" "}
-                  <span className="text-muted-foreground">· {m.role}</span>
-                </span>
-                <ConfirmAction
-                  title={t("waf.accounts.revoke")}
-                  description={t("waf.confirm.revokeBody", {
-                    email: m.email,
-                    role: m.role,
-                  })}
-                  confirmLabel={t("waf.accounts.revoke")}
-                  destructive
-                  onConfirm={() =>
-                    void change(() =>
-                      apiFetch(
-                        `/admin/users/${encodeURIComponent(m.userId)}/roles/${encodeURIComponent(m.role)}?scopeType=${ACCOUNT_SCOPE}&scopeId=${encodeURIComponent(account.id)}`,
-                        { method: "DELETE" },
-                      ),
-                    )
-                  }
-                >
-                  <Button size="sm" variant="ghost" disabled={busy}>
-                    {t("waf.accounts.revoke")}
-                  </Button>
-                </ConfirmAction>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <div>
-            <Label htmlFor="member-user">{t("waf.accounts.person")}</Label>
-            <Select
-              id="member-user"
-              value={userId}
-              onValueChange={(v) => setUserId(String(v))}
-              options={(users.data?.users ?? [])
-                .filter((u) => u.status === "active")
-                .map((u) => ({ value: u.id, label: u.email }))}
-            />
-          </div>
-          <div>
-            <Label htmlFor="member-role">{t("waf.accounts.role")}</Label>
-            <Select
-              id="member-role"
-              value={role}
-              onValueChange={(v) => setRole(String(v))}
-              options={grantable.map((r) => ({ value: r.name, label: r.name }))}
-            />
-          </div>
-          <Button
-            disabled={busy || !userId || !role}
-            onClick={() =>
-              void change(() =>
-                apiFetch(`/admin/users/${encodeURIComponent(userId)}/roles`, {
-                  method: "POST",
-                  body: JSON.stringify({
-                    role,
-                    scopeType: ACCOUNT_SCOPE,
-                    scopeId: account.id,
-                  }),
-                }),
-              )
-            }
-          >
-            {t("waf.accounts.grant")}
-          </Button>
-        </div>
-        {error ? (
-          <Alert variant="destructive">
-            <AlertDescription>{error.message}</AlertDescription>
-          </Alert>
-        ) : null}
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            {t("waf.accounts.done")}
           </Button>
         </DialogFooter>
       </DialogContent>

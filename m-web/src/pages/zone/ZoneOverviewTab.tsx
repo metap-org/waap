@@ -14,6 +14,7 @@ import {
 } from "../../api/waf";
 import { ApiErrorMessage, dayLabel, shortDate } from "@metap/platform-ui";
 import { StatusBadge } from "../../components/primitives";
+import { ZoneGroupCard } from "../../components/ZoneGroupCard";
 import { ZoneTags } from "../../components/ZoneTags";
 import { ZoneUnderAttack } from "../../components/ZoneUnderAttack";
 import { ZoneOriginLock } from "../../components/ZoneOriginLock";
@@ -84,6 +85,7 @@ export function ZoneOverviewTab({ zone }: { zone: Zone }) {
       <ZoneClientIP zone={zone} />
       <ZoneTLS zone={zone} />
 
+      <ZoneGroupCard zone={zone} />
       <ZoneTags zone={zone} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

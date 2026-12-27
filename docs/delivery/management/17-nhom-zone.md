@@ -113,9 +113,12 @@ chung (`sources`, `compiled`): người chỉ đọc được phiên bản qua v
 
 ## 7. Portal
 
-- **Account › Nhóm zone:** danh sách nhóm, số zone, tạo, sửa, xoá, và hộp **Thành viên** (dùng lại hộp của account với scope `zone_group`).
-- **Danh sách zone:** cột và bộ lọc nhóm (FR-2-15); chọn nhóm khi tạo zone.
-- **Trang zone:** đổi nhóm; hộp **Thành viên** cho vai trò gán riêng trên zone.
+- **Account › Nhóm zone** (`/accounts/:id/zone-groups`): danh sách nhóm, số zone, tạo, sửa, xoá. Hộp **Thành viên** dùng chung cho account,
+  nhóm và zone (`ScopeMembersDialog`), chỉ hiện với admin toàn hệ thống; ở nhóm và zone không chọn được vai trò `admin`.
+- Admin của một account cũng thấy mục Account ở menu, để vào được nhóm zone và SSO của mình.
+- **Danh sách zone:** tên nhóm là nhãn cạnh hostname, bộ lọc nhóm ở đầu trang (FR-2-15).
+- **Thêm zone:** chọn nhóm của account đang chọn; người chỉ làm việc trong nhóm thì bắt buộc chọn.
+- **Trang zone:** thẻ Nhóm zone (đổi nhóm, người của riêng zone); tab Rule và Danh sách IP nói có bao nhiêu mục chung cũng áp cho zone.
 
 ## 8. Phương án đã cân nhắc
 
@@ -144,7 +147,7 @@ chung (`sources`, `compiled`): người chỉ đọc được phiên bản qua v
 | 1 | metap #246 | `app.Options.ScopedRoles`: điểm nối thay danh sách vai trò theo phạm vi (cộng thêm, không migration); cần một bản phát hành trước PR 2 |
 | 2 | waap (nhánh `claude/zone-groups`) | `waf.zone_groups`, `zoneGroupId`, scope `zone`, `setZoneGroup`, `zoneId` của finding, `zoneKey`, chuyển và gỡ zone, migration |
 | 3 | waap (nhánh `claude/zone-groups-reads`) | Dữ liệu request theo zone; bỏ rule chung khỏi phiên bản cấu hình; action `commonRules` |
-| 4 | waap | Portal |
+| 4 | waap (nhánh `claude/zone-groups-portal`) | Portal |
 
 Khi triển khai PR 2: chạy `migrate up` (migration `0021`, điền `zoneId` và `zoneKey` cho bản ghi cũ), rồi chạy lại `waf-bootstrap` để các
 vai trò có quyền đọc `waf.*` đọc được `waf.zone_groups`.

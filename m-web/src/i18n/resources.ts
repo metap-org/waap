@@ -899,6 +899,50 @@ export const wafEn = {
         revise: "Draft updated",
       },
     },
+    members: {
+      none: "Nobody holds a role here yet.",
+    },
+    zoneGroups: {
+      title: "Zone groups",
+      titleOf: "Zone groups — {{name}}",
+      description:
+        "The zones one team looks after. A role given on a group applies to every zone in it now; its people do not see the account's other zones.",
+      one: "Zone group",
+      all: "All groups",
+      filter: "Filter by zone group",
+      none: "No group",
+      choose: "Choose a group",
+      new: "New group",
+      edit: "Edit group",
+      empty: "No zone groups yet",
+      emptyDescription:
+        "Create a group, put zones in it, then give people a role on it.",
+      colName: "Name",
+      colDescription: "Description",
+      colZones: "Zones",
+      delete: "Delete",
+      deleteTitle: "Delete {{name}}?",
+      deleteBody:
+        "The roles people hold on this group go with it. A group that still has zones is not deleted: move them out first.",
+      membersHint:
+        "A role granted here applies to every zone in the group, including zones added later.",
+      cardDescription:
+        "Whoever holds a role on the group reaches this zone. Changing the group changes who does, at once.",
+      changed: "The zone's group was changed.",
+      zoneMembers: "People on this zone",
+      zoneMembersHint:
+        "A role granted here applies to this zone only, whatever group it is in.",
+      common: {
+        firewallRules_one:
+          "{{count}} common rule of the system also applies to this zone.",
+        firewallRules_other:
+          "{{count}} common rules of the system also apply to this zone.",
+        ipAccessLists_one:
+          "{{count}} common IP list entry of the system also applies to this zone.",
+        ipAccessLists_other:
+          "{{count}} common IP list entries of the system also apply to this zone.",
+      },
+    },
     accounts: {
       title: "Accounts",
       description:
@@ -942,7 +986,6 @@ export const wafEn = {
       membersOf: "Members of {{name}}",
       membersHint:
         "A role granted here applies to this account only. An admin of the account may change everything in it, remove or transfer its zones, and set up its single sign-on.",
-      noMembers: "Nobody holds a role in this account yet.",
       person: "Person",
       role: "Role",
       grant: "Grant",
@@ -2317,6 +2360,49 @@ export const wafVi = {
         revise: "Đã cập nhật nháp",
       },
     },
+    members: {
+      none: "Chưa ai giữ vai trò ở đây.",
+    },
+    zoneGroups: {
+      title: "Nhóm zone",
+      titleOf: "Nhóm zone — {{name}}",
+      description:
+        "Các zone do một đội phụ trách. Vai trò gán trên nhóm có hiệu lực trên mọi zone đang ở trong nhóm; người của nhóm không thấy các zone khác của account.",
+      one: "Nhóm zone",
+      all: "Mọi nhóm",
+      filter: "Lọc theo nhóm zone",
+      none: "Không thuộc nhóm nào",
+      choose: "Chọn nhóm",
+      new: "Nhóm mới",
+      edit: "Sửa nhóm",
+      empty: "Chưa có nhóm zone",
+      emptyDescription: "Tạo nhóm, đưa zone vào, rồi gán vai trò cho người.",
+      colName: "Tên",
+      colDescription: "Mô tả",
+      colZones: "Zone",
+      delete: "Xoá",
+      deleteTitle: "Xoá nhóm {{name}}?",
+      deleteBody:
+        "Vai trò mọi người đang giữ trên nhóm bị gỡ theo. Nhóm còn zone thì không xoá được: hãy đưa zone ra trước.",
+      membersHint:
+        "Vai trò gán ở đây áp dụng cho mọi zone trong nhóm, kể cả zone thêm vào sau.",
+      cardDescription:
+        "Ai giữ vai trò trên nhóm thì vào được zone này. Đổi nhóm là đổi người vào được, có hiệu lực ngay.",
+      changed: "Đã đổi nhóm của zone.",
+      zoneMembers: "Người của riêng zone này",
+      zoneMembersHint:
+        "Vai trò gán ở đây chỉ áp dụng cho zone này, dù zone thuộc nhóm nào.",
+      common: {
+        firewallRules_one:
+          "Có {{count}} rule chung của hệ thống cũng áp cho zone này.",
+        firewallRules_other:
+          "Có {{count}} rule chung của hệ thống cũng áp cho zone này.",
+        ipAccessLists_one:
+          "Có {{count}} mục IP chung của hệ thống cũng áp cho zone này.",
+        ipAccessLists_other:
+          "Có {{count}} mục IP chung của hệ thống cũng áp cho zone này.",
+      },
+    },
     accounts: {
       title: "Account",
       description:
@@ -2360,7 +2446,6 @@ export const wafVi = {
       membersOf: "Thành viên của {{name}}",
       membersHint:
         "Vai trò gán ở đây chỉ áp dụng trong account này. Admin của account được sửa mọi thứ trong account, gỡ hoặc chuyển zone, và cấu hình SSO của account.",
-      noMembers: "Chưa ai giữ vai trò trong account này.",
       person: "Người",
       role: "Vai trò",
       grant: "Gán",
