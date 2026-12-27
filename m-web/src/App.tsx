@@ -10,7 +10,7 @@
  */
 import { lazy, Suspense } from "react";
 import { ENTITIES } from "./api/waf";
-import { accountScope } from "./accountScope";
+import { ACCOUNT_SCOPE, accountScope } from "./accountScope";
 import { navIcons } from "./components/navIcons";
 import {
   Navigate,
@@ -40,6 +40,7 @@ import {
   ResetPasswordPage,
   RolesAdminPage,
   useAuth,
+  useCurrentUser,
 } from "@metap/platform-ui";
 import type { ShellNavItem } from "@metap/platform-ui";
 import { Brand } from "./brand/Logo";
@@ -77,6 +78,9 @@ const PlanPage = lazy(() =>
 );
 const AccountSsoPage = lazy(() =>
   import("./pages/AccountSsoPage").then((m) => ({ default: m.AccountSsoPage })),
+);
+const ZoneGroupsPage = lazy(() =>
+  import("./pages/ZoneGroupsPage").then((m) => ({ default: m.ZoneGroupsPage })),
 );
 const AccountsPage = lazy(() =>
   import("./pages/AccountsPage").then((m) => ({ default: m.AccountsPage })),
@@ -133,6 +137,11 @@ function RequireAuth() {
   // "unknown" until the initial `GET /auth/me` resolves, so redirecting on anything other than a
   // confirmed "anonymous" would bounce a just-logged-in user straight back to `/login`.
   const { status } = useAuth();
+  // An account's own admin reaches its page too (its zone groups and single sign-on).
+  const { data: me } = useCurrentUser();
+  const runsAnAccount = (me?.scopedRoles ?? []).some(
+    (r) => r.role === "admin" && r.scopeType === ACCOUNT_SCOPE,
+  );
 
   if (status === "unknown") {
     return null;
@@ -221,7 +230,7 @@ function RequireAuth() {
       label: t("waf.nav.accounts"),
       group: admin,
       icon: navIcons.workspace,
-      roles: ["admin"],
+      roles: runsAnAccount ? undefined : ["admin"],
     },
     {
       to: "/plan",
@@ -309,6 +318,7 @@ function RequireAdmin() {
 /** Protection config vs. the operational work queue — the same split as the sidebar's groups. */
 const PROTECTION_ENTITIES = new Set<string>([
   ENTITIES.zones,
+  ENTITIES.zoneGroups,
   ENTITIES.domains,
   ENTITIES.ddosPolicies,
   ENTITIES.firewallRules,
@@ -409,6 +419,10 @@ export default function App() {
             <Route
               path="/accounts/:accountId/sso"
               element={<AccountSsoPage />}
+            />
+            <Route
+              path="/accounts/:accountId/zone-groups"
+              element={<ZoneGroupsPage />}
             />
             <Route path="/plan" element={<PlanPage />} />
             <Route path="/findings" element={<FindingsPage />} />

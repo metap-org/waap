@@ -5,14 +5,16 @@
  * onboarding wizard rather than the plain form, and how the 2 cells that carry more than one
  * field's value render (the origin under the hostname, a warning when a zone has no protection).
  */
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Badge, Button } from "@metap/ui";
+import { Badge, Button, Select } from "@metap/ui";
 import { GeneratedList } from "@metap/platform-ui";
 import { useTranslation } from "react-i18next";
 import {
   ENTITIES,
   onboardingDone,
   restoreDaysLeft,
+  useZoneGroups,
   zoneHostname,
   type ZoneData,
 } from "../api/waf";
@@ -20,14 +22,32 @@ import { AcceptTransferButton } from "../components/ZoneTransfer";
 
 export function ZonesPage() {
   const { t } = useTranslation();
+  const [groupId, setGroupId] = useState("");
+  const groups = useZoneGroups().data ?? [];
+  const groupName = new Map(groups.map((g) => [g.id, g.data.name ?? g.id]));
   return (
     <GeneratedList
       entityName={ENTITIES.zones}
       title={t("waf.zones.title")}
       rowHref={(zone) => `/zones/${zone.id}`}
       newHref={null}
+      baseFilters={groupId ? { zoneGroupId: groupId } : undefined}
       actions={
         <div className="flex gap-2">
+          {groups.length > 0 ? (
+            <Select
+              aria-label={t("waf.zoneGroups.filter")}
+              value={groupId}
+              onValueChange={(value) => setGroupId(String(value ?? ""))}
+              options={[
+                { value: "", label: t("waf.zoneGroups.all") },
+                ...groups.map((g) => ({
+                  value: g.id,
+                  label: g.data.name ?? g.id,
+                })),
+              ]}
+            />
+          ) : null}
           <AcceptTransferButton />
           <Button asChild>
             <Link to="/onboarding">{t("waf.common.addZone")}</Link>
@@ -43,6 +63,11 @@ export function ZonesPage() {
                 {t("waf.zoneDetail.removal.daysLeft", {
                   count: restoreDaysLeft(zone.data.removedAt as string | null),
                 })}
+              </Badge>
+            ) : null}
+            {groupName.has(String(zone.data.zoneGroupId ?? "")) ? (
+              <Badge variant="outline" className="ml-2">
+                {groupName.get(String(zone.data.zoneGroupId))}
               </Badge>
             ) : null}
             {Array.isArray(zone.data.tags)

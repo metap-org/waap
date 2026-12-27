@@ -7,6 +7,7 @@ import {
   probeOrigin,
   resolveHostname,
   useRecords,
+  useZoneGroups,
   type HostnameView,
   type OriginTestResult,
   type Zone,
@@ -29,6 +30,7 @@ export function DetailsStep({
   const [originHostHeader, setOriginHostHeader] = useState("");
   const [protectionMode, setProtectionMode] = useState("monitor");
   const [accountId, setAccountId] = useState("");
+  const [zoneGroupId, setZoneGroupId] = useState("");
   const [resolved, setResolved] = useState<HostnameView | null>(null);
   const [hostError, setHostError] = useState<string | null>(null);
   const [probe, setProbe] = useState<OriginTestResult["data"] | null>(null);
@@ -36,11 +38,22 @@ export function DetailsStep({
 
   // Only asked when the workspace has more than one open account; otherwise the server files the
   // zone under the default one.
-  const accounts = useRecords<{ name?: string }>(
+  const accounts = useRecords<{ name?: string; slug?: string }>(
     ENTITIES.accounts,
     { status: "active" },
     100,
   );
+
+  // The groups of the account the zone goes into. Someone who only works in groups reads no account
+  // and has to choose one of theirs: the server refuses a zone they could not see.
+  const readable = accounts.data ?? [];
+  const target =
+    accountId || readable.find((a) => a.data.slug === "default")?.id;
+  const groupsOnly = !accounts.isLoading && readable.length === 0;
+  const groups = (useZoneGroups().data ?? []).filter(
+    (g) => groupsOnly || g.data.accountId === target,
+  );
+  const mustChooseGroup = groupsOnly && groups.length > 0;
 
   // What the name resolves to now, a moment after typing stops (UC-20, docs/11).
   useEffect(() => {
@@ -106,6 +119,7 @@ export function DetailsStep({
           : {}),
         protectionMode,
         ...(accountId ? { accountId } : {}),
+        ...(zoneGroupId ? { zoneGroupId } : {}),
         dnsRoutingStatus: "unknown",
         hasConfig: false,
         configVersion: 1,
@@ -241,12 +255,40 @@ export function DetailsStep({
             <Select
               id="account"
               value={accountId}
-              onValueChange={(value) => setAccountId(String(value))}
+              onValueChange={(value) => {
+                setAccountId(String(value));
+                setZoneGroupId(""); // a group belongs to one account
+              }}
               options={[
                 { value: "", label: t("waf.accounts.defaultAccount") },
                 ...(accounts.data ?? []).map((a) => ({
                   value: a.id,
                   label: a.data.name ?? a.id,
+                })),
+              ]}
+            />
+          </div>
+        ) : null}
+
+        {groups.length > 0 ? (
+          <div>
+            <Label htmlFor="zone-group">{t("waf.zoneGroups.one")}</Label>
+            <Select
+              id="zone-group"
+              value={zoneGroupId}
+              onValueChange={(value) => setZoneGroupId(String(value))}
+              options={[
+                {
+                  value: "",
+                  label: t(
+                    mustChooseGroup
+                      ? "waf.zoneGroups.choose"
+                      : "waf.zoneGroups.none",
+                  ),
+                },
+                ...groups.map((g) => ({
+                  value: g.id,
+                  label: g.data.name ?? g.id,
                 })),
               ]}
             />
@@ -273,7 +315,11 @@ export function DetailsStep({
           <Button
             onClick={create}
             disabled={
-              busy || !hostname.trim() || !originAddress.trim() || !!hostError
+              busy ||
+              !hostname.trim() ||
+              !originAddress.trim() ||
+              !!hostError ||
+              (mustChooseGroup && !zoneGroupId)
             }
           >
             {t("waf.onboarding.createZone")}

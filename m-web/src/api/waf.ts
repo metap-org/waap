@@ -15,6 +15,7 @@
 import {
   createRecord,
   deleteRecord,
+  fetchAllRecords,
   invokeAction,
   transitionRecord,
   updateRecord,
@@ -34,6 +35,7 @@ export const ENTITIES = {
   zones: "waf.zones",
   domains: "waf.domains",
   accounts: "waf.accounts",
+  zoneGroups: "waf.zone_groups",
   plans: "waf.plans",
   subscriptions: "waf.subscriptions",
   planChanges: "waf.plan_change_requests",
@@ -81,6 +83,8 @@ export type ZoneData = {
   originReachable?: boolean;
   tags?: string[];
   accountId?: string;
+  /** The group of the account the zone is in (ADR-0059); written by setZoneGroup only. */
+  zoneGroupId?: string | null;
   /** Under Attack mode is on until this time; written only by its two actions. */
   underAttackUntil?: string | null;
   /** Origin lock (ADR-0051). The keys themselves never reach the portal, only their last 4
@@ -301,6 +305,54 @@ export function cancelTransfer(zoneId: string) {
 export function acceptTransfer(code: string, accountId: string) {
   return act<TransferResult>(ENTITIES.zones, "acceptTransfer", {
     input: { code, accountId },
+  });
+}
+
+/** The zones of an account one team looks after (UC-34, ADR-0059). */
+export type ZoneGroupData = {
+  name?: string;
+  accountId?: string;
+  description?: string | null;
+};
+export type ZoneGroup = WafRecord<ZoneGroupData>;
+
+/** Every zone group the caller may read, by name; of one account when `accountId` is given. All
+ *  pages, since a workspace with several accounts can hold more groups than one page. */
+export function useZoneGroups(accountId?: string, enabled = true) {
+  const { status } = useAuth();
+  return useQuery({
+    queryKey: ["records", ENTITIES.zoneGroups, "all", accountId],
+    queryFn: () =>
+      fetchAllRecords<ZoneGroupData>(
+        ENTITIES.zoneGroups,
+        { accountId },
+        "name",
+        () => {},
+      ),
+    enabled: enabled && status === "authenticated",
+  });
+}
+
+/** Puts the zone in a group of its account, or in none (""). */
+export function setZoneGroup(zoneId: string, zoneGroupId: string) {
+  return act<{ zoneGroupId: string; version: number }>(
+    ENTITIES.zones,
+    "setZoneGroup",
+    { id: zoneId, input: { zoneGroupId } },
+  );
+}
+
+/** How many rules and IP lists for every zone apply to this one: the count only, since whoever
+ *  reaches the zone through its group may not see what they say. */
+export type CommonRules = { firewallRules: number; ipAccessLists: number };
+
+export function useCommonRules(zoneId: string) {
+  const { status } = useAuth();
+  return useQuery({
+    queryKey: ["records", ENTITIES.zones, zoneId, "common-rules"],
+    queryFn: () =>
+      invokeAction<CommonRules>(ENTITIES.zones, "commonRules", { id: zoneId }),
+    enabled: status === "authenticated",
   });
 }
 
