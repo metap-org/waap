@@ -932,6 +932,12 @@ export const wafEn = {
       colSlug: "Slug",
       colZones: "Zones",
       colStatus: "Status",
+      sso: "SSO",
+      ssoTitle: "Single sign-on — {{name}}",
+      ssoDescription:
+        "The identity providers this account's people sign in through. Roles they give are held in this account only, and someone with access beyond it is never taken over.",
+      scopeTitle: "Accounts",
+      scopeLabel: "Account",
       members: "Members",
       membersOf: "Members of {{name}}",
       membersHint:
@@ -2344,6 +2350,12 @@ export const wafVi = {
       colSlug: "Slug",
       colZones: "Zone",
       colStatus: "Trạng thái",
+      sso: "SSO",
+      ssoTitle: "Đăng nhập một lần — {{name}}",
+      ssoDescription:
+        "Các nhà cung cấp định danh mà người của account này dùng để đăng nhập. Vai trò chúng cấp chỉ có hiệu lực trong account này, và không bao giờ chiếm tài khoản của người có quyền ngoài account.",
+      scopeTitle: "Account",
+      scopeLabel: "Account",
       members: "Thành viên",
       membersOf: "Thành viên của {{name}}",
       membersHint:
