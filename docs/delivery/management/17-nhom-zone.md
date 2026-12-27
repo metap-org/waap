@@ -1,6 +1,7 @@
 # Nhóm zone để phân quyền (UC-34, UC-07)
 
-**Trạng thái: thiết kế, chờ duyệt (2026-12-27).** Chưa có mã. Các câu cần chủ dự án quyết ở mục 9.
+**Trạng thái: đã duyệt 2026-12-27, đang làm.** Chủ dự án nhận mọi đề xuất ở mục 9; quyết định ở
+[ADR-0059](../../architecture/09-adr/0059-zone-groups.md). Tiến độ từng PR ở mục 10.
 
 Đặc tả: F1.2.2 và FR-1-05 (gán vai trò ở bốn cấp org, account, nhóm zone, zone; quyền là hợp của mọi lần gán; người có vai trò ở một
 zone không thấy zone khác), F2.5.1 và FR-2-15 (nhóm zone dùng để phân quyền và lọc). Org không còn trong waap (một database, không
@@ -43,9 +44,9 @@ metap đọc các vai trò theo phạm vi của người gọi ở mỗi request
 trước khi kiểm quyền. waap dùng nó như sau:
 
 ```
-vai trò đã gán:   security_analyst @ zoneGroup:ban-hang      viewer @ zone:blog
+vai trò đã gán:   security_analyst @ zone_group:ban-hang      viewer @ zone:blog
 đọc một lần:      các zone có zoneGroupId = ban-hang  →  z1 … z12
-vai trò hiệu lực: security_analyst @ zoneGroup:ban-hang, zone:z1 … zone:z12      viewer @ zone:blog
+vai trò hiệu lực: security_analyst @ zone_group:ban-hang, zone:z1 … zone:z12      viewer @ zone:blog
 ```
 
 Sau bước này engine của metap làm phần còn lại, không phải sửa: mỗi entity khai thêm scope `zone`, và danh sách, đọc, ghi, action, kiểm
@@ -54,18 +55,18 @@ quyền tạo đều theo đó. Các điểm cần giữ:
 - Người không giữ vai trò nào trên nhóm thì không tốn thêm truy vấn. Người có thì tốn một truy vấn có index mỗi request, không cache, nên
   chuyển zone ra khỏi nhóm có tác dụng ngay. Bản thân vai trò vẫn theo cache sẵn có của metap.
 - Truy vấn lỗi thì trả 503. Không trả 401 (portal sẽ tưởng hết phiên), và không chạy tiếp với quyền thiếu.
-- `admin` trên `zoneGroup` và `zone` bị bỏ ở bước này (D4), nên cũng không qua được mức `scopeAdmin` của SSO.
+- `admin` trên `zone_group` và `zone` bị bỏ ở bước này (D4), nên cũng không qua được mức `scopeAdmin` của SSO.
 - `/auth/me` và nhật ký vẫn hiện vai trò **đã gán**, không hiện danh sách đã mở ra.
 - API key và service account đi cùng đường, nên không có lối vòng.
 
 ## 5. Dữ liệu và phạm vi
 
 Entity mới `waf.zone_groups` (`waf_zone_groups`): `accountId` (không đổi sau khi tạo), `name` (duy nhất trong account), `description`.
-Scope: `account` và chính nó (`zoneGroup`), nên người của nhóm đọc được tên nhóm. Zone thêm `zoneGroupId`, có index.
+Scope: `account` và chính nó (`zone_group`), nên người của nhóm đọc được tên nhóm. Zone thêm `zoneGroupId`, có index.
 
 | Entity | Scope thêm | Ghi chú |
 |---|---|---|
-| `waf.zones` | `zoneGroup` (`zoneGroupId`), `zone` (chính nó) | `zoneGroup` cần cho lúc tạo zone, khi id của zone chưa có |
+| `waf.zones` | `zone_group` (`zoneGroupId`), `zone` (chính nó) | `zone_group` cần cho lúc tạo zone, khi id của zone chưa có |
 | `waf.firewall_rules`, `waf.ddos_policies`, `waf.ip_access_lists` | `zone` (`zoneId`) | Bản ghi áp cho mọi zone không có `zoneId`: người của nhóm không đọc, không sửa được |
 | `waf.change_requests`, `waf.config_versions`, `waf.policy_versions` | `zone` (`zoneId`) | |
 | `waf.scan_jobs`, `waf.incidents` | `zone` (`zoneId`) | |
@@ -90,9 +91,9 @@ cảnh báo thiếu người duyệt có thể vẫn hiện dù từng nhóm đ�
 gỡ giữ nhóm để khôi phục; nó không cản việc xoá nhóm, khi đó zone khôi phục về trạng thái không nhóm. Xoá hẳn sau 30 ngày thì gỡ luôn vai
 trò trên zone.
 
-**Security event.** Quyền đọc event chỉ giới hạn được theo zone. Hệ quả hôm nay, theo mã: người chỉ có vai trò **trong account** bị 403 khi
-đọc event, vì `ReadTokens.ForScope` từ chối giới hạn `account`. Đề xuất đổi vai trò trên account, nhóm và zone thành danh sách zone trước
-khi ký token đọc. Cách này sửa luôn lỗi trên; `a-api` không phải đổi. Che dữ liệu request (`waf.request_data`) cũng tính thêm vai trò trên
+**Security event.** Quyền đọc event chỉ giới hạn được theo zone. Vai trò trong account được đổi thành vai trò trên từng zone của account
+trước khi ký token đọc (`zoneaccount.ByZone`, PR 0; trước đó họ bị 403); vai trò trên nhóm đã thành vai trò trên zone từ bước ở mục 4.
+`a-api` không phải đổi. Che dữ liệu request (`waf.request_data`) cũng tính thêm vai trò trên
 zone.
 
 **Rule chung.** Rule áp cho mọi zone vẫn chạy trên zone của nhóm, nhưng người của nhóm không thấy. Trang zone cần nói "Có N rule chung của hệ
@@ -104,7 +105,7 @@ cho người chỉ có quyền ở nhóm hoặc zone thì phải bỏ các rule 
 
 ## 7. Portal
 
-- **Account › Nhóm zone:** danh sách nhóm, số zone, tạo, sửa, xoá, và hộp **Thành viên** (dùng lại hộp của account với scope `zoneGroup`).
+- **Account › Nhóm zone:** danh sách nhóm, số zone, tạo, sửa, xoá, và hộp **Thành viên** (dùng lại hộp của account với scope `zone_group`).
 - **Danh sách zone:** cột và bộ lọc nhóm (FR-2-15); chọn nhóm khi tạo zone.
 - **Trang zone:** đổi nhóm; hộp **Thành viên** cho vai trò gán riêng trên zone.
 
@@ -117,9 +118,9 @@ cho người chỉ có quyền ở nhóm hoặc zone thì phải bỏ các rule 
 | Chỉ gán theo từng zone, không có nhóm | 12 zone nhân 5 người là 60 lần gán, thêm zone là gán lại |
 | Tách account theo đội | Tách luôn gói, kiểm soát thay đổi, domain, SSO |
 
-## 9. Cần chủ dự án quyết
+## 9. Chủ dự án đã quyết (nhận mọi đề xuất)
 
-| # | Câu hỏi | Đề xuất |
+| # | Câu hỏi | Quyết định |
 |---|---|---|
 | 1 | Một zone thuộc một nhóm hay nhiều nhóm? | Một (D1) |
 | 2 | Admin account có tự gán người vào account, nhóm và zone của mình không? | Có, nhưng là việc kế tiếp, không nằm trong đợt này: phải mở API gán vai trò của metap cho admin theo phạm vi và chặn họ cấp quyền cao hơn mình |
@@ -131,8 +132,8 @@ cho người chỉ có quyền ở nhóm hoặc zone thì phải bỏ các rule 
 
 | PR | Nơi | Nội dung |
 |---|---|---|
-| 0 | waap | Đọc event với vai trò theo account (câu 5) |
-| 1 | metap | Điểm nối thay danh sách vai trò theo phạm vi (cộng thêm, không migration); cần một bản phát hành trước PR 2 |
+| 0 | waap | Đọc event với vai trò theo account (câu 5); portal gán được vai trò `admin` trong một account |
+| 1 | metap #246 | `app.Options.ScopedRoles`: điểm nối thay danh sách vai trò theo phạm vi (cộng thêm, không migration); cần một bản phát hành trước PR 2 |
 | 2 | waap | `waf.zone_groups`, `zoneGroupId`, scope `zone`, `setZoneGroup`, `zoneId` của finding, chuyển và gỡ zone, migration |
 | 3 | waap | Event và dữ liệu request theo zone; số rule chung trên trang zone |
 | 4 | waap | Portal |
@@ -144,4 +145,3 @@ không mở được SSO, không xoá và không chuyển được zone.
 ## 11. Ngoài phạm vi
 
 Thao tác hàng loạt trên nhóm (F2.5.2), kế thừa policy theo nhóm (F5.1.7), nhóm lồng nhau, alert policy theo nhóm, SSO cấp vai trò ở nhóm.
-Khi duyệt, các quyết định ở mục 3 được ghi thành ADR-0059.

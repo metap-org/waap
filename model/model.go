@@ -30,6 +30,9 @@ const (
 // Scope types (metadata scopes: a role held only inside one).
 const ScopeAccount = "account"
 
+// ScopeZone is the scope of one zone.
+const ScopeZone = "zone"
+
 // Field names shared across entities.
 const (
 	FieldZoneID   = "zoneId"

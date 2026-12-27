@@ -941,7 +941,7 @@ export const wafEn = {
       members: "Members",
       membersOf: "Members of {{name}}",
       membersHint:
-        "A role granted here applies to the zones of this account only.",
+        "A role granted here applies to this account only. An admin of the account may change everything in it, remove or transfer its zones, and set up its single sign-on.",
       noMembers: "Nobody holds a role in this account yet.",
       person: "Person",
       role: "Role",
@@ -2359,7 +2359,7 @@ export const wafVi = {
       members: "Thành viên",
       membersOf: "Thành viên của {{name}}",
       membersHint:
-        "Vai trò gán ở đây chỉ áp dụng cho các zone của account này.",
+        "Vai trò gán ở đây chỉ áp dụng trong account này. Admin của account được sửa mọi thứ trong account, gỡ hoặc chuyển zone, và cấu hình SSO của account.",
       noMembers: "Chưa ai giữ vai trò trong account này.",
       person: "Người",
       role: "Vai trò",

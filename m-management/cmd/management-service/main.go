@@ -265,7 +265,12 @@ func options() app.Options {
 				if err != nil {
 					return nil, err
 				}
-				return requestdata.New(events, state.BaseRecords(), state.Permissions), nil
+				return requestdata.New(
+					// A role held inside an account reads the events of the account's zones.
+					zoneaccount.NewByZone(events, state.BaseRecords()),
+					state.BaseRecords(),
+					state.Permissions,
+				), nil
 			},
 		}},
 	}
