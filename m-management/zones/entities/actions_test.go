@@ -48,6 +48,7 @@ waf.zones cancelTransfer delete
 waf.zones cdnPresets read
 waf.zones checkOriginLock update
 waf.zones clientIpCheck read
+waf.zones commonRules read
 waf.zones createChangeRequest read
 waf.zones disableUnderAttack read
 waf.zones enableEnforcement update

@@ -515,6 +515,13 @@ func ZoneEntity() metadata.EntityDefinition {
 				Requires:    "read",
 			},
 			{
+				Name:        model.ActionCommonRules,
+				Label:       "Common rules",
+				Description: "Counts the rules and IP lists for every zone that apply to this one too.",
+				Scope:       metadata.ActionScopeRecord,
+				Requires:    "read",
+			},
+			{
 				Name:        model.ActionExportData,
 				Label:       "Export data",
 				Description: "Everything this tenant has configured, as one document.",

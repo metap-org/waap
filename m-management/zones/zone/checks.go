@@ -137,6 +137,19 @@ func (s *Service) ResolveHostname(
 	return s.net.ResolveHostname(ctx, in.Hostname)
 }
 
+// CommonRules counts the rules for every zone that apply to this one too, for a caller who may not
+// see them.
+func (s *Service) CommonRules(
+	ctx context.Context,
+	who *permission.RequestContext,
+	id uuid.UUID,
+) (policy.CommonRules, error) {
+	if _, err := s.store.zone(ctx, who, id); err != nil {
+		return policy.CommonRules{}, err
+	}
+	return s.reports.Common(ctx, who)
+}
+
 // ValidatePolicy lints the zone's policy.
 func (s *Service) ValidatePolicy(
 	ctx context.Context,

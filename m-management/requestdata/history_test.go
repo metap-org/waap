@@ -45,7 +45,8 @@ func (f *fixture) history(h *history, id, params string) (int, string) {
 	req := httptest.NewRequest(http.MethodGet, "/?"+params, nil)
 	req.SetPathValue("recordId", id)
 	w := httptest.NewRecorder()
-	requestdata.HistoryRoute(f.b, model.Incidents, h)(w, req)
+	caller := func(*http.Request) *permission.RequestContext { return f.who }
+	requestdata.HistoryRoute(f.b, model.Incidents, h, caller)(w, req)
 	return w.Code, w.Body.String()
 }
 

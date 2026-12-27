@@ -105,6 +105,9 @@ func Mount(r *web.Router, state *web.State, zones API) {
 		model.ActionRestoreZone,
 	).Post("/api/waf.zones/{id}/actions/restore", web.RecordAction(zones.Restore))
 	may(
+		model.ActionCommonRules,
+	).Post("/api/waf.zones/{id}/actions/commonRules", web.RecordAction(zones.CommonRules))
+	may(
 		model.ActionSetZoneGroup,
 	).Post("/api/waf.zones/{id}/actions/setZoneGroup", web.RecordActionWith(zones.SetZoneGroup))
 	may(

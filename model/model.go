@@ -106,6 +106,7 @@ const (
 	ActionOfferTransfer      = "offerTransfer"             // zones: a one-time code that hands the zone to another account (ADR-0058)
 	ActionCancelTransfer     = "cancelTransfer"            // zones: withdraw the code
 	ActionAcceptTransfer     = "acceptTransfer"            // zones (entity scope): take a zone into an account with its code
+	ActionCommonRules        = "commonRules"               // zones: how many rules for every zone apply to it (ADR-0059)
 	ActionSetZoneGroup       = "setZoneGroup"              // zones: put the zone in a group of its account, or out of one (ADR-0059)
 	ActionRequestPlan        = "requestPlanChange"         // plan_change_requests (entity scope): an account asks for another plan
 	ActionMyPlanRequests     = "myPlanRequests"            // plan_change_requests (entity scope): the caller's own requests
