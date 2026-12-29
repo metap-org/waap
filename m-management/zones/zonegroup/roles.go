@@ -4,6 +4,7 @@ package zonegroup
 
 import (
 	"context"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -131,6 +132,40 @@ func (r Roles) zones(
 		var z zoneRef
 		return z, row.Scan(&z.id, &z.account, &z.group)
 	})
+}
+
+// parentQuery finds the account of a group or a zone, by scope type.
+var parentQuery = map[string]string{
+	model.ScopeZoneGroup: `SELECT "accountId"::text FROM waf_zone_groups WHERE id = $1 AND NOT deleted`,
+	model.ScopeZone: `SELECT coalesce("accountId"::text, '') FROM waf_zones
+		WHERE id = $1 AND NOT deleted`,
+}
+
+// Parent is the account a zone group or a zone is in now, whose admins manage who holds a role on it;
+// the zero ScopeRef for any other scope, and for a record that does not exist.
+func (r Roles) Parent(
+	ctx context.Context,
+	tenant uuid.UUID,
+	scope permission.ScopeRef,
+) (permission.ScopeRef, error) {
+	id, err := uuid.Parse(scope.ID)
+	query, inAccount := parentQuery[scope.Type]
+	if err != nil || !inAccount {
+		return permission.ScopeRef{}, nil
+	}
+	pool, err := r.Router.PoolFor(ctx, tenant)
+	if err != nil {
+		return permission.ScopeRef{}, err
+	}
+	var account string
+	err = pool.QueryRow(ctx, query, id).Scan(&account)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && account == "" {
+		return permission.ScopeRef{}, nil
+	}
+	return permission.ScopeRef{
+		Type: model.ScopeAccount,
+		ID:   account,
+	}, err
 }
 
 // RevokeOn takes away every role held on one zone or group, in the unit of work of ctx when there is

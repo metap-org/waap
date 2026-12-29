@@ -47,10 +47,29 @@ func TestRolesThatCannotBeWorkedOut(t *testing.T) {
 	require.Error(t, err)
 	assert.Empty(t, got)
 
+	_, err = roles.Parent(t.Context(), uuid.New(), permission.ScopeRef{
+		Type: model.ScopeZone,
+		ID:   uuid.NewString(),
+	})
+	require.Error(t, err)
+
 	who := &permission.RequestContext{TenantID: uuid.NewString()}
 	require.Error(t, roles.RevokeOn(t.Context(), who, model.ScopeZone, uuid.New()))
 	who.TenantID = "not-a-tenant"
 	require.Error(t, roles.RevokeOn(t.Context(), who, model.ScopeZone, uuid.New()))
+}
+
+// Only a zone and a group are in an account; anything else is answered with no database.
+func TestOtherScopesAreInNoAccount(t *testing.T) {
+	for _, scope := range []permission.ScopeRef{
+		{Type: model.ScopeAccount, ID: uuid.NewString()},
+		{Type: model.ScopeZoneHistory, ID: uuid.NewString()},
+		{Type: model.ScopeZone, ID: "not an id"},
+	} {
+		got, err := Roles{}.Parent(t.Context(), uuid.New(), scope)
+		require.NoError(t, err)
+		assert.Zero(t, got)
+	}
 }
 
 func TestARoleOnAGroupIsThatRoleOnItsZones(t *testing.T) {

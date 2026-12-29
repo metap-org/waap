@@ -34,6 +34,8 @@ export function ZoneGroupCard({ zone }: { zone: Zone }) {
   const groups = useZoneGroups(accountId, !!accountId).data ?? [];
   const mayChange =
     !!accountId && administersScope(me, ACCOUNT_SCOPE, accountId);
+  // A zone outside every account has nobody but the operator to let people in.
+  const mayInvite = operator || mayChange;
   const name = groups.find((g) => g.id === current)?.data.name;
 
   async function change(next: string) {
@@ -52,7 +54,7 @@ export function ZoneGroupCard({ zone }: { zone: Zone }) {
   }
 
   const choose = mayChange && groups.length > 0;
-  if (!choose && !name && !operator) return null;
+  if (!choose && !name && !mayInvite) return null;
   return (
     <SectionCard
       title={t("waf.zoneGroups.one")}
@@ -76,7 +78,7 @@ export function ZoneGroupCard({ zone }: { zone: Zone }) {
         ) : (
           <span>{name ?? t("waf.zoneGroups.none")}</span>
         )}
-        {operator ? (
+        {mayInvite ? (
           <Button
             size="sm"
             variant="outline"

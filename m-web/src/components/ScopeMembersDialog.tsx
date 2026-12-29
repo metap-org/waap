@@ -1,7 +1,7 @@
 /**
  * Who holds a role inside one scope (an account, a zone group, a single zone), with grant and
- * revoke. Only a workspace admin may give roles, so callers show it to them alone; the server
- * checks again.
+ * revoke. For the operator and the admins of the account the scope is in; the server checks again.
+ * People are added by address: an account's admin cannot list everyone in the workspace.
  */
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,12 +9,14 @@ import { useTranslation } from "react-i18next";
 import {
   Alert,
   AlertDescription,
+  Badge,
   Button,
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Input,
   Label,
   Select,
 } from "@metap/ui";
@@ -26,7 +28,10 @@ type ScopeMember = {
   email: string;
   displayName: string;
   role: string;
+  status: string;
 };
+
+type Added = { member: ScopeMember; emailSent: boolean; acceptUrl: string };
 
 export function ScopeMembersDialog({
   scope,
@@ -47,37 +52,26 @@ export function ScopeMembersDialog({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { busy, run } = useAsyncAction();
-  const [userId, setUserId] = useState("");
+  const [email, setEmail] = useState("");
   const [role, setRole] = useState("");
   const [error, setError] = useState<Error | null>(null);
+  const [added, setAdded] = useState<Added | null>(null);
   const key = ["scope-members", scope.type, scope.id];
   const members = useQuery({
     queryKey: key,
     queryFn: () =>
-      apiFetch<{ members: ScopeMember[] }>(
+      apiFetch<{ members: ScopeMember[]; grantableRoles: string[] }>(
         `/admin/scope-members?scopeType=${scope.type}&scopeId=${encodeURIComponent(scope.id)}`,
       ),
   });
-  const users = useQuery({
-    queryKey: ["scope-members", "users"],
-    queryFn: () =>
-      apiFetch<{ users: { id: string; email: string; status: string }[] }>(
-        "/admin/users?limit=100",
-      ),
-  });
-  const roles = useQuery({
-    queryKey: ["scope-members", "roles"],
-    queryFn: () =>
-      apiFetch<{ roles: { name: string; builtin: boolean }[] }>("/admin/roles"),
-  });
-  // `admin` held in an account runs that account only (and its single sign-on). The other built-in
-  // role, `platform_admin`, means nothing inside a scope.
-  const grantable = (roles.data?.roles ?? []).filter(
-    (r) => !r.builtin || (adminGrantable && r.name === "admin"),
+  // `admin` held in an account runs that account only (its people and single sign-on included).
+  const grantable = (members.data?.grantableRoles ?? []).filter(
+    (name) => adminGrantable || name !== "admin",
   );
 
   async function change(action: () => Promise<unknown>) {
     setError(null);
+    setAdded(null);
     try {
       await run(async () => {
         await action();
@@ -110,6 +104,11 @@ export function ScopeMembersDialog({
                 <span>
                   {m.email}{" "}
                   <span className="text-muted-foreground">· {m.role}</span>
+                  {m.status === "invited" ? (
+                    <Badge variant="outline" className="ml-2">
+                      {t("waf.members.invited")}
+                    </Badge>
+                  ) : null}
                 </span>
                 <ConfirmAction
                   title={t("waf.accounts.revoke")}
@@ -122,7 +121,7 @@ export function ScopeMembersDialog({
                   onConfirm={() =>
                     void change(() =>
                       apiFetch(
-                        `/admin/users/${encodeURIComponent(m.userId)}/roles/${encodeURIComponent(m.role)}?scopeType=${scope.type}&scopeId=${encodeURIComponent(scope.id)}`,
+                        `/admin/scope-members/${encodeURIComponent(m.userId)}/${encodeURIComponent(m.role)}?scopeType=${scope.type}&scopeId=${encodeURIComponent(scope.id)}`,
                         { method: "DELETE" },
                       ),
                     )
@@ -138,14 +137,12 @@ export function ScopeMembersDialog({
         )}
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <div>
-            <Label htmlFor="member-user">{t("waf.accounts.person")}</Label>
-            <Select
-              id="member-user"
-              value={userId}
-              onValueChange={(v) => setUserId(String(v))}
-              options={(users.data?.users ?? [])
-                .filter((u) => u.status === "active")
-                .map((u) => ({ value: u.id, label: u.email }))}
+            <Label htmlFor="member-email">{t("waf.members.email")}</Label>
+            <Input
+              id="member-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
           </div>
           <div>
@@ -154,27 +151,54 @@ export function ScopeMembersDialog({
               id="member-role"
               value={role}
               onValueChange={(v) => setRole(String(v))}
-              options={grantable.map((r) => ({ value: r.name, label: r.name }))}
+              options={grantable.map((name) => ({ value: name, label: name }))}
             />
           </div>
           <Button
-            disabled={busy || !userId || !role}
+            disabled={busy || !email.trim() || !role}
             onClick={() =>
-              void change(() =>
-                apiFetch(`/admin/users/${encodeURIComponent(userId)}/roles`, {
-                  method: "POST",
-                  body: JSON.stringify({
-                    role,
-                    scopeType: scope.type,
-                    scopeId: scope.id,
+              void change(async () => {
+                setAdded(
+                  await apiFetch<Added>("/admin/scope-members", {
+                    method: "POST",
+                    body: JSON.stringify({
+                      email: email.trim(),
+                      role,
+                      scopeType: scope.type,
+                      scopeId: scope.id,
+                    }),
                   }),
-                }),
-              )
+                );
+                setEmail("");
+              })
             }
           >
             {t("waf.accounts.grant")}
           </Button>
         </div>
+        <p className="text-xs text-muted-foreground">
+          {t("waf.members.emailHint")}
+        </p>
+        {added?.member.status === "invited" ? (
+          <Alert>
+            <AlertDescription>
+              {added.emailSent
+                ? t("waf.members.invitationSent", { email: added.member.email })
+                : added.acceptUrl
+                  ? t("waf.members.invitationLink", {
+                      email: added.member.email,
+                    })
+                  : t("waf.members.invitationNotSent", {
+                      email: added.member.email,
+                    })}
+              {added.acceptUrl ? (
+                <span className="mt-1 block break-all font-mono text-xs">
+                  {new URL(added.acceptUrl, window.location.origin).href}
+                </span>
+              ) : null}
+            </AlertDescription>
+          </Alert>
+        ) : null}
         {error ? (
           <Alert variant="destructive">
             <AlertDescription>{error.message}</AlertDescription>

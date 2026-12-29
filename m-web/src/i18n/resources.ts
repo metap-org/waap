@@ -54,7 +54,7 @@ export const wafEn = {
       closeAccountBody:
         "The account is closed and its zones can no longer be changed through it.",
       sendTestBody: "A real notification is sent to this policy's channels.",
-      revokeBody: "{{email}} loses the {{role}} role on this account.",
+      revokeBody: "{{email}} loses the {{role}} role here.",
       approvePlanBody:
         "The account moves to the requested plan and its limits apply from now on.",
     },
@@ -901,6 +901,14 @@ export const wafEn = {
     },
     members: {
       none: "Nobody holds a role here yet.",
+      email: "Email",
+      emailHint: "Someone with no account yet gets an invitation by email.",
+      invited: "Invited",
+      invitationSent: "An invitation was sent to {{email}}.",
+      invitationLink:
+        "No email went out. Pass this link on to {{email}} yourself:",
+      invitationNotSent:
+        "{{email}} has the role, but the invitation email could not be sent. Ask the service provider to send it again.",
     },
     zoneGroups: {
       title: "Zone groups",
@@ -985,8 +993,7 @@ export const wafEn = {
       members: "Members",
       membersOf: "Members of {{name}}",
       membersHint:
-        "A role granted here applies to this account only. An admin of the account may change everything in it, remove or transfer its zones, and set up its single sign-on.",
-      person: "Person",
+        "A role granted here applies to this account only. An admin of the account may change everything in it, add and remove its people, remove or transfer its zones, and set up its single sign-on.",
       role: "Role",
       grant: "Grant",
       revoke: "Revoke",
@@ -1530,7 +1537,7 @@ export const wafVi = {
         "Account bị đóng và các zone của nó không sửa được qua account này nữa.",
       sendTestBody:
         "Một thông báo thật sẽ được gửi tới các kênh của policy này.",
-      revokeBody: "{{email}} mất vai trò {{role}} trên account này.",
+      revokeBody: "{{email}} mất vai trò {{role}} ở đây.",
       approvePlanBody:
         "Account chuyển sang gói được yêu cầu và giới hạn của gói áp dụng từ bây giờ.",
     },
@@ -2362,6 +2369,14 @@ export const wafVi = {
     },
     members: {
       none: "Chưa ai giữ vai trò ở đây.",
+      email: "Email",
+      emailHint: "Người chưa có tài khoản sẽ nhận thư mời qua email.",
+      invited: "Đã mời",
+      invitationSent: "Đã gửi thư mời tới {{email}}.",
+      invitationLink:
+        "Không gửi được email. Hãy tự chuyển link này cho {{email}}:",
+      invitationNotSent:
+        "{{email}} đã có vai trò, nhưng không gửi được thư mời. Hãy nhờ nhà cung cấp dịch vụ gửi lại.",
     },
     zoneGroups: {
       title: "Nhóm zone",
@@ -2445,8 +2460,7 @@ export const wafVi = {
       members: "Thành viên",
       membersOf: "Thành viên của {{name}}",
       membersHint:
-        "Vai trò gán ở đây chỉ áp dụng trong account này. Admin của account được sửa mọi thứ trong account, gỡ hoặc chuyển zone, và cấu hình SSO của account.",
-      person: "Người",
+        "Vai trò gán ở đây chỉ áp dụng trong account này. Admin của account được sửa mọi thứ trong account, thêm và gỡ người, gỡ hoặc chuyển zone, và cấu hình SSO của account.",
       role: "Vai trò",
       grant: "Gán",
       revoke: "Thu hồi",

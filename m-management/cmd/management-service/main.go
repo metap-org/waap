@@ -107,6 +107,15 @@ func options() app.Options {
 		) ([]permission.ScopedRole, error) {
 			return zonegroup.Roles{Router: state.Router}.Effective(ctx, tenant, assigned)
 		},
+		// An account's admins manage who holds a role on its zone groups and zones too.
+		ScopeParent: func(
+			ctx context.Context,
+			state *web.State,
+			tenant uuid.UUID,
+			scope permission.ScopeRef,
+		) (permission.ScopeRef, error) {
+			return zonegroup.Roles{Router: state.Router}.Parent(ctx, tenant, scope)
+		},
 		// Every write to the REST record routes goes through zones.Guarded: waf.zones by its service
 		// (zones/zone), the rest through the guard chain. Plan limits are asked of the billing domain, in-process.
 		WrapBackend: func(state *web.State) (action.Backend, error) {

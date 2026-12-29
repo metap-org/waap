@@ -1,6 +1,6 @@
 # Nhóm zone để phân quyền (UC-34, UC-07)
 
-**Trạng thái: đã duyệt 2026-12-27, đang làm.** Chủ dự án nhận mọi đề xuất ở mục 9; quyết định ở
+**Trạng thái: đã xong PR 0–4 (2026-12-27); PR 5 chờ metap phát hành.** Chủ dự án nhận mọi đề xuất ở mục 9; quyết định ở
 [ADR-0059](../../architecture/09-adr/0059-zone-groups.md). Tiến độ từng PR ở mục 10.
 
 Đặc tả: F1.2.2 và FR-1-05 (gán vai trò ở bốn cấp org, account, nhóm zone, zone; quyền là hợp của mọi lần gán; người có vai trò ở một
@@ -33,7 +33,7 @@ zone kia, chỉ xem zone blog, và không biết các zone còn lại tồn tạ
 | D3 | Cấp zone | Làm luôn | Theo D2 thì cấp zone đã có sẵn, và FR-1-05 yêu cầu |
 | D4 | Vai trò `admin` trên nhóm, zone | Không có tác dụng | `admin` kéo theo xoá zone, chuyển zone sang account khác và cấu hình SSO: đó là việc của account. Muốn trao quyền rộng ở nhóm thì tạo vai trò riêng |
 | D5 | Ai tạo nhóm, đưa zone vào nhóm | Admin account và operator | Đưa zone vào nhóm là cấp quyền cho cả nhóm người. Người có quyền sửa zone không vì thế mà đổi được nhóm |
-| D6 | Ai gán người vào nhóm | Operator, như với account hôm nay | metap chỉ cho admin toàn hệ thống gán vai trò. Cho admin account tự gán là việc riêng (câu 2, mục 9) |
+| D6 | Ai gán người vào account, nhóm, zone | Admin của account và operator (từ PR 5; trước đó chỉ operator) | Khách hàng tự quản lý người của mình (câu 2, mục 9) |
 | D7 | Tạo zone trong nhóm | Người có quyền tạo zone ở nhóm tạo được, và phải chọn nhóm; zone vào account của nhóm | Không có zone nào do họ tạo mà chính họ không thấy |
 | D8 | Xoá nhóm | Từ chối khi còn zone (`409 zone_group_not_empty`). Khi xoá được thì gỡ mọi vai trò trên nhóm trong cùng transaction | Không ai mất quyền vì một cú bấm nhầm |
 | D9 | Giới hạn | 100 nhóm mỗi account, 200 zone mỗi nhóm | Chặn danh sách zone trong câu truy vấn và token đọc event phình ra |
@@ -108,13 +108,18 @@ và số danh sách IP chung đang có hiệu lực, để trang zone nói "Có 
 chung (`sources`, `compiled`): người chỉ đọc được phiên bản qua vai trò trên nhóm hoặc zone thì nhận bản đã bỏ các rule đó, và không tìm kiếm
 được theo hai trường này (`zones/configversion/common.go`). Người có vai trò trong account hoặc toàn hệ thống vẫn thấy như trước.
 
+**Gán người.** Admin account thêm người vào account, nhóm và zone của mình bằng email; người chưa có tài khoản thì nhận thư mời. metap hỏi
+`zonegroup.Roles.Parent` để biết nhóm hay zone thuộc account nào. Họ không thấy danh sách người của cả hệ thống, không nhận link mời (chỉ
+operator nhận khi email không gửi được), không tự gỡ vai trò `admin` của mình, và không thêm được người có tên miền mà SSO của account khác
+đã xác minh. Quy tắc và lý do: roadmap 134 của metap-docs. Người mới chỉ vào được khi đã cấu hình SMTP.
+
 **SSO.** Kết nối SSO không gắn với nhóm. Lần đầu đăng nhập qua SSO của account, người đã có vai trò ở nhóm hoặc zone bị từ chối, vì metap coi
 đó là quyền ngoài account (D3 của [16](16-sso-theo-account.md)). Cách đi: đăng nhập SSO một lần rồi mới gán vào nhóm.
 
 ## 7. Portal
 
 - **Account › Nhóm zone** (`/accounts/:id/zone-groups`): danh sách nhóm, số zone, tạo, sửa, xoá. Hộp **Thành viên** dùng chung cho account,
-  nhóm và zone (`ScopeMembersDialog`), chỉ hiện với admin toàn hệ thống; ở nhóm và zone không chọn được vai trò `admin`.
+  nhóm và zone (`ScopeMembersDialog`), hiện với operator và admin của account; ở nhóm và zone không chọn được vai trò `admin`.
 - Admin của một account cũng thấy mục Account ở menu, để vào được nhóm zone và SSO của mình.
 - **Danh sách zone:** tên nhóm là nhãn cạnh hostname, bộ lọc nhóm ở đầu trang (FR-2-15).
 - **Thêm zone:** chọn nhóm của account đang chọn; người chỉ làm việc trong nhóm thì bắt buộc chọn.
@@ -148,6 +153,7 @@ chung (`sources`, `compiled`): người chỉ đọc được phiên bản qua v
 | 2 | waap (nhánh `claude/zone-groups`) | `waf.zone_groups`, `zoneGroupId`, scope `zone`, `setZoneGroup`, `zoneId` của finding, `zoneKey`, chuyển và gỡ zone, migration |
 | 3 | waap (nhánh `claude/zone-groups-reads`) | Dữ liệu request theo zone; bỏ rule chung khỏi phiên bản cấu hình; action `commonRules` |
 | 4 | waap (nhánh `claude/zone-groups-portal`) | Portal |
+| 5 | metap #248, rồi waap (nhánh `claude/account-members`) | Admin account tự gán người |
 
 Khi triển khai PR 2: chạy `migrate up` (migration `0021`, điền `zoneId` và `zoneKey` cho bản ghi cũ), rồi chạy lại `waf-bootstrap` để các
 vai trò có quyền đọc `waf.*` đọc được `waf.zone_groups`.

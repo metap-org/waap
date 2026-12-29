@@ -32,7 +32,6 @@ import {
   administersScope,
   useAsyncAction,
   useCurrentUser,
-  useHasRole,
 } from "@metap/platform-ui";
 import {
   ENTITIES,
@@ -59,7 +58,6 @@ export function ZoneGroupsPage() {
   const { t } = useTranslation();
   const { accountId = "" } = useParams<{ accountId: string }>();
   const { data: me } = useCurrentUser();
-  const operator = useHasRole("admin");
   const mayManage = administersScope(me, ACCOUNT_SCOPE, accountId);
   const invalidate = useInvalidateWaf();
   const { busy, run } = useAsyncAction();
@@ -146,17 +144,15 @@ export function ZoneGroupsPage() {
                     : "—"}
                 </TableCell>
                 <TableCell className="whitespace-nowrap text-right">
-                  {operator ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setMembers(group)}
-                    >
-                      {t("waf.accounts.members")}
-                    </Button>
-                  ) : null}
                   {mayManage ? (
                     <>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setMembers(group)}
+                      >
+                        {t("waf.accounts.members")}
+                      </Button>
                       <Button
                         size="sm"
                         variant="ghost"

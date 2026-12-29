@@ -88,7 +88,7 @@ export function slugify(name: string): string {
 export function AccountsPage() {
   const { t } = useTranslation();
   const { data: me } = useCurrentUser();
-  // Opening accounts and giving people roles are the operator's; an account's admin runs the rest.
+  // Opening accounts is the operator's; an account's admin runs the rest.
   const operator = useHasRole("admin");
   const invalidate = useInvalidateWaf();
   const { busy, run } = useAsyncAction();
@@ -198,7 +198,7 @@ export function AccountsPage() {
                     />
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-right">
-                    {operator ? (
+                    {administersScope(me, ACCOUNT_SCOPE, account.id) ? (
                       <Button
                         size="sm"
                         variant="ghost"
