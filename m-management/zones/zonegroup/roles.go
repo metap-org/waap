@@ -168,6 +168,54 @@ func (r Roles) Parent(
 	}, err
 }
 
+// accountsQuery finds the accounts named or holding a named zone or group, and every scope in them.
+const accountsQuery = `
+	WITH account AS (
+		SELECT unnest($1::uuid[]) AS id
+		UNION SELECT "accountId" FROM waf_zones WHERE id = ANY($2::uuid[]) AND NOT deleted
+		UNION SELECT "accountId" FROM waf_zone_groups WHERE id = ANY($3::uuid[]) AND NOT deleted
+	)
+	SELECT $4::text, id::text FROM account WHERE id IS NOT NULL
+	UNION ALL
+	SELECT $5::text, z.id::text FROM waf_zones z JOIN account a ON z."accountId" = a.id
+	WHERE NOT z.deleted
+	UNION ALL
+	SELECT $6::text, g.id::text FROM waf_zone_groups g JOIN account a ON g."accountId" = a.id
+	WHERE NOT g.deleted`
+
+// InAccountsOf is the accounts rc has a role in, on the account or on something in it, with every
+// zone and group they hold now: whoever holds a role on one of these shares an account with rc.
+func (r Roles) InAccountsOf(
+	ctx context.Context,
+	rc *permission.RequestContext,
+) ([]permission.ScopeRef, error) {
+	ids := map[string][]uuid.UUID{}
+	for _, sr := range rc.ScopedRoles {
+		// What happened to a zone (ScopeZoneHistory) has no id of its own; the zone's role comes with it.
+		if id, err := uuid.Parse(sr.ScopeID); err == nil {
+			ids[sr.ScopeType] = append(ids[sr.ScopeType], id)
+		}
+	}
+	accounts, zones, groups := ids[model.ScopeAccount], ids[model.ScopeZone], ids[model.ScopeZoneGroup]
+	if len(accounts)+len(zones)+len(groups) == 0 {
+		return nil, nil
+	}
+	tenant, err := uuid.Parse(rc.TenantID)
+	if err != nil {
+		return nil, err
+	}
+	pool, err := r.Router.PoolFor(ctx, tenant)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := pool.Query(ctx, accountsQuery, accounts, zones, groups,
+		model.ScopeAccount, model.ScopeZone, model.ScopeZoneGroup)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[permission.ScopeRef])
+}
+
 // RevokeOn takes away every role held on one zone or group, in the unit of work of ctx when there is
 // one.
 func (r Roles) RevokeOn(ctx context.Context, rc *permission.RequestContext, scopeType string,

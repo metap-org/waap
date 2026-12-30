@@ -496,6 +496,47 @@ func TestTheAccountAZoneOrAGroupIsIn(t *testing.T) {
 	assert.Zero(t, parent(model.ScopeZoneGroup, group.String()), "a deleted group")
 }
 
+// Who shares an account with someone, wherever in it their role is held; another account's people
+// never do (GET /tenant-users).
+func TestThePeopleOfAnAccount(t *testing.T) {
+	f := newGroupFixture(t)
+	account, other := f.account(), f.account()
+	group := f.group(account, "G")
+	zone := f.create(model.Zones, newZone(account, uuid.Nil))
+	elsewhere := f.create(model.Zones, newZone(other, uuid.Nil))
+	ref := func(scopeType string, id uuid.UUID) permission.ScopeRef {
+		return permission.ScopeRef{
+			Type: scopeType,
+			ID:   id.String(),
+		}
+	}
+	whole := []permission.ScopeRef{
+		ref(model.ScopeAccount, account), ref(model.ScopeZoneGroup, group),
+		ref(model.ScopeZone, zone),
+	}
+	seen := func(held ...permission.ScopeRef) []permission.ScopeRef {
+		rc := &permission.RequestContext{TenantID: f.tenant.String()}
+		for _, s := range held {
+			rc.ScopedRoles = append(rc.ScopedRoles, permission.ScopedRole{
+				Role:      "viewer",
+				ScopeType: s.Type,
+				ScopeID:   s.ID,
+			})
+		}
+		got, err := f.roles.InAccountsOf(f.ctx, rc)
+		require.NoError(t, err)
+		return got
+	}
+	for _, held := range whole {
+		assert.ElementsMatch(t, whole, seen(held), held.Type)
+	}
+	assert.ElementsMatch(t, []permission.ScopeRef{
+		ref(model.ScopeAccount, other), ref(model.ScopeZone, elsewhere),
+	}, seen(ref(model.ScopeZone, elsewhere)))
+	assert.Empty(t, seen(ref(model.ScopeZone, uuid.New())), "a zone that is gone")
+	assert.Empty(t, seen())
+}
+
 // A zone that goes to another account leaves its group and the roles held on it, and what happened
 // before stays out of reach of whoever the new account lets in (OQ-94).
 func TestATransferredZoneLeavesItsGroup(t *testing.T) {
