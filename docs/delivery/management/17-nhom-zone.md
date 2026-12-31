@@ -113,6 +113,9 @@ chung (`sources`, `compiled`): người chỉ đọc được phiên bản qua v
 operator nhận khi email không gửi được), không tự gỡ vai trò `admin` của mình, và không thêm được người có tên miền mà SSO của account khác
 đã xác minh. Quy tắc và lý do: roadmap 134 của metap-docs. Người mới chỉ vào được khi đã cấu hình SMTP.
 
+**Hạn mức thư mời.** Trong 24 giờ, mỗi admin account gửi tối đa 50 lời mời và mỗi địa chỉ nhận tối đa 5; vượt thì 429 `invite_limit`. Operator
+không bị giới hạn. Đổi bằng `INVITES_PER_ADMIN` và `INVITES_PER_ADDRESS` (metap 1.8.0).
+
 **Ai thấy email của ai.** `GET /tenant-users` chỉ trả cho một người chính họ và những người có vai trò trong cùng account: trên account, trên
 nhóm hoặc trên zone của account đó (`zonegroup.Roles.InAccountsOf`, nối qua `app.Options.PeopleScopes`). Người chỉ có vai trò trên một zone cũng
 thấy người của cả account. Ai giữ vai trò trên toàn hệ thống (operator, SOC) thấy tất cả. Portal ghi "Người khác" kèm đầu id khi server không trả
