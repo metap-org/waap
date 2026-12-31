@@ -116,6 +116,14 @@ func options() app.Options {
 		) (permission.ScopeRef, error) {
 			return zonegroup.Roles{Router: state.Router}.Parent(ctx, tenant, scope)
 		},
+		// A customer sees the people of their own accounts, never another customer's.
+		PeopleScopes: func(
+			ctx context.Context,
+			state *web.State,
+			rc *permission.RequestContext,
+		) ([]permission.ScopeRef, error) {
+			return zonegroup.Roles{Router: state.Router}.InAccountsOf(ctx, rc)
+		},
 		// Every write to the REST record routes goes through zones.Guarded: waf.zones by its service
 		// (zones/zone), the rest through the guard chain. Plan limits are asked of the billing domain, in-process.
 		WrapBackend: func(state *web.State) (action.Backend, error) {

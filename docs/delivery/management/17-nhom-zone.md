@@ -113,6 +113,11 @@ chung (`sources`, `compiled`): người chỉ đọc được phiên bản qua v
 operator nhận khi email không gửi được), không tự gỡ vai trò `admin` của mình, và không thêm được người có tên miền mà SSO của account khác
 đã xác minh. Quy tắc và lý do: roadmap 134 của metap-docs. Người mới chỉ vào được khi đã cấu hình SMTP.
 
+**Ai thấy email của ai.** `GET /tenant-users` chỉ trả cho một người chính họ và những người có vai trò trong cùng account: trên account, trên
+nhóm hoặc trên zone của account đó (`zonegroup.Roles.InAccountsOf`, nối qua `app.Options.PeopleScopes`). Người chỉ có vai trò trên một zone cũng
+thấy người của cả account. Ai giữ vai trò trên toàn hệ thống (operator, SOC) thấy tất cả. Portal ghi "Người khác" kèm đầu id khi server không trả
+email, ví dụ với việc do operator làm.
+
 **SSO.** Kết nối SSO không gắn với nhóm. Lần đầu đăng nhập qua SSO của account, người đã có vai trò ở nhóm hoặc zone bị từ chối, vì metap coi
 đó là quyền ngoài account (D3 của [16](16-sso-theo-account.md)). Cách đi: đăng nhập SSO một lần rồi mới gán vào nhóm.
 

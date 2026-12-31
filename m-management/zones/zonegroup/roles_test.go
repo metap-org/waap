@@ -55,8 +55,25 @@ func TestRolesThatCannotBeWorkedOut(t *testing.T) {
 
 	who := &permission.RequestContext{TenantID: uuid.NewString()}
 	require.Error(t, roles.RevokeOn(t.Context(), who, model.ScopeZone, uuid.New()))
+	who.ScopedRoles = []permission.ScopedRole{held("viewer", model.ScopeAccount, uuid.NewString())}
+	_, err = roles.InAccountsOf(t.Context(), who)
+	require.Error(t, err)
 	who.TenantID = "not-a-tenant"
 	require.Error(t, roles.RevokeOn(t.Context(), who, model.ScopeZone, uuid.New()))
+	_, err = roles.InAccountsOf(t.Context(), who)
+	require.Error(t, err)
+}
+
+// Someone with no role on an account or anything in it shares none, and costs no query.
+func TestNoRoleInAnAccountIsNoAccount(t *testing.T) {
+	got, err := Roles{}.InAccountsOf(t.Context(), &permission.RequestContext{
+		ScopedRoles: []permission.ScopedRole{
+			held("viewer", model.ScopeZoneHistory, "a:b"),
+			held("viewer", model.ScopeZone, "not an id"),
+		},
+	})
+	require.NoError(t, err)
+	assert.Empty(t, got)
 }
 
 // Only a zone and a group are in an account; anything else is answered with no database.

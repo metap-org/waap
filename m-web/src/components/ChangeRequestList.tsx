@@ -44,9 +44,13 @@ import { ConfirmAction } from "./ConfirmAction";
 import { StatusBadge } from "./primitives";
 
 function useUserName() {
+  const { t } = useTranslation();
   const users = useTenantUsers();
   return (id: string | undefined) =>
-    id ? (users.find((u) => u.id === id)?.email ?? id.slice(0, 8)) : "—";
+    id
+      ? (users.find((u) => u.id === id)?.email ??
+        t("waf.common.someoneElse", { id: id.slice(0, 8) }))
+      : "—";
 }
 
 export function ChangeRequestList({
